@@ -41,23 +41,6 @@ final class Perms {
         return false;
     }
 
-    /** Kullanım erişimi: hangi uygulamanın ekranda olduğunu görmek için (isteğe bağlı). */
-    @SuppressWarnings("deprecation")
-    static boolean usage(Context c) {
-        try {
-            AppOpsManager aom = (AppOpsManager) c.getSystemService(Context.APP_OPS_SERVICE);
-            int mode;
-            if (Build.VERSION.SDK_INT >= 29) {
-                mode = aom.unsafeCheckOpNoThrow("android:get_usage_stats", Process.myUid(), c.getPackageName());
-            } else {
-                mode = aom.checkOpNoThrow("android:get_usage_stats", Process.myUid(), c.getPackageName());
-            }
-            return mode == AppOpsManager.MODE_ALLOWED;
-        } catch (Exception e) {
-            return false;
-        }
-    }
-
     static boolean notifications(Context c) {
         if (Build.VERSION.SDK_INT < 33) return true;
         return c.checkSelfPermission("android.permission.POST_NOTIFICATIONS") == PackageManager.PERMISSION_GRANTED;

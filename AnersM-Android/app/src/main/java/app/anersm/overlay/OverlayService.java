@@ -5,8 +5,6 @@ import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.app.Service;
-import android.app.usage.UsageEvents;
-import android.app.usage.UsageStatsManager;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
@@ -90,8 +88,6 @@ public class OverlayService extends Service {
     private boolean hasSession;
     private boolean noAccess;
     private boolean playing;
-    private String fgPkg = "";
-    private long fgScanFrom;
     private String trackStamp = "";
     private String artStamp = "";
     private String lastTrackJs = "";
@@ -170,7 +166,6 @@ public class OverlayService extends Service {
         });
         watcher.setAnySource(settings.optBoolean("anySource", false));
         watcher.start();
-        main.postDelayed(poll, 1000);
         OverlayTile.refresh(this);
     }
 
@@ -421,53 +416,10 @@ public class OverlayService extends Service {
         }
     }
 
-    private boolean foregroundOk() {
-        if (!settings.optBoolean("onlyYtm", true) || !Perms.usage(this)) return true;
-        if (fgPkg.isEmpty() || fgPkg.equals(getPackageName())) return true;
-        String p = watcher == null ? null : watcher.pkg();
-        return fgPkg.equals(p) || Perms.isYtm(fgPkg);
-    }
-
     private void updateVisibility() {
-        boolean want = running && pageReady && !hiddenByUser && (hasSession || demoActive()) && foregroundOk();
+        boolean want = running && pageReady && !hiddenByUser && (hasSession || demoActive());
         if (want) attachWindow();
         else detachWindow();
-    }
-
-    /** Ekranda hangi uygulama var? (Kullanım erişimi verildiyse.) */
-    private final Runnable poll = new Runnable() {
-        @Override
-        public void run() {
-            if (!running) return;
-            try {
-                if (settings.optBoolean("onlyYtm", true) && Perms.usage(OverlayService.this)) {
-                    String f = queryForeground();
-                    if (f != null && !f.equals(fgPkg)) {
-                        fgPkg = f;
-                        updateVisibility();
-                    }
-                }
-            } catch (Exception e) {
-                Log.w(TAG, "poll failed: " + e);
-            }
-            main.postDelayed(this, 1000);
-        }
-    };
-
-    @SuppressWarnings("deprecation")
-    private String queryForeground() {
-        UsageStatsManager usm = (UsageStatsManager) getSystemService(Context.USAGE_STATS_SERVICE);
-        long now = System.currentTimeMillis();
-        long from = fgScanFrom > 0 ? fgScanFrom - 2000 : now - 60_000;
-        UsageEvents ev = usm.queryEvents(from, now);
-        UsageEvents.Event e = new UsageEvents.Event();
-        String last = null;
-        while (ev.hasNextEvent()) {
-            ev.getNextEvent(e);
-            if (e.getEventType() == UsageEvents.Event.MOVE_TO_FOREGROUND) last = e.getPackageName();
-        }
-        fgScanFrom = now;
-        return last;
     }
 
     /* ====================================================== medya olayları */

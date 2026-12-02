@@ -24,7 +24,7 @@ function paintSettings() {
   for (const id of ['mode', 'size', 'bg', 'font']) {
     $$('#' + id + ' button').forEach(b => { const on = b.dataset.v === s[id]; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); });
   }
-  for (const id of ['translate', 'onlyYtm', 'anySource', 'lock']) $('#' + id).checked = !!s[id];
+  for (const id of ['translate', 'anySource', 'lock']) $('#' + id).checked = !!s[id];
   for (const id of ['scale', 'blur', 'opacity']) {
     const r = $('#' + id);
     if (document.activeElement !== r) r.value = s[id];
@@ -40,9 +40,7 @@ function paint() {
   setStep('s-overlay', st.overlay);
   setStep('s-listener', st.listener);
   setStep('s-notif', st.notif, '3');
-  setStep('s-usage', st.usage, '4');
   $('#s-notif').style.display = st.sdk >= 33 ? '' : 'none';
-  $('#s-usage').classList.toggle('warn', false);
   $('#restrictNote').hidden = !!st.listener || st.sdk < 33;
   const ready = st.overlay && st.listener;
   const main = $('#main');
@@ -65,7 +63,6 @@ function paint() {
     if (a) { img.src = a; bg.src = a; bg.classList.add('ready'); } else { img.removeAttribute('src'); bg.removeAttribute('src'); bg.classList.remove('ready'); }
   }
   $('#ytm').style.display = st.ytm ? '' : 'none';
-  $('#onlyHint').textContent = st.usage ? 'Başka bir uygulamaya geçince AnersM saklanır, YouTube Music\'e dönünce geri gelir.' : 'Kullanım erişimi gerekir (yukarıdaki 4. adım); verilmediyse her zaman görünür.';
   paintSettings();
 }
 
@@ -81,7 +78,7 @@ document.addEventListener('click', e => {
 $('#main').addEventListener('click', () => { if (st && st.running) act('stop'); else act('start'); setTimeout(refresh, 600); setTimeout(refresh, 1500); });
 $('#demo').addEventListener('click', () => { act('demo'); setTimeout(refresh, 800); });
 $('#ytm').addEventListener('click', () => act('ytm'));
-for (const id of ['translate', 'onlyYtm', 'anySource', 'lock']) $('#' + id).addEventListener('change', e => setSetting(id, e.target.checked));
+for (const id of ['translate', 'anySource', 'lock']) $('#' + id).addEventListener('change', e => setSetting(id, e.target.checked));
 for (const id of ['scale', 'blur', 'opacity']) {
   const r = $('#' + id);
   const send = () => setSetting(id, parseFloat(r.value));

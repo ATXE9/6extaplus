@@ -24,7 +24,6 @@ final class Prefs {
             o.put("blur", 8);            // komşu satırların derinlik bulanıklığı (px)
             o.put("translate", false);   // satır altında Türkçe çeviri
             o.put("opacity", 1.0);       // pencere saydamlığı
-            o.put("onlyYtm", true);      // yalnızca YouTube Music ekrandayken göster
             o.put("anySource", false);   // YouTube Music dışındaki müzik uygulamaları da
             o.put("lock", false);        // dokunuşları alttaki uygulamaya geçir
         } catch (JSONException ignored) { }

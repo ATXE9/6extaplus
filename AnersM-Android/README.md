@@ -25,8 +25,7 @@ APK debug anahtarıyla imzalanır; doğrudan telefona kurulabilir ("bilinmeyen k
 2. **Bildirim erişimi** → AnersM'i aç.
    Android 13+ ve APK'yı dışarıdan kurduysan bu satır gri olabilir: *Uygulama bilgisi → ⋮ → Kısıtlanmış ayarlara izin ver*, sonra tekrar dene.
 3. **Bildirimler** (Android 13+) → izin ver (Kapat/Gizle/Kilitle düğmeleri için).
-4. *(İsteğe bağlı)* **Kullanım erişimi** → AnersM yalnızca YouTube Music ekrandayken görünür, başka uygulamaya geçince saklanır.
-5. **Başlat**'a bas, YouTube Music'te bir şarkı çal. Çalan şarkı yokken görünüme bakmak için **Önizleme**.
+4. **Başlat**'a bas, YouTube Music'te bir şarkı çal. Çalan şarkı yokken görünüme bakmak için **Önizleme**.
 
 Pil kısıtlaması çok sıkı olan telefonlarda (bazı Xiaomi/Huawei/Samsung ayarları) AnersM'i pil optimizasyonundan hariç tut; yoksa sistem arka plandaki servisi kapatabilir.
 
