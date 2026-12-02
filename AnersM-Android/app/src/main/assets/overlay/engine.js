@@ -109,8 +109,9 @@ function pack(r) {
   if (!r) return null;
   if (r.instrumental) return { kind: 'instrumental', source: 'LRCLIB' };
   const synced = r.syncedLyrics || '';
-  if (synced && /\[\d{1,3}:\d{1,2}/.test(synced)) return { kind: 'synced', lrc: synced, plain: r.plainLyrics || '', source: 'LRCLIB' };
-  if ((r.plainLyrics || '').trim()) return { kind: 'plain', plain: r.plainLyrics, source: 'LRCLIB' };
+  const duration = Number(r.duration) || 0;   // paylaş modunda şarkı süresini buradan öğreniriz
+  if (synced && /\[\d{1,3}:\d{1,2}/.test(synced)) return { kind: 'synced', lrc: synced, plain: r.plainLyrics || '', source: 'LRCLIB', duration };
+  if ((r.plainLyrics || '').trim()) return { kind: 'plain', plain: r.plainLyrics, source: 'LRCLIB', duration };
   return null;
 }
 function score(r, title, artist, dur) {
@@ -681,7 +682,7 @@ const Lyrics = {
     if (res.kind === 'synced') {
       const entries = LyricParser.parseLRC(res.lrc);
       if (entries.filter(e => e.text).length) {
-        this.lines = LyricParser.build(entries, track.dur || 0);
+        this.lines = LyricParser.build(entries, track.dur || res.duration || 0);
         this.state = 'synced';
       } else this.state = res.plain ? 'plain' : 'none';
     } else this.state = res.kind === 'plain' ? 'plain' : res.kind === 'instrumental' ? 'instrumental' : res.kind === 'error' ? 'error' : 'none';

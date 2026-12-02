@@ -43,16 +43,21 @@
                 android:value="Çalan şarkının sözlerini diğer uygulamaların üstünde gösteren yüzen pencere" />
         </service>
 
-        <!-- Medya oturumlarını (şarkı, kapak, konum) okuyabilmek için bildirim erişimi -->
-        <service
-            android:name=".MediaListener"
+        <!-- Paylaş menüsü: YouTube Music → ⋮ → Paylaş → AnersM (bildirim erişimi gerekmez) -->
+        <activity
+            android:name=".ShareActivity"
             android:exported="true"
+            android:excludeFromRecents="true"
             android:label="@string/app_name"
-            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.NoDisplay">
             <intent-filter>
-                <action android:name="android.service.notification.NotificationListenerService" />
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
             </intent-filter>
-        </service>
+        </activity>
 
         <!-- Hızlı ayarlar paneli düğmesi -->
         <service

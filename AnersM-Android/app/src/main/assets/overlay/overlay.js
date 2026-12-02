@@ -21,7 +21,7 @@ $$('[data-ic]').forEach(n => { n.innerHTML = icon(n.dataset.ic); });
 $('#logo').outerHTML = '<svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1b2944"/><stop offset="1" stop-color="#0b1220"/></linearGradient></defs><rect width="32" height="32" rx="8" fill="url(#g)"/><g style="color:#e3c88b" fill="none" stroke="currentColor" stroke-linecap="round"><circle cx="16" cy="16" r="9.2" stroke-width="1.7"/><ellipse cx="16" cy="16" rx="12.6" ry="4.3" transform="rotate(-24 16 16)" stroke-width="1.5"/></g><circle cx="26.2" cy="9.6" r="1.7" fill="#e3c88b"/></svg>';
 
 let layout = { mode: 'card', top: 24, bottom: 16 };
-const S = { session: false, noAccess: false, track: null, art: '', vis: false, demo: false, lastSec: -1, dur: 0 };
+const S = { session: false, noAccess: false, pkg: '', track: null, art: '', vis: false, demo: false, lastSec: -1, dur: 0 };
 const pillView = new LineView(E.pLine);
 const cardView = new LineView(E.cLines, { next: true, tr: true });
 
@@ -169,7 +169,7 @@ window.AnersM = {
     switch (o.t) {
       case 'settings': applySettings(o.s); break;
       case 'layout': onLayout(o); break;
-      case 'session': S.session = o.on; S.noAccess = o.noAccess; if (!o.on && !S.demo) { S.track = null; } break;
+      case 'session': S.session = o.on; S.noAccess = o.noAccess; S.pkg = o.pkg || ''; if (!o.on && !S.demo) { S.track = null; } break;
       case 'track': onTrack(o); break;
       case 'art': onArt(o.data); break;
       case 'state': onState(o); break;
@@ -240,7 +240,10 @@ document.addEventListener('click', e => {
     Clock.set(Clock.time(), !Clock.playing, Clock.speed);          // anında tepki; asıl durum Android'den gelince düzelir
     body.classList.toggle('is-playing', Clock.playing); Fluid.playing = Clock.playing;
     if (S.demo) kick();
-  } else if (a === 'next' || a === 'prev') Native.cmd(a);
+  } else if (a === 'next' || a === 'prev') {
+    Native.cmd(a);
+    if (S.pkg === 'share' && !S.demo) toast(a === 'next' ? '+5 sn' : '−5 sn', 900);   // paylaş modunda ileri/geri sarar
+  }
   else if (a.startsWith('mode:')) Native.setMode(a.slice(5));
   else if (a === 'close') Native.close();
   else if (a === 'open') Native.openApp();
@@ -254,6 +257,10 @@ document.addEventListener('click', e => {
 on('offset', v => { E.offVal.textContent = (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(2) + ' sn'; });
 on('tr-state', s => { E.trState.textContent = settings.translate ? s : ''; });
 on('lyrics-state', () => {
+  // Paylaş modunda süre Android'den gelmez: bulunan sözlerin süresini kullan.
+  if (S.track && !S.demo && !S.dur && Lyrics.data && Lyrics.data.duration) {
+    S.dur = Lyrics.data.duration; S.track.dur = S.dur; E.tDur.textContent = fmt(S.dur);
+  }
   pillView.idx = -3; cardView.idx = -3;
   E.offVal.textContent = (Lyrics.offset >= 0 ? '+' : '−') + Math.abs(Lyrics.offset).toFixed(2) + ' sn';
   kick();

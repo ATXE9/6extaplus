@@ -32,7 +32,7 @@ final class Net {
     private static boolean allowed(Uri u) {
         if (!"https".equals(u.getScheme())) return false;
         String h = u.getHost();
-        return "lrclib.net".equals(h) || "translate.googleapis.com".equals(h);
+        return "lrclib.net".equals(h) || "translate.googleapis.com".equals(h) || "www.youtube.com".equals(h);
     }
 
     static void get(final Context ctx, final String url, final int ttlSec, final Done cb) {

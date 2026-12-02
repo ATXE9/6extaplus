@@ -91,7 +91,6 @@ public class MainActivity extends Activity {
             JSONObject o = new JSONObject();
             try {
                 o.put("overlay", Perms.overlay(MainActivity.this));
-                o.put("listener", Perms.listener(MainActivity.this));
                 o.put("notif", Perms.notifications(MainActivity.this));
                 o.put("running", OverlayService.running);
                 o.put("ytm", Perms.installedYtm(MainActivity.this) != null);
@@ -129,9 +128,6 @@ public class MainActivity extends Activity {
             case "overlayPerm":
                 open(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getPackageName())));
                 break;
-            case "listenerPerm":
-                open(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS));
-                break;
             case "appInfo":
                 open(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName())));
                 break;
@@ -143,8 +139,6 @@ public class MainActivity extends Activity {
             case "start":
                 if (!Perms.overlay(this)) {
                     handle("overlayPerm", "");
-                } else if (!Perms.listener(this)) {
-                    handle("listenerPerm", "");
                 } else {
                     startForegroundService(new Intent(this, OverlayService.class));
                 }

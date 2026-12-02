@@ -58,6 +58,7 @@ public class OverlayService extends Service {
     static final String ACTION_STOP = "app.anersm.overlay.STOP";
     static final String ACTION_HIDE = "app.anersm.overlay.HIDE";
     static final String ACTION_LOCK = "app.anersm.overlay.LOCK";
+    static final String ACTION_SHARE = "app.anersm.overlay.SHARE";
     private static final String CHANNEL = "anersm_overlay";
     private static final int NOTIF_ID = 7;
 
@@ -95,6 +96,13 @@ public class OverlayService extends Service {
     private String lastStateJs = "";
     private long demoUntil;
 
+    /* Paylaş modu: şarkı paylaşımla gelir, konumu kendi saatimiz tutar. */
+    private boolean manual;
+    private boolean manualPlaying;
+    private long manualBaseMs;
+    private long manualAnchor;
+    private int shareReq;
+
     /* ====================================================== yaşam döngüsü */
 
     @Override
@@ -113,7 +121,13 @@ public class OverlayService extends Service {
             stopSelf();
             return START_NOT_STICKY;
         }
-        if (a == null) startForegroundCompat(); // startForegroundService() ile gelen her çağrı bunu 5 sn içinde ister
+        boolean share = ACTION_SHARE.equals(a);
+        if (a == null || share) startForegroundCompat(); // startForegroundService() ile gelen her çağrı bunu 5 sn içinde ister
+        if (share) {
+            if (!running) startUp();
+            if (running) handleShare(intent.getStringExtra(Intent.EXTRA_TEXT), intent.getStringExtra(Intent.EXTRA_SUBJECT));
+            return START_NOT_STICKY;
+        }
         if (!running) {
             if (a != null) { // eski bir bildirim düğmesi: servis zaten kapalı
                 stopSelf();
@@ -148,24 +162,7 @@ public class OverlayService extends Service {
         settings = Prefs.get(this);
         modeSetting = mode = settings.optString("mode", "card");
         createUi();
-        watcher = new MediaWatcher(this, new ComponentName(this, MediaListener.class), main, new MediaWatcher.Callback() {
-            @Override
-            public void onSession(String pkg, boolean noAcc) {
-                handleSession(pkg, noAcc);
-            }
-
-            @Override
-            public void onMetadata(MediaMetadata m) {
-                handleMetadata(m);
-            }
-
-            @Override
-            public void onPlayback(PlaybackState s) {
-                handlePlayback(s);
-            }
-        });
-        watcher.setAnySource(settings.optBoolean("anySource", false));
-        watcher.start();
+        // Bildirim erişimi yok: şarkı, YouTube Music'ten "Paylaş" ile gelir (handleShare).
         OverlayTile.refresh(this);
     }
 
@@ -519,6 +516,125 @@ public class OverlayService extends Service {
         js(lastStateJs);
     }
 
+    /* ====================================================== paylaş modu */
+
+    private static final java.util.regex.Pattern VIDEO_ID =
+            java.util.regex.Pattern.compile("(?:[?&]v=|youtu\\.be/|/shorts/)([A-Za-z0-9_-]{11})");
+
+    /** Paylaşılan metinden şarkıyı bulur: bağlantıdaki video kimliğiyle YouTube oEmbed'den başlık ve sanatçı. */
+    private void handleShare(String text, String subject) {
+        final int req = ++shareReq;
+        String all = nz(text) + " " + nz(subject);
+        java.util.regex.Matcher mt = VIDEO_ID.matcher(all);
+        if (!mt.find()) {
+            // Bağlantı yoksa metnin kendisini "Şarkı - Sanatçı" gibi kullan.
+            String t = nz(subject).isEmpty() ? nz(text).trim() : nz(subject).trim();
+            if (t.isEmpty()) return;
+            startManual(t, "", null);
+            return;
+        }
+        String page = "https://www.youtube.com/watch?v=" + mt.group(1);
+        String url = "https://www.youtube.com/oembed?format=json&url=" + android.net.Uri.encode(page);
+        Net.get(this, url, 7 * 86400, new Net.Done() {
+            @Override
+            public void done(final int status, final String body) {
+                main.post(new Runnable() {
+                    @Override
+                    public void run() {
+                        if (!running || req != shareReq) return;
+                        String title = "", artist = "", thumb = null;
+                        if (status >= 200 && status < 300) {
+                            try {
+                                JSONObject o = new JSONObject(body);
+                                title = o.optString("title", "");
+                                artist = o.optString("author_name", "");
+                                thumb = o.optString("thumbnail_url", null);
+                            } catch (JSONException ignored) { }
+                        }
+                        if (title.isEmpty()) {
+                            Toast.makeText(OverlayService.this, "AnersM: şarkı adı bulunamadı (internet?)", Toast.LENGTH_LONG).show();
+                            return;
+                        }
+                        startManual(title, artist, thumb);
+                    }
+                });
+            }
+        });
+    }
+
+    private void startManual(String title, String artist, String thumb) {
+        manual = true;
+        demoUntil = 0;
+        hiddenByUser = false;
+        hasSession = true;
+        noAccess = false;
+        nowPkg = "share";
+        String stamp = "share\u0001" + title + "\u0001" + artist;
+        trackStamp = stamp;
+        artStamp = "";
+        lastArtJs = "";
+        nowArtData = "";
+        nowArtVersion++;
+        nowTitle = title;
+        nowArtist = artist;
+        js(sessionJs());
+        lastTrackJs = "AnersM.event({t:'track',title:" + JSONObject.quote(title)
+                + ",artist:" + JSONObject.quote(artist) + ",album:\"\",dur:0})";
+        js(lastTrackJs);
+        setManual(0, true);
+        if (thumb != null && !thumb.isEmpty()) loadArtUri(thumb, stamp);
+        updateVisibility();
+        refreshNotification();
+    }
+
+    private long manualPos() {
+        long p = manualBaseMs;
+        if (manualPlaying) p += SystemClock.elapsedRealtime() - manualAnchor;
+        return Math.max(0, p);
+    }
+
+    private void setManual(long posMs, boolean play) {
+        manualBaseMs = Math.max(0, posMs);
+        manualAnchor = SystemClock.elapsedRealtime();
+        manualPlaying = play;
+        playing = play;
+        lastStateJs = manualStateJs();
+        js(lastStateJs);
+    }
+
+    private String manualStateJs() {
+        return "AnersM.event({t:'state',playing:" + manualPlaying + ",pos:" + (manualPos() / 1000.0) + ",speed:1})";
+    }
+
+    private void loadArtUri(final String uri, final String stamp) {
+        Net.IO.execute(new Runnable() {
+            @Override
+            public void run() {
+                String data = null;
+                try {
+                    byte[] b = Net.fetchBytes(OverlayService.this, uri);
+                    Bitmap src = b == null ? null : BitmapFactory.decodeByteArray(b, 0, b.length);
+                    if (src != null) data = toDataUrl(src);
+                } catch (Throwable t) {
+                    Log.w(TAG, "art failed: " + t);
+                }
+                if (data == null) return;
+                final String d = data;
+                main.post(new Runnable() {
+                    @Override
+                    public void run() {
+                        if (!running || !stamp.equals(trackStamp)) return;
+                        artStamp = stamp;
+                        nowArtData = d;
+                        nowArtVersion++;
+                        lastArtJs = "AnersM.event({t:'art',data:" + JSONObject.quote(d) + "})";
+                        js(lastArtJs);
+                    }
+                });
+            }
+        });
+    }
+
     private void loadArt(final MediaMetadata m, final String stamp) {
         final Bitmap bm = MediaWatcher.firstBitmap(m);
         final String uri = bm == null ? MediaWatcher.firstUri(m) : null;
@@ -613,6 +729,7 @@ public class OverlayService extends Service {
         js(sessionJs());
         if (!lastTrackJs.isEmpty()) js(lastTrackJs);
         if (!lastArtJs.isEmpty()) js(lastArtJs);
+        if (manual) lastStateJs = manualStateJs(); // sayfa geç açıldıysa konum güncel olsun
         if (!lastStateJs.isEmpty()) js(lastStateJs);
     }
 
@@ -633,6 +750,17 @@ public class OverlayService extends Service {
     }
 
     private void doCmd(String c) {
+        if (manual) {
+            switch (c) {
+                case "play": setManual(manualPos(), true); break;
+                case "pause": setManual(manualPos(), false); break;
+                case "toggle": setManual(manualPos(), !manualPlaying); break;
+                case "next": setManual(manualPos() + 5000, manualPlaying); break;  // paylaş modunda: 5 sn ileri
+                case "prev": setManual(manualPos() - 5000, manualPlaying); break;  // 5 sn geri
+                default: break;
+            }
+            return;
+        }
         MediaController mc = watcher == null ? null : watcher.controller();
         if (mc == null) return;
         MediaController.TransportControls t = mc.getTransportControls();
@@ -679,6 +807,10 @@ public class OverlayService extends Service {
             main.post(new Runnable() {
                 @Override
                 public void run() {
+                    if (manual) {
+                        setManual((long) (Math.max(0, sec) * 1000), manualPlaying);
+                        return;
+                    }
                     MediaController mc = watcher == null ? null : watcher.controller();
                     if (mc != null) mc.getTransportControls().seekTo((long) (Math.max(0, sec) * 1000));
                 }
@@ -755,8 +887,7 @@ public class OverlayService extends Service {
     private Notification buildNotification() {
         String text;
         if (hasSession && !nowTitle.isEmpty()) text = nowArtist.isEmpty() ? nowTitle : nowTitle + " · " + nowArtist;
-        else if (noAccess) text = "Bildirim erişimi gerekli — uygulamayı aç";
-        else text = "YouTube Music'te bir şarkı başlat";
+        else text = "YouTube Music → ⋮ → Paylaş → AnersM";
         PendingIntent open = PendingIntent.getActivity(this, 0, new Intent(this, MainActivity.class), PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
         Icon ic = Icon.createWithResource(this, R.drawable.ic_stat);
         boolean lock = settings.optBoolean("lock", false);
