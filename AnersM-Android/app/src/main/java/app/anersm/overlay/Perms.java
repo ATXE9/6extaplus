@@ -29,6 +29,18 @@ final class Perms {
         return Settings.canDrawOverlays(c);
     }
 
+    /** Bildirim erişimi: medya oturumlarını okumak için gerekli. */
+    static boolean listener(Context c) {
+        String flat = Settings.Secure.getString(c.getContentResolver(), "enabled_notification_listeners");
+        if (TextUtils.isEmpty(flat)) return false;
+        ComponentName me = new ComponentName(c, MediaListener.class);
+        for (String part : flat.split(":")) {
+            ComponentName cn = ComponentName.unflattenFromString(part);
+            if (cn != null && cn.equals(me)) return true;
+        }
+        return false;
+    }
+
     static boolean notifications(Context c) {
         if (Build.VERSION.SDK_INT < 33) return true;
         return c.checkSelfPermission("android.permission.POST_NOTIFICATIONS") == PackageManager.PERMISSION_GRANTED;
