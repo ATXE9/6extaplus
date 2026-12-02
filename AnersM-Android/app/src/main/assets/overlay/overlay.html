@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>AnersM</title>
+<link rel="stylesheet" href="overlay.css">
+</head>
+<body class="m-card serif">
+
+<!-- akışkan arka plan: tek tuval, açık olan görünüme taşınır -->
+<canvas id="fluid" class="fluid"></canvas>
+
+<!-- ÇUBUK: tek satır karaoke -->
+<section id="pill" class="shell pill" data-a="mode:card" aria-label="AnersM çubuğu">
+  <div class="p-art" id="pRing"><img id="pArt" alt=""></div>
+  <div class="p-line" id="pLine"></div>
+  <span class="p-chev" data-ic="up"></span>
+</section>
+
+<!-- KART: kapak, şarkı, o anki satır, kontroller -->
+<section id="card" class="shell card" aria-label="AnersM kartı">
+  <div class="fhost" id="cBg"></div>
+  <div class="shade"></div>
+  <div class="grain"></div>
+  <header class="c-top">
+    <img class="c-art" id="cArt" alt="">
+    <div class="c-meta"><div class="c-t" id="cTitle">AnersM</div><div class="c-a" id="cArtist"></div></div>
+    <div class="c-btns">
+      <button class="ib" data-a="mode:pill" aria-label="Çubuğa küçült"><span data-ic="minus"></span></button>
+      <button class="ib" data-a="mode:full" aria-label="Tam ekran"><span data-ic="expand"></span></button>
+      <button class="ib" data-a="close" aria-label="Kapat"><span data-ic="close"></span></button>
+    </div>
+  </header>
+  <div class="c-lines" id="cLines"></div>
+  <div class="bar c-bar" id="cBar" role="slider" aria-label="Şarkı konumu"><i></i></div>
+  <div class="c-ctrl">
+    <button class="ib sm" id="cTr" data-a="tr" aria-label="Türkçe çeviri"><span data-ic="globe"></span></button>
+    <button class="ib" data-a="prev" aria-label="Önceki"><span data-ic="prev"></span></button>
+    <button class="ib play" data-a="toggle" aria-label="Çal / duraklat"><span class="i-play" data-ic="play"></span><span class="i-pause" data-ic="pause"></span></button>
+    <button class="ib" data-a="next" aria-label="Sonraki"><span data-ic="next"></span></button>
+    <button class="ib sm" data-a="lock" aria-label="Kilitle: dokunuşlar altındaki uygulamaya geçsin"><span data-ic="lock"></span></button>
+  </div>
+</section>
+
+<!-- TAM EKRAN: eklentinin AnersM ekranı -->
+<section id="full" class="shell full" aria-label="AnersM">
+  <div class="fhost" id="fBg"></div>
+  <div class="shade"></div>
+  <div class="grain"></div>
+  <header class="f-top">
+    <div class="brand"><span id="logo"></span><span class="wm">Aners<b>M</b></span><span class="eqm" aria-hidden="true"><i></i><i></i><i></i><i></i></span></div>
+    <button class="ib glass" data-a="open" aria-label="YouTube Music'e git"><span data-ic="note"></span></button>
+    <button class="ib glass" data-a="mode:card" aria-label="Karta küçült"><span data-ic="shrink"></span></button>
+    <button class="ib glass" data-a="close" aria-label="Kapat"><span data-ic="close"></span></button>
+  </header>
+  <div class="f-info">
+    <img class="f-art" id="fArt" alt="">
+    <div class="f-meta"><div class="f-t" id="fTitle">AnersM</div><div class="f-a" id="fArtist"></div></div>
+  </div>
+  <div class="lyrics" id="lyrics"></div>
+  <div class="f-tools">
+    <button class="tb" id="fTr" data-a="tr"><span data-ic="globe" class="sm-ic"></span>Çeviri</button>
+    <span class="trs" id="trState"></span>
+    <div class="offs" title="Söz zamanlaması"><button data-a="off-" aria-label="Sözleri geciktir">−</button><span id="offVal">0.00 sn</span><button data-a="off+" aria-label="Sözleri öne al">+</button></div>
+  </div>
+  <div class="dock lg">
+    <div class="bar" id="fBar" role="slider" aria-label="Şarkı konumu"><i></i></div>
+    <div class="times"><span id="tCur">0:00</span><span id="tDur">–:––</span></div>
+    <div class="ctrl">
+      <button class="ib" data-a="prev" aria-label="Önceki"><span data-ic="prev"></span></button>
+      <button class="ib play" data-a="toggle" aria-label="Çal / duraklat"><span class="i-play" data-ic="play"></span><span class="i-pause" data-ic="pause"></span></button>
+      <button class="ib" data-a="next" aria-label="Sonraki"><span data-ic="next"></span></button>
+    </div>
+  </div>
+</section>
+
+<div id="toast" role="status"></div>
+<script src="engine.js"></script>
+<script src="overlay.js"></script>
+</body>
+</html>
