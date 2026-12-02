@@ -7,6 +7,10 @@ on:
       - '.github/workflows/anersm-apk.yml'
   workflow_dispatch:
 
+concurrency:
+  group: anersm-apk-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build:
     runs-on: ubuntu-latest
