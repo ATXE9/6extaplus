@@ -148,24 +148,8 @@ public class OverlayService extends Service {
         settings = Prefs.get(this);
         modeSetting = mode = settings.optString("mode", "card");
         createUi();
-        watcher = new MediaWatcher(this, new ComponentName(this, MediaListener.class), main, new MediaWatcher.Callback() {
-            @Override
-            public void onSession(String pkg, boolean noAcc) {
-                handleSession(pkg, noAcc);
-            }
-
-            @Override
-            public void onMetadata(MediaMetadata m) {
-                handleMetadata(m);
-            }
-
-            @Override
-            public void onPlayback(PlaybackState s) {
-                handlePlayback(s);
-            }
-        });
-        watcher.setAnySource(settings.optBoolean("anySource", false));
-        watcher.start();
+        // Bildirim erişimi kaldırıldı: diğer uygulamaların medya oturumları okunamaz,
+        // bu yüzden MediaWatcher başlatılmıyor. Yalnızca önizleme çalışır.
         OverlayTile.refresh(this);
     }
 
@@ -755,8 +739,7 @@ public class OverlayService extends Service {
     private Notification buildNotification() {
         String text;
         if (hasSession && !nowTitle.isEmpty()) text = nowArtist.isEmpty() ? nowTitle : nowTitle + " · " + nowArtist;
-        else if (noAccess) text = "Bildirim erişimi gerekli — uygulamayı aç";
-        else text = "YouTube Music'te bir şarkı başlat";
+        else text = "Çalan şarkı okunamıyor — yalnızca önizleme";
         PendingIntent open = PendingIntent.getActivity(this, 0, new Intent(this, MainActivity.class), PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
         Icon ic = Icon.createWithResource(this, R.drawable.ic_stat);
         boolean lock = settings.optBoolean("lock", false);

@@ -26,7 +26,7 @@ public class OverlayTile extends TileService {
     public void onClick() {
         if (OverlayService.running) {
             stopService(new Intent(this, OverlayService.class));
-        } else if (!Perms.overlay(this) || !Perms.listener(this)) {
+        } else if (!Perms.overlay(this)) {
             Intent i = new Intent(this, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             if (Build.VERSION.SDK_INT >= 34) {
                 startActivityAndCollapse(PendingIntent.getActivity(this, 0, i, PendingIntent.FLAG_IMMUTABLE));

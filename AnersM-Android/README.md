@@ -3,7 +3,7 @@
 AnersM Chrome eklentisinin (v3.8.0) tasarımını ve söz motorunu, **YouTube Music'in üstünde duran** bir Android uygulamasına taşır.
 
 - Android'in "Üzerinde göster" izniyle diğer uygulamaların üstüne çizer.
-- YouTube Music'in medya oturumunu (şarkı, kapak, konum, çalıyor/duraklatıldı) "Bildirim erişimi" ile okur; bildirimlerin içeriğine bakmaz.
+- **Bu sürümde bildirim erişimi kaldırıldı.** Android, başka uygulamanın çaldığı şarkıyı yalnızca bu izinle gösterdiği için AnersM şu an çalan şarkıyı okuyamaz; yalnızca **Önizleme** çalışır.
 - Sözleri LRCLIB'den bulur, **kelime kelime** karaoke olarak gösterir; isteğe bağlı Türkçe çeviri ekler (Google Çeviri).
 - Kapaktan akan arka plan (Akış / Aurora / Kapak / Sade), Aners paleti, Lora + Inter yazı tipleri eklentidekiyle aynı koddur.
 - Üç görünüm: **Çubuk** (tek satır), **Kart** (kapak + söz + kumanda), **Tam ekran** (eklentinin AnersM ekranı).
@@ -22,10 +22,8 @@ APK debug anahtarıyla imzalanır; doğrudan telefona kurulabilir ("bilinmeyen k
 ## İlk kurulum (telefonda)
 
 1. **Üzerinde göster** → AnersM'e izin ver.
-2. **Bildirim erişimi** → AnersM'i aç.
-   Android 13+ ve APK'yı dışarıdan kurduysan bu satır gri olabilir: *Uygulama bilgisi → ⋮ → Kısıtlanmış ayarlara izin ver*, sonra tekrar dene.
-3. **Bildirimler** (Android 13+) → izin ver (Kapat/Gizle/Kilitle düğmeleri için).
-4. **Başlat**'a bas, YouTube Music'te bir şarkı çal. Çalan şarkı yokken görünüme bakmak için **Önizleme**.
+2. **Bildirimler** (Android 13+) → izin ver (Kapat/Gizle/Kilitle düğmeleri için).
+3. **Başlat**'a bas, görünüme bakmak için **Önizleme**.
 
 Pil kısıtlaması çok sıkı olan telefonlarda (bazı Xiaomi/Huawei/Samsung ayarları) AnersM'i pil optimizasyonundan hariç tut; yoksa sistem arka plandaki servisi kapatabilir.
 
