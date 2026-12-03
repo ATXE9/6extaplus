@@ -128,7 +128,7 @@ func _press(id: String) -> void:
 		"harita":
 			open_map()
 		"ayar":
-			settings_panel.visible = true
+			open_settings()
 
 func _input(e: InputEvent) -> void:
 	if _panel_open():
@@ -290,15 +290,25 @@ func _map_input(e: InputEvent) -> void:
 			map_target_marker.visible = true
 			_place_marker(map_target_marker, map_target)
 
+## Ayarlar her zaman en önde açılsın (başlık ekranının arkasında kalmasın)
+var _title_was_open := false
+
+func open_settings() -> void:
+	_title_was_open = title_panel.visible
+	title_panel.visible = false
+	settings_panel.visible = true
+	move_child(settings_panel, get_child_count() - 1)
+
 func open_map() -> void:
 	map_panel.visible = true
+	move_child(map_panel, get_child_count() - 1)
 	if map_target != Vector2.INF:
 		_place_marker.call_deferred(map_target_marker, map_target)
 
 # ------------------------------------------------------------------ ayarlar
 
 func _build_settings() -> void:
-	settings_panel = _full_panel(Color(0.03, 0.06, 0.07, 0.92))
+	settings_panel = _full_panel(Color(0.03, 0.06, 0.07, 0.97))
 	var vb := VBoxContainer.new()
 	vb.set_anchors_preset(Control.PRESET_CENTER)
 	vb.custom_minimum_size = Vector2(520, 0)
@@ -343,7 +353,10 @@ func _build_settings() -> void:
 		Settings.look_sensitivity = v
 		Settings.save())
 	vb.add_child(slider)
-	vb.add_child(_button("Devam", func(): settings_panel.visible = false, 28))
+	vb.add_child(_button("Devam", func():
+		settings_panel.visible = false
+		if _title_was_open:
+			title_panel.visible = true, 28))
 
 # ------------------------------------------------------------------ başlık
 
@@ -382,7 +395,7 @@ func _build_title() -> void:
 	if Settings.last_position != Vector3.INF:
 		vb.add_child(_button("Kaldığın yerden devam et", func(): _start(true), 30))
 	vb.add_child(_button("Rize Merkez'den başla", func(): _start(false), 30))
-	vb.add_child(_button("Ayarlar", func(): settings_panel.visible = true, 26))
+	vb.add_child(_button("Ayarlar", open_settings, 26))
 
 signal start_requested(resume: bool)
 

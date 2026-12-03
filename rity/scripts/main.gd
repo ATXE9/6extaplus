@@ -50,6 +50,7 @@ func _ready() -> void:
 ## Test için: --pos=lon,lat --yaw=derece --pitch=derece --shot=dosya.png --wait=kare
 var _shot_path := ""
 var _shot_wait := 0
+var _click_at := Vector2.INF
 
 func _debug_args() -> void:
 	var a := {}
@@ -78,6 +79,11 @@ func _debug_args() -> void:
 	if a.has("title"):
 		hud.title_panel.visible = true
 		playing = false
+	if a.has("settings"):
+		hud.open_settings()
+	if a.has("click"):
+		var xy: PackedStringArray = a.click.split(",")
+		_click_at = Vector2(float(xy[0]), float(xy[1]))
 	if a.has("shot"):
 		_shot_path = a.shot
 		_shot_wait = int(a.get("wait", "240"))
@@ -86,6 +92,14 @@ func _debug_shot() -> void:
 	if _shot_path == "":
 		return
 	_shot_wait -= 1
+	if _click_at != Vector2.INF and _shot_wait == 30:
+		for pressed in [true, false]:
+			var ev := InputEventMouseButton.new()
+			ev.button_index = MOUSE_BUTTON_LEFT
+			ev.pressed = pressed
+			ev.position = _click_at
+			ev.global_position = _click_at
+			Input.parse_input_event(ev)
 	if _shot_wait == 0:
 		get_viewport().get_texture().get_image().save_png(_shot_path)
 		print("SHOT ", _shot_path, " fps=", Engine.get_frames_per_second())
