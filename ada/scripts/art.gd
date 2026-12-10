@@ -4,6 +4,7 @@ extends RefCounted
 
 const OL := Color("#2b3530")
 const SHADOW := Color(0, 0, 0, 0.18)
+static var _pills := {}
 
 static func ellipse_pts(c: Vector2, rx: float, ry: float, n := 20) -> PackedVector2Array:
 	var p := PackedVector2Array()
@@ -207,6 +208,9 @@ static func _body(ci: CanvasItem, d: Dictionary, sw: float, photo: Texture2D) ->
 	ci.draw_line(Vector2(3.5, -22), Vector2(3.5 - sw, -2), pants, 5.5)
 	ellipse(ci, Vector2(-4 + sw, -1), 4.5, 2.6, Color("#222"))
 	ellipse(ci, Vector2(4 - sw, -1), 4.5, 2.6, Color("#222"))
+	if d.get("g", "m") == "f":
+		var sk: Color = d.get("shirt", Color.WHITE).darkened(0.15)
+		poly_ol(ci, PackedVector2Array([Vector2(-10, -25), Vector2(10, -25), Vector2(13, -10), Vector2(-13, -10)]), sk, 2.0)
 	_upper(ci, d, sw, photo)
 
 static func _upper(ci: CanvasItem, d: Dictionary, sw: float, photo: Texture2D) -> void:
@@ -234,11 +238,18 @@ static func _upper(ci: CanvasItem, d: Dictionary, sw: float, photo: Texture2D) -
 		ci.draw_circle(hc, 13, OL)
 		ci.draw_colored_polygon(pts, Color.WHITE, uvs, photo)
 		return
-	ci.draw_rect(Rect2(-3, -46, 6, 4), skin.darkened(0.1))
-	circ_ol(ci, hc, 9.5, skin, 2.3)
 	var hair: Color = d.get("hair", Color("#3b2a1e"))
 	var hs: int = d.get("hs", 0)
 	var f: float = d.get("facing", 1.0)
+	var fem: bool = d.get("g", "m") == "f"
+	if hs == 1:
+		var back := Rect2(hc.x - 12, hc.y - 6, 24, 21)
+		ci.draw_rect(back.grow(2.0), OL)
+		ci.draw_rect(back, hair)
+	elif hs == 4:
+		circ_ol(ci, hc + Vector2(-11 * (1 if f >= 0 else -1), 2), 5.0, hair, 2.0)
+	ci.draw_rect(Rect2(-3, -46, 6, 4), skin.darkened(0.1))
+	circ_ol(ci, hc, 9.5, skin, 2.3)
 	match hs:
 		0:
 			ci.draw_colored_polygon(PackedVector2Array([hc + Vector2(-10, -1), hc + Vector2(-9, -7), hc + Vector2(-3, -11), hc + Vector2(5, -11), hc + Vector2(10, -6), hc + Vector2(10, -1), hc + Vector2(3, -5), hc + Vector2(-4, -4)]), hair)
@@ -249,6 +260,17 @@ static func _upper(ci: CanvasItem, d: Dictionary, sw: float, photo: Texture2D) -
 		3:
 			ci.draw_colored_polygon(PackedVector2Array([hc + Vector2(-10, -2), hc + Vector2(-8, -9), hc + Vector2(0, -12), hc + Vector2(8, -9), hc + Vector2(10, -2), hc + Vector2(0, -6)]), hair)
 			ci.draw_circle(hc + Vector2(0, -14), 4.5, hair)
+		4:
+			ci.draw_colored_polygon(PackedVector2Array([hc + Vector2(-10, 0), hc + Vector2(-9, -7), hc + Vector2(-3, -11), hc + Vector2(5, -11), hc + Vector2(10, -6), hc + Vector2(10, 0), hc + Vector2(4, -5), hc + Vector2(-5, -4)]), hair)
+		5:
+			ci.draw_colored_polygon(PackedVector2Array([hc + Vector2(-10, -2), hc + Vector2(-10, -9), hc + Vector2(-6, -8), hc + Vector2(-4, -14), hc + Vector2(-1, -9), hc + Vector2(2, -14), hc + Vector2(4, -9), hc + Vector2(8, -12), hc + Vector2(8, -7), hc + Vector2(10, -2), hc + Vector2(4, -5), hc + Vector2(-4, -5)]), hair)
+	if d.get("beard", false):
+		ci.draw_arc(hc + Vector2(0, 1), 8.5, 0.25, PI - 0.25, 10, hair, 3.5)
+	if fem:
+		ci.draw_line(hc + Vector2(-4.6 + f, -1.2), hc + Vector2(-5.8 + f, -2.6), OL, 1.2)
+		ci.draw_line(hc + Vector2(4.6 + f, -1.2), hc + Vector2(5.8 + f, -2.6), OL, 1.2)
+		ci.draw_circle(hc + Vector2(-5.5 + f, 3.0), 1.6, Color(1, 0.5, 0.5, 0.45))
+		ci.draw_circle(hc + Vector2(5.5 + f, 3.0), 1.6, Color(1, 0.5, 0.5, 0.45))
 	ci.draw_circle(hc + Vector2(-3.2 + f, 0.5), 1.3, OL)
 	ci.draw_circle(hc + Vector2(3.2 + f, 0.5), 1.3, OL)
 	ci.draw_arc(hc + Vector2(f, 3.5), 2.5, 0.3, PI - 0.3, 6, OL, 1.2)
@@ -258,11 +280,15 @@ static func pill(ci: CanvasItem, center: Vector2, text: String, size: int, bg: C
 	var tw := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
 	var extra := 10.0 if dot.a > 0 else 0.0
 	var r := Rect2(center.x - tw / 2 - 8 - extra / 2, center.y - size * 0.75, tw + 16 + extra, size * 1.45)
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = bg
-	sb.border_color = OL
-	sb.set_border_width_all(2)
-	sb.set_corner_radius_all(int(r.size.y / 2))
+	var ck := bg.to_html() + str(int(r.size.y))
+	var sb: StyleBoxFlat = _pills.get(ck)
+	if sb == null:
+		sb = StyleBoxFlat.new()
+		sb.bg_color = bg
+		sb.border_color = OL
+		sb.set_border_width_all(2)
+		sb.set_corner_radius_all(int(r.size.y / 2))
+		_pills[ck] = sb
 	sb.draw(ci.get_canvas_item(), r)
 	if dot.a > 0:
 		ci.draw_circle(Vector2(r.position.x + 9, center.y - 0.5), 4, dot)

@@ -56,4 +56,8 @@ func _process(delta: float) -> void:
 	queue_redraw()
 
 func _draw() -> void:
+	if kind != "mountain":
+		var sh := Vector2(sin(shake * 60.0) * 3.0 * shake, 0)
+		if Spr.blit(self, Spr.key(kind, variant, amount), sh):
+			return
 	Art.draw_obj(self, kind, variant, sc, amount, shake)

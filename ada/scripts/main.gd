@@ -21,6 +21,10 @@ var pinch_d := 0.0
 var pinch_z := 1.0
 
 var args := {}
+var deco_nodes: Array = []
+var deco_on := true
+var save_t := 20.0
+const SAVE := "user://ada_kayit.json"
 
 func _ready() -> void:
 	G.main = self
@@ -53,10 +57,11 @@ func _ready() -> void:
 	cam.zoom = Vector2.ONE * 1.1
 	ui = preload("res://scripts/ui.gd").new()
 	add_child(ui)
-	# first residents arrive by boat
-	var n := int(args.get("people", "7"))
-	for i in n:
-		get_tree().create_timer(0.4 + i * 1.6).timeout.connect(func(): spawn_agent({}))
+	Spr.built.connect(_on_atlas)
+	if not args.has("noatlas"):
+		Spr.build()
+	if args.has("new") or not FileAccess.file_exists(SAVE) or not load_game():
+		_start_new()
 	if args.has("speed"):
 		G.speed = float(args.speed)
 	if args.has("zoom"):
@@ -70,6 +75,105 @@ func _ready() -> void:
 		_shot()
 	get_tree().set_auto_accept_quit(false)
 
+func _start_new() -> void:
+	# first residents arrive by boat
+	var n := int(args.get("people", "7"))
+	for i in n:
+		get_tree().create_timer(0.4 + i * 1.6).timeout.connect(func(): spawn_agent({}))
+
+func _on_atlas() -> void:
+	for c in world.get_children():
+		if c is WorldObj:
+			c.queue_redraw()
+	for d in deco_nodes:
+		d.queue_redraw()
+
+func has_save() -> bool:
+	return FileAccess.file_exists(SAVE)
+
+func save_game() -> void:
+	if args.has("shot") or args.has("nosave"):
+		return
+	var st := []
+	G.structures = G.structures.filter(func(x): return is_instance_valid(x) and not x.is_queued_for_deletion())
+	for x in G.structures:
+		st.append({"k": x.kind, "x": x.position.x, "y": x.position.y, "p": x.progress, "f": x.fuel, "o": x.owner_name, "r": x.roof.to_html()})
+	var ag := []
+	for a in G.agents:
+		ag.append(a.to_dict())
+	var res := []
+	for r in G.resources:
+		res.append(r.amount)
+	var hist := []
+	for h in G.history:
+		hist.append([h[0], h[1].to_html(), h[2], h[3]])
+	var d := {"v": 1, "day": G.day, "hours": G.hours, "next_id": G.next_id, "st": st, "ag": ag, "res": res,
+		"hist": hist, "cam": [cam.position.x, cam.position.y, cam.zoom.x]}
+	var f := FileAccess.open(SAVE + ".tmp", FileAccess.WRITE)
+	if f == null:
+		return
+	f.store_string(JSON.stringify(d))
+	f.close()
+	DirAccess.rename_absolute(SAVE + ".tmp", SAVE)
+
+func load_game() -> bool:
+	var d = JSON.parse_string(FileAccess.get_file_as_string(SAVE))
+	if typeof(d) != TYPE_DICTIONARY or not d.has("ag"):
+		return false
+	G.day = int(d.day)
+	G.hours = float(d.hours)
+	G.next_id = int(d.next_id)
+	var res: Array = d.res
+	for i in min(res.size(), G.resources.size()):
+		G.resources[i].amount = int(res[i])
+		G.resources[i].queue_redraw()
+	for x in d.st:
+		var s2 := add_structure(x.k, Vector2(x.x, x.y), null)
+		s2.progress = x.p
+		s2.fuel = x.f
+		s2.owner_name = x.o
+		s2.roof = Color(x.r)
+	for a in d.ag:
+		var ag := Agent.new()
+		world.add_child(ag)
+		ag.from_dict(a)
+	for x in G.structures:
+		if x.kind == "fire" and x.fuel <= 0:
+			x.fuel = 1.0
+	G.history.clear()
+	for h in d.hist:
+		G.history.append([h[0], Color(h[1]), int(h[2]), h[3]])
+	if d.has("cam"):
+		cam.position = Vector2(d.cam[0], d.cam[1])
+		cam.zoom = Vector2.ONE * float(d.cam[2])
+	G.changed.emit()
+	return true
+
+func new_island() -> void:
+	select(null)
+	follow = null
+	pick_attacker = null
+	for a in G.agents.duplicate():
+		a.queue_free()
+	G.agents.clear()
+	for x in G.structures:
+		if is_instance_valid(x):
+			x.queue_free()
+	G.structures.clear()
+	for c in world.get_children():
+		if c is Agent or c.has_method("arrive"):
+			c.queue_free()
+	for r in G.resources:
+		r.amount = r.max_amount
+		r.queue_redraw()
+	G.day = 1
+	G.hours = 7.5
+	G.history.clear()
+	G.next_id = 1
+	cam.position = jail_pos + Vector2(0, 260)
+	_start_new()
+	G.changed.emit()
+
 func _shot() -> void:
 	await get_tree().create_timer(float(args.get("wait", "6"))).timeout
 	if args.has("select") and G.agents.size() > 0:
@@ -82,6 +186,9 @@ func _shot() -> void:
 		cam.position = (who.house.position if args.has("house") and who.house else who.position) + Vector2(0, 150)
 	if args.has("create"):
 		ui.open_create()
+		if args.has("girl"):
+			ui.c_gender.selected = 2
+			ui.c_preview.queue_redraw()
 	if args.has("photo"):
 		ui.c_mode.selected = int(args.get("full", "0"))
 		ui._on_file(true, PackedStringArray([args.photo]))
@@ -91,6 +198,7 @@ func _shot() -> void:
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png(args.shot)
 	print("SHOT ", args.shot)
+	print("PERF fps=%d draws=%d prims=%d objs=%d" % [Performance.get_monitor(Performance.TIME_FPS), Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME), Performance.get_monitor(Performance.OBJECT_COUNT)])
 	get_tree().quit()
 
 func island_center() -> Vector2:
@@ -110,6 +218,7 @@ func _build_deco() -> void:
 		n.position = Vector2(k) * cs
 		n.items = chunks[k]
 		add_child(n)
+		deco_nodes.append(n)
 
 func _build_objects() -> void:
 	for o in G.info.objects:
@@ -150,8 +259,9 @@ func spawn_agent(d: Dictionary) -> Agent:
 	var a := Agent.new()
 	a.id = G.next_id
 	G.next_id += 1
+	a.gender = d.get("g", "f" if randf() < 0.5 else "m")
 	a.randomize_look()
-	a.nick = d.get("name", "") if d.get("name", "") != "" else G.unused_name()
+	a.nick = d.get("name", "") if d.get("name", "") != "" else G.unused_name(a.gender)
 	if d.has("shirt"):
 		a.shirt = d.shirt
 	a.photo = d.get("photo")
@@ -225,6 +335,15 @@ func _process(delta: float) -> void:
 	elif follow:
 		follow = null
 	cam.position = cam.position.clamp(Vector2.ZERO, Vector2(G.WORLD, G.WORLD))
+	var want := cam.zoom.x > 0.45
+	if want != deco_on:
+		deco_on = want
+		for n in deco_nodes:
+			n.visible = want
+	save_t -= delta
+	if save_t <= 0.0:
+		save_t = 20.0
+		save_game()
 
 func _sky(h: float) -> Color:
 	var keys := [[0.0, Color(0.38, 0.42, 0.68)], [5.0, Color(0.42, 0.45, 0.70)], [6.5, Color(1.0, 0.82, 0.75)],
@@ -237,8 +356,12 @@ func _sky(h: float) -> Color:
 
 # ------------------------------------------------------------------ input
 func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		if is_node_ready():
+			save_game()
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST or what == NOTIFICATION_WM_CLOSE_REQUEST:
-		if not ui.back():
+		if what == NOTIFICATION_WM_CLOSE_REQUEST or not ui.back():
+			save_game()
 			get_tree().quit()
 
 func _unhandled_input(e: InputEvent) -> void:

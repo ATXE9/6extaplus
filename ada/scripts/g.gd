@@ -27,9 +27,10 @@ var main: Node
 var next_id := 1
 var history: Array = []
 
-const NAMES := ["Ali", "Ayşe", "Mehmet", "Zeynep", "Can", "Elif", "Emre", "Selin", "Burak", "Deniz",
-	"Kemal", "Esra", "Murat", "Merve", "Hakan", "Derya", "Okan", "Gizem", "Serkan", "Buse",
-	"Tolga", "İrem", "Cem", "Ece", "Yusuf", "Nehir", "Kaan", "Defne", "Arda", "Sude"]
+const NAMES_M := ["Ali", "Mehmet", "Can", "Emre", "Burak", "Kemal", "Murat", "Hakan", "Okan", "Serkan",
+	"Tolga", "Cem", "Yusuf", "Kaan", "Arda", "Efe", "Mert", "Onur", "Barış", "Eren"]
+const NAMES_F := ["Ayşe", "Zeynep", "Elif", "Selin", "Deniz", "Esra", "Merve", "Derya", "Gizem", "Buse",
+	"İrem", "Ece", "Nehir", "Defne", "Sude", "Ela", "Melis", "Ceren", "Aslı", "Damla"]
 
 const SAY := {
 	"eat": ["Mmm, çok güzel!", "Karnım doydu.", "Bu meyveler harika!", "Oh be, açlıktan ölüyordum."],
@@ -166,16 +167,17 @@ func nearest(list: Array, p: Vector2, maxd: float, ok: Callable) -> Variant:
 			best = o
 	return best
 
-func unused_name() -> String:
+func unused_name(g: String) -> String:
+	var names: Array = NAMES_F if g == "f" else NAMES_M
 	var used := {}
 	for a in agents:
 		used[a.nick] = true
 	var pool := []
-	for n in NAMES:
+	for n in names:
 		if not used.has(n):
 			pool.append(n)
 	if pool.is_empty():
-		return NAMES[randi() % NAMES.size()] + " " + str(randi() % 90 + 10)
+		return names[randi() % names.size()] + " " + str(randi() % 90 + 10)
 	return pool[randi() % pool.size()]
 
 ## Turkish dative suffix: Ali'ye, Mehmet'e, Can'a

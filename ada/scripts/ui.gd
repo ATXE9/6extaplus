@@ -27,6 +27,8 @@ var c_mode: OptionButton
 var c_pers: OptionButton
 var c_ship: OptionButton
 var c_team: OptionButton
+var c_gender: OptionButton
+var asked_perm := false
 var c_status: Label
 var c_shirt := Color.WHITE
 var c_random_shirt := true
@@ -318,10 +320,19 @@ func _cmd(c: String) -> void:
 class Preview extends Control:
 	var ui
 	func _draw() -> void:
-		var d: Dictionary = {"shirt": ui.c_shirt, "photo": ui.c_photo, "full": ui.c_mode.selected == 1,
-			"pants": Color("#2f3a55"), "skin": Color("#f1c27d"), "hair": Color("#3b2a1e"), "hs": 0, "facing": 0.0}
+		var fem: bool = ui.c_gender.selected == 2
+		var d: Dictionary = {"shirt": ui.c_shirt, "photo": ui.c_photo, "full": ui.c_mode.selected == 1, "g": "f" if fem else "m",
+			"pants": Color("#2f3a55"), "skin": Color("#f1c27d"), "hair": Color("#3b2a1e"), "hs": 1 if fem else 0, "facing": 0.0}
+		if ui.c_gender.selected == 0 and not ui.c_target:
+			d.g = "m"
+			d.hs = 2
 		if ui.c_target:
+			var g0: String = ui.c_target.gender
 			d = ui.c_target.look()
+			if ui.c_gender.selected > 0 and ("f" if fem else "m") != g0:
+				d.g = "f" if fem else "m"
+				d.hs = 1 if fem else 0
+				d.beard = false
 			d.shirt = ui.c_shirt
 			d.photo = ui.c_photo
 			d.full = ui.c_mode.selected == 1
@@ -379,6 +390,12 @@ func _create() -> void:
 	sw.add_child(_btn("Rastgele", func(): c_random_shirt = true; c_shirt = Color.from_hsv(randf(), 0.6, 0.85); c_preview.queue_redraw()))
 	var h2 := HBoxContainer.new()
 	v.add_child(h2)
+	c_gender = OptionButton.new()
+	c_gender.add_item("Cinsiyet: Rastgele")
+	c_gender.add_item("Cinsiyet: Erkek")
+	c_gender.add_item("Cinsiyet: Kız")
+	c_gender.item_selected.connect(func(_i): c_preview.queue_redraw())
+	v.add_child(c_gender)
 	c_pers = OptionButton.new()
 	c_pers.add_item("Kişilik: Rastgele")
 	for p in Agent.PERS:
@@ -416,6 +433,7 @@ func open_create(target: Agent = null) -> void:
 		c_mode.selected = 1 if target.photo_full else 0
 		c_pers.selected = Agent.PERS.find(target.pers) + 1
 		c_team.selected = target.team
+		c_gender.selected = 2 if target.gender == "f" else 1
 		c_send.text = "Tasarımı kaydet"
 		c_status.text = "%s için yeni tasarımı seç." % target.nick
 		panel.visible = false
@@ -441,6 +459,9 @@ func _send() -> void:
 		if c_pers.selected > 0:
 			a.pers = Agent.PERS[c_pers.selected - 1]
 		a.team = c_team.selected
+		var ng := "f" if c_gender.selected == 2 else "m"
+		if c_gender.selected > 0 and ng != a.gender:
+			a.set_gender(ng)
 		create.visible = false
 		G.main.select(a)
 		return
@@ -448,6 +469,8 @@ func _send() -> void:
 		c_status.text = "Önce bir isim yaz."
 		return
 	var d := {"name": nm, "photo": c_photo, "full": c_mode.selected == 1, "team": c_team.selected}
+	if c_gender.selected > 0:
+		d.g = "f" if c_gender.selected == 2 else "m"
 	d.shirt = c_shirt if not c_random_shirt else Color.from_hsv(randf(), 0.6, 0.85)
 	if c_pers.selected > 0:
 		d.pers = Agent.PERS[c_pers.selected - 1]
@@ -461,6 +484,14 @@ func _send() -> void:
 	create.visible = false
 
 func _pick_photo() -> void:
+	if OS.get_name() == "Android":
+		var granted := OS.get_granted_permissions()
+		var has_read := granted.has("android.permission.READ_MEDIA_IMAGES") or granted.has("android.permission.READ_EXTERNAL_STORAGE")
+		if not has_read and not asked_perm:
+			asked_perm = true
+			c_status.text = "Resimlere erişim izni ver, sonra tekrar \"Tasarım yükle\"ye bas."
+			OS.request_permissions()
+			return
 	var filters := PackedStringArray(["*.png, *.jpg, *.jpeg, *.webp;Resimler;image/png,image/jpeg,image/webp"])
 	if DisplayServer.has_feature(DisplayServer.FEATURE_NATIVE_DIALOG_FILE):
 		DisplayServer.file_dialog_show("Resim seç", "", "", false, DisplayServer.FILE_DIALOG_MODE_OPEN_FILE,
@@ -484,7 +515,7 @@ func _on_file(ok: bool, paths: PackedStringArray) -> void:
 		var bytes := FileAccess.get_file_as_bytes(path)
 		img = Image.new()
 		if bytes.size() == 0 or (img.load_jpg_from_buffer(bytes) != OK and img.load_png_from_buffer(bytes) != OK and img.load_webp_from_buffer(bytes) != OK):
-			c_status.text = "Resim açılamadı. Başka bir resim dene."
+			c_status.text = "Resim açılamadı. Ayarlardan oyuna Fotoğraflar iznini ver ya da başka bir resim dene."
 			return
 	img.convert(Image.FORMAT_RGBA8)
 	if c_mode.selected == 0:
@@ -558,10 +589,23 @@ func _title() -> void:
 	var s := _lbl("Adaya insanlar gönder, ne yapacaklarını izle!\n\n- \"+ Kişi\" ile isim ve resim vererek yeni biri gönder\n- Bir kişiye dokunup durumunu gör ve emir ver\n- Parmağınla kaydır, iki parmakla yakınlaştır", 21, Color("#e8e2f0"))
 	s.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(s)
-	var b := _btn("Başla", func(): title.queue_free(); title = null, YEL)
+	var saved: bool = G.main.has_save() and not G.main.args.has("new")
+	var b := _btn("Devam et" if saved else "Başla", _close_title, YEL)
 	b.custom_minimum_size = Vector2(0, 76)
 	b.add_theme_font_size_override("font_size", 30)
 	v.add_child(b)
+	if saved:
+		var nb := _btn("Yeni ada (kayıt silinir)", func(): G.main.new_island(); _close_title())
+		nb.custom_minimum_size = Vector2(0, 64)
+		v.add_child(nb)
+		var info := _lbl("Oyun otomatik kaydediliyor.", 18, Color("#cfc6dc"))
+		info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		v.add_child(info)
+
+func _close_title() -> void:
+	if title:
+		title.queue_free()
+		title = null
 
 ## Android back button: close the top-most window. Returns false if nothing was open.
 func back() -> bool:

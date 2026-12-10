@@ -15,6 +15,8 @@ var pants := Color("#2f3a55")
 var skin := Color("#f1c27d")
 var hair := Color("#3b2a1e")
 var hair_style := 0
+var gender := "m"
+var beard := false
 var pers := "Sakin"
 var team := 0
 var ship := 0
@@ -73,10 +75,19 @@ func randomize_look() -> void:
 	hair = hairs[randi() % hairs.size()]
 	pants = pantss[randi() % pantss.size()]
 	shirt = Color.from_hsv(randf(), randf_range(0.45, 0.8), randf_range(0.6, 0.95))
-	hair_style = randi() % 4
+	set_gender(gender)
+
+func set_gender(g: String) -> void:
+	gender = g
+	if g == "f":
+		hair_style = [1, 3, 4][randi() % 3]
+		beard = false
+	else:
+		hair_style = [0, 2, 5][randi() % 3]
+		beard = randf() < 0.3
 
 func look() -> Dictionary:
-	return {"shirt": shirt, "pants": pants, "skin": skin, "hair": hair, "hs": hair_style,
+	return {"g": gender, "beard": beard, "shirt": shirt, "pants": pants, "skin": skin, "hair": hair, "hs": hair_style,
 		"photo": photo, "full": photo_full, "phase": walk_phase, "moving": moving, "facing": facing, "mode": mode}
 
 func land(p: Vector2) -> void:
@@ -857,3 +868,41 @@ func _draw() -> void:
 		sb.draw(get_canvas_item(), r)
 		draw_colored_polygon(PackedVector2Array([Vector2(-6, top - 21), Vector2(6, top - 21), Vector2(0, top - 13)]), Color.WHITE)
 		draw_string(font, Vector2(-tw / 2, top - 28), speech, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color("#222"))
+
+# ------------------------------------------------------------------ save / load
+func to_dict() -> Dictionary:
+	var ph := ""
+	if photo:
+		ph = Marshalls.raw_to_base64(photo.get_image().save_png_to_buffer())
+	var hidx := G.structures.find(house) if house and is_instance_valid(house) else -1
+	var af := {}
+	for k in aff:
+		af[str(k)] = aff[k]
+	return {"id": id, "nick": nick, "g": gender, "beard": beard, "shirt": shirt.to_html(), "pants": pants.to_html(),
+		"skin": skin.to_html(), "hair": hair.to_html(), "hs": hair_style, "pers": pers, "team": team, "ship": ship,
+		"full": photo_full, "photo": ph, "health": health, "food": food, "energy": energy, "joy": joy,
+		"psych": psych, "temp": temp, "wood": wood, "stone": stone, "meat": meat, "house": hidx, "aff": af,
+		"x": position.x, "y": position.y, "jailed": jailed}
+
+func from_dict(d: Dictionary) -> void:
+	id = int(d.id); nick = d.nick; gender = d.get("g", "m"); beard = d.get("beard", false)
+	shirt = Color(d.shirt); pants = Color(d.pants); skin = Color(d.skin); hair = Color(d.hair)
+	hair_style = int(d.hs); pers = d.pers; team = int(d.team); ship = int(d.ship); photo_full = d.full
+	if d.photo != "":
+		var img := Image.new()
+		if img.load_png_from_buffer(Marshalls.base64_to_raw(d.photo)) == OK:
+			photo = ImageTexture.create_from_image(img)
+	health = d.health; food = d.food; energy = d.energy; joy = d.joy; psych = d.psych; temp = d.temp
+	wood = int(d.wood); stone = int(d.stone); meat = int(d.meat); jailed = d.jailed
+	for k in d.aff:
+		aff[int(k)] = d.aff[k]
+	position = Vector2(d.x, d.y)
+	var hi := int(d.house)
+	if hi >= 0 and hi < G.structures.size():
+		house = G.structures[hi]
+		house.owner_agent = self
+	visible = true
+	landed = true
+	set_process(true)
+	G.agents.append(self)
+	finish()
