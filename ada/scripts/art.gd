@@ -217,17 +217,30 @@ static func _upper(ci: CanvasItem, d: Dictionary, sw: float, photo: Texture2D) -
 	var shirt: Color = d.get("shirt", Color.WHITE)
 	var skin: Color = d.get("skin", Color("#f1c27d"))
 	# arms behind body
+	if d.get("zz", false):
+		var fx: float = d.get("facing", 1.0) * 16.0
+		for sx in [-6.0, 6.0]:
+			ci.draw_line(Vector2(sx, -40), Vector2(sx + fx, -40), OL, 7.5)
+			ci.draw_line(Vector2(sx, -40), Vector2(sx + fx, -40), shirt.darkened(0.12), 4.5)
+			ci.draw_circle(Vector2(sx + fx, -40), 3.0, skin)
+		sw = 1000.0
+	if sw < 999.0:
+		_arms(ci, shirt, skin, sw)
+	var t := Rect2(-9, -43, 18, 22)
+	ci.draw_rect(t.grow(1.3), OL)
+	ci.draw_rect(t, shirt)
+	ci.draw_rect(Rect2(-9, -25, 18, 3), shirt.darkened(0.2))
+	_head(ci, d, photo, skin)
+
+static func _arms(ci: CanvasItem, shirt: Color, skin: Color, sw: float) -> void:
 	ci.draw_line(Vector2(-9, -39), Vector2(-11 - sw * 0.6, -25), OL, 7.5)
 	ci.draw_line(Vector2(9, -39), Vector2(11 + sw * 0.6, -25), OL, 7.5)
 	ci.draw_line(Vector2(-9, -39), Vector2(-11 - sw * 0.6, -26), shirt.darkened(0.12), 4.5)
 	ci.draw_line(Vector2(9, -39), Vector2(11 + sw * 0.6, -26), shirt.darkened(0.12), 4.5)
 	ci.draw_circle(Vector2(-11 - sw * 0.6, -24), 3.0, skin)
 	ci.draw_circle(Vector2(11 + sw * 0.6, -24), 3.0, skin)
-	# torso
-	var t := Rect2(-9, -43, 18, 22)
-	ci.draw_rect(t.grow(1.3), OL)
-	ci.draw_rect(t, shirt)
-	ci.draw_rect(Rect2(-9, -25, 18, 3), shirt.darkened(0.2))
+
+static func _head(ci: CanvasItem, d: Dictionary, photo: Texture2D, skin: Color) -> void:
 	# head
 	var hc := Vector2(0, -52)
 	if photo != null:

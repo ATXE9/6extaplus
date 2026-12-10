@@ -30,7 +30,7 @@ func _ready() -> void:
 		light.energy = 1.1
 		light.position = Vector2(0, -10)
 		add_child(light)
-	set_process(kind == "fire")
+	set_process(kind == "fire" or kind == "snowman")
 
 func burning() -> bool:
 	return kind == "fire" and fuel > 0
@@ -39,6 +39,17 @@ func done() -> bool:
 	return progress >= 1.0
 
 func _process(delta: float) -> void:
+	if kind == "snowman":
+		if G.snow < 0.15:
+			progress -= delta * G.speed / 60.0
+			modulate.a = clampf(progress, 0.0, 1.0)
+			if progress <= 0.0:
+				G.structures.erase(self)
+				queue_free()
+		else:
+			progress = 1.0
+			modulate.a = 1.0
+		return
 	t += delta
 	fuel -= delta * G.speed
 	if light:
@@ -53,6 +64,7 @@ func _draw() -> void:
 		"house": _house()
 		"fire": _fire()
 		"grave": _grave()
+		"snowman": _snowman()
 
 func _house() -> void:
 	var w := 74.0
@@ -91,6 +103,22 @@ func _fire() -> void:
 	var f := 1.0 + 0.15 * sin(t * 12.0)
 	draw_colored_polygon(PackedVector2Array([Vector2(-10, -4), Vector2(-6, -18 * f), Vector2(0, -28 * f), Vector2(6, -16 * f), Vector2(10, -4)]), Color("#ff7a1a"))
 	draw_colored_polygon(PackedVector2Array([Vector2(-5, -4), Vector2(-2, -14 * f), Vector2(1, -19 * f), Vector2(5, -10 * f), Vector2(5, -4)]), Color("#ffd23f"))
+
+func _snowman() -> void:
+	Art.shadow(self, Vector2(0, 2), 18, 5)
+	Art.circ_ol(self, Vector2(0, -14), 15, Color("#f7fbff"))
+	Art.circ_ol(self, Vector2(0, -38), 11, Color("#f7fbff"))
+	Art.circ_ol(self, Vector2(0, -56), 8, Color("#f7fbff"))
+	draw_circle(Vector2(-3, -58), 1.4, Art.OL)
+	draw_circle(Vector2(3, -58), 1.4, Art.OL)
+	draw_colored_polygon(PackedVector2Array([Vector2(0, -55), Vector2(9, -53), Vector2(0, -52)]), Color("#ff8c1a"))
+	draw_line(Vector2(-6, -48), Vector2(6, -48), Color("#d62f4b"), 4.0)
+	draw_line(Vector2(-10, -38), Vector2(-24, -48), Color("#7a4b2a"), 2.5)
+	draw_line(Vector2(10, -38), Vector2(24, -48), Color("#7a4b2a"), 2.5)
+	draw_circle(Vector2(0, -38), 1.5, Art.OL)
+	draw_circle(Vector2(0, -32), 1.5, Art.OL)
+	Art.rect_ol(self, Rect2(-7, -72, 14, 10), Color("#2b2b2b"), 2.0)
+	draw_rect(Rect2(-10, -63, 20, 3), Color("#2b2b2b"))
 
 func _grave() -> void:
 	Art.shadow(self, Vector2(0, 2), 16, 5)

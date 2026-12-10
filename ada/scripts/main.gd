@@ -22,6 +22,7 @@ var pinch_z := 1.0
 
 var args := {}
 var deco_nodes: Array = []
+var snow_layer: Sprite2D
 var deco_on := true
 var save_t := 20.0
 const SAVE := "user://ada_kayit.json"
@@ -44,6 +45,13 @@ func _ready() -> void:
 	extra.jail = jail_pos
 	add_child(extra)
 	_build_deco()
+	snow_layer = Sprite2D.new()
+	snow_layer.texture = load("res://data/snowmask.png")
+	snow_layer.centered = false
+	snow_layer.scale = Vector2.ONE * (G.WORLD / snow_layer.texture.get_width())
+	snow_layer.modulate = Color(0.96, 0.98, 1.0, 0.0)
+	snow_layer.visible = false
+	add_child(snow_layer)
 	world = Node2D.new()
 	world.y_sort_enabled = true
 	add_child(world)
@@ -55,6 +63,10 @@ func _ready() -> void:
 	add_child(cam)
 	cam.position = jail_pos + Vector2(0, 260)
 	cam.zoom = Vector2.ONE * 1.1
+	var wl := CanvasLayer.new()
+	wl.layer = 5
+	add_child(wl)
+	wl.add_child(preload("res://scripts/weather.gd").new())
 	ui = preload("res://scripts/ui.gd").new()
 	add_child(ui)
 	Spr.built.connect(_on_atlas)
@@ -71,6 +83,10 @@ func _ready() -> void:
 		cam.position = Vector2(float(p[0]), float(p[1]))
 	if args.has("hour"):
 		G.hours = float(args.hour)
+	if args.has("weather"):
+		G.weather = args.weather
+		G.weather_t = 9999.0
+		G.snow = 1.0 if G.weather == "Karlı" else 0.0
 	if args.has("shot"):
 		_shot()
 	get_tree().set_auto_accept_quit(false)
@@ -107,7 +123,7 @@ func save_game() -> void:
 	var hist := []
 	for h in G.history:
 		hist.append([h[0], h[1].to_html(), h[2], h[3]])
-	var d := {"v": 1, "day": G.day, "hours": G.hours, "next_id": G.next_id, "st": st, "ag": ag, "res": res,
+	var d := {"v": 1, "weather": G.weather, "weather_t": G.weather_t, "snow": G.snow, "day": G.day, "hours": G.hours, "next_id": G.next_id, "st": st, "ag": ag, "res": res,
 		"hist": hist, "cam": [cam.position.x, cam.position.y, cam.zoom.x]}
 	var f := FileAccess.open(SAVE + ".tmp", FileAccess.WRITE)
 	if f == null:
@@ -121,6 +137,9 @@ func load_game() -> bool:
 	if typeof(d) != TYPE_DICTIONARY or not d.has("ag"):
 		return false
 	G.day = int(d.day)
+	G.weather = d.get("weather", "Güneşli")
+	G.weather_t = float(d.get("weather_t", 100.0))
+	G.snow = float(d.get("snow", 0.0))
 	G.hours = float(d.hours)
 	G.next_id = int(d.next_id)
 	var res: Array = d.res
@@ -168,6 +187,9 @@ func new_island() -> void:
 		r.queue_redraw()
 	G.day = 1
 	G.hours = 7.5
+	G.weather = "Güneşli"
+	G.weather_t = 200.0
+	G.snow = 0.0
 	G.history.clear()
 	G.next_id = 1
 	cam.position = jail_pos + Vector2(0, 260)
@@ -268,6 +290,8 @@ func spawn_agent(d: Dictionary) -> Agent:
 	a.photo_full = d.get("full", false)
 	a.pers = d.get("pers", Agent.PERS[randi() % Agent.PERS.size()])
 	a.team = d.get("team", 0)
+	if args.has("allpers") and not d.has("pers"):
+		a.pers = args.allpers if randf() < 0.6 else "Agresif"
 	a.ship = d.get("ship", randi() % 3)
 	a.food = randf_range(55, 85)
 	a.energy = randf_range(70, 95)
@@ -324,7 +348,17 @@ func _process(delta: float) -> void:
 		G.log_event("Gün %d başladı" % G.day, Color("#9be7ff"))
 		if G.agents.size() < 6:
 			spawn_agent({})
-	tint.color = _sky(G.hours)
+	G.weather_t -= dt
+	if G.weather_t <= 0.0:
+		G.next_weather()
+	if G.weather == "Karlı":
+		G.snow = minf(1.0, G.snow + dt / (G.DAY_LEN * 0.08))
+	else:
+		G.snow = maxf(0.0, G.snow - dt / (G.DAY_LEN * (0.12 if G.weather == "Güneşli" else 0.3)))
+	snow_layer.visible = G.snow > 0.01
+	snow_layer.modulate.a = G.snow * 0.8
+	var dim: float = {"Bulutlu": 0.9, "Yağmurlu": 0.78, "Fırtına": 0.66, "Karlı": 0.93}.get(G.weather, 1.0)
+	tint.color = _sky(G.hours) * Color(dim, dim, dim * (1.04 if G.weather == "Karlı" else 1.0), 1.0)
 	res_tick -= dt
 	if res_tick <= 0.0:
 		res_tick = 3.0

@@ -26,6 +26,13 @@ var world: Node2D
 var main: Node
 var next_id := 1
 var history: Array = []
+var weather := "Güneşli"
+var weather_t := 200.0
+var snow := 0.0          # 0..1 snow lying on the ground
+
+const WEATHER := {"Güneşli": 0.38, "Bulutlu": 0.24, "Yağmurlu": 0.18, "Fırtına": 0.07, "Karlı": 0.13}
+const WEATHER_MSG := {"Güneşli": "Güneş açtı", "Bulutlu": "Hava bulutlandı", "Yağmurlu": "Yağmur başladı",
+	"Fırtına": "Fırtına çıktı!", "Karlı": "Kar yağmaya başladı!"}
 
 const NAMES_M := ["Ali", "Mehmet", "Can", "Emre", "Burak", "Kemal", "Murat", "Hakan", "Okan", "Serkan",
 	"Tolga", "Cem", "Yusuf", "Kaan", "Arda", "Efe", "Mert", "Onur", "Barış", "Eren"]
@@ -55,6 +62,16 @@ const SAY := {
 	"free": ["Özgürüm!", "Bir daha asla!"],
 	"idle": ["Bu ada ne güzel.", "Hmm...", "Acaba yarın ne olacak?", "Kuşları duyuyor musun?", "Canım sıkıldı."],
 	"bored": ["Kimse benimle konuşmuyor.", "Çok yalnızım..."],
+	"joke": ["Neden balık konuşamaz? Ağzı su dolu!", "Bu adada tek eksik pizza!", "Tavşan bana göz kırptı!", "Haha, yüzüne bak!", "Ben bu adanın kralıyım!"],
+	"steal": ["Kimse görmedi...", "Bunu ödünç alıyorum.", "Hehe."],
+	"caught": ["Yakalandım!", "Ben almadım!", "Bir kere yaptım!"],
+	"robbed": ["Hırsız! Odunumu geri ver!", "Seni gördüm!"],
+	"heal": ["Dur, yaranı saralım.", "Geçmiş olsun!", "Biraz dinlen."],
+	"give": ["Al, bu et senin.", "Aç kalma, al bunu."],
+	"sleepwalk": ["Zzz... anne...", "Zzz... pizza...", "Zzz..."],
+	"wake": ["Neredeyim ben?!", "Ne oldu? Uyuyordum!"],
+	"snow": ["Kar yağıyor!", "Kardan adam yapalım!", "Brr, buz gibi!"],
+	"rain": ["Islandım!", "Şu yağmura bak!", "Eve gitmem lazım."],
 }
 
 func _ready() -> void:
@@ -121,6 +138,26 @@ func find_path(from: Vector2, to: Vector2) -> PackedVector2Array:
 	p[p.size() - 1] = to if walkable(to) or is_water(to) else p[p.size() - 1]
 	return p
 
+func temp_offset() -> float:
+	return {"Yağmurlu": -12.0, "Fırtına": -18.0, "Karlı": -30.0, "Bulutlu": -4.0}.get(weather, 0.0)
+
+func rainy() -> bool:
+	return weather == "Yağmurlu" or weather == "Fırtına"
+
+func next_weather() -> void:
+	var r := randf()
+	var acc := 0.0
+	var w := "Güneşli"
+	for k in WEATHER:
+		acc += WEATHER[k]
+		if r <= acc:
+			w = k
+			break
+	weather_t = randf_range(3.0, 7.0) * DAY_LEN / 24.0
+	if w != weather:
+		weather = w
+		log_event(WEATHER_MSG[w], Color("#bfe3ff"))
+
 func is_night() -> bool:
 	return hours < 6.0 or hours >= 20.5
 
@@ -179,6 +216,35 @@ func unused_name(g: String) -> String:
 	if pool.is_empty():
 		return names[randi() % names.size()] + " " + str(randi() % 90 + 10)
 	return pool[randi() % pool.size()]
+
+## Photo texture that remembers its PNG bytes, so saving never reads pixels back
+## from the GPU (that read-back returns black on many phones).
+func make_photo(img: Image) -> ImageTexture:
+	var t := ImageTexture.create_from_image(img)
+	t.set_meta("b64", Marshalls.raw_to_base64(img.save_png_to_buffer()))
+	return t
+
+## Turkish accusative suffix: Ali'yi, Okan'ı, Ufuk'u, Göktürk'ü
+func acc(name: String) -> String:
+	var vow := "aeıioöuüAEIİOÖUÜ"
+	var last := ""
+	for ch in name:
+		if vow.contains(ch):
+			last = ch.to_lower()
+	var v: String = {"a": "ı", "ı": "ı", "o": "u", "u": "u", "e": "i", "i": "i", "ö": "ü", "ü": "ü"}.get(last, "i")
+	var ends_vowel := name.length() > 0 and vow.contains(name[name.length() - 1])
+	return name + "'" + ("y" if ends_vowel else "") + v
+
+## Turkish genitive suffix: Esra'nın, Murat'ın, Elif'in, Ufuk'un
+func gen(name: String) -> String:
+	var vow := "aeıioöuüAEIİOÖUÜ"
+	var last := ""
+	for ch in name:
+		if vow.contains(ch):
+			last = ch.to_lower()
+	var v: String = {"a": "ı", "ı": "ı", "o": "u", "u": "u", "e": "i", "i": "i", "ö": "ü", "ü": "ü"}.get(last, "i")
+	var ends_vowel := name.length() > 0 and vow.contains(name[name.length() - 1])
+	return name + "'" + ("n" if ends_vowel else "") + v + "n"
 
 ## Turkish dative suffix: Ali'ye, Mehmet'e, Can'a
 func dat(name: String) -> String:

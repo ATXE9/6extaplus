@@ -2,7 +2,7 @@ class_name Agent
 extends Node2D
 ## One island resident with needs, a personality and a simple brain.
 
-const PERS := ["Sakin", "Sosyal", "Agresif", "Çalışkan", "Tembel", "Korkak", "Deli"]
+const PERS := ["Sakin", "Sosyal", "Agresif", "Çalışkan", "Tembel", "Korkak", "Deli", "Avcı", "Uyurgezer", "Hırsız", "Doktor", "Şakacı"]
 const TEAMS := ["Takımsız", "Kırmızı", "Mavi", "Yeşil", "Sarı"]
 const TEAM_COL := [Color(0, 0, 0, 0), Color("#e74c3c"), Color("#3b82f6"), Color("#22c55e"), Color("#facc15")]
 const SHIPS := ["Sal", "Kayık", "Yat"]
@@ -61,6 +61,9 @@ var lonely := 0.0
 var stuck := 0.0
 var last_pos := Vector2.ZERO
 var fight_cd := 0.0
+var sleepwalking := false
+var steal_cd := 0.0
+var snow_cd := 0.0
 var fight_logged := false
 
 func _ready() -> void:
@@ -87,7 +90,7 @@ func set_gender(g: String) -> void:
 		beard = randf() < 0.3
 
 func look() -> Dictionary:
-	return {"g": gender, "beard": beard, "shirt": shirt, "pants": pants, "skin": skin, "hair": hair, "hs": hair_style,
+	return {"zz": sleepwalking, "g": gender, "beard": beard, "shirt": shirt, "pants": pants, "skin": skin, "hair": hair, "hs": hair_style,
 		"photo": photo, "full": photo_full, "phase": walk_phase, "moving": moving, "facing": facing, "mode": mode}
 
 func land(p: Vector2) -> void:
@@ -140,10 +143,17 @@ func _stats(dt: float) -> void:
 	else:
 		energy -= dt * (0.32 if running else 0.16)
 	var target := 30.0 if G.is_night() else 62.0
+	var shel := _sheltered()
+	if not shel:
+		target += G.temp_offset()
+		if G.rainy():
+			joy -= dt * 0.04
 	if mode == "swim" or G.is_water(position):
-		target = 18.0
-	if _near_fire(110.0) or (sleeping and house and house.done() and position.distance_to(house.position) < 70):
+		target = 18.0 + minf(0.0, G.temp_offset())
+	if _near_fire(110.0) or (shel and house and house.done() and position.distance_to(house.position) < 80):
 		target = 68.0
+	steal_cd -= dt
+	snow_cd -= dt
 	temp += (target - temp) * 0.012 * dt
 	joy -= dt * 0.05
 	lonely += dt
@@ -168,6 +178,9 @@ func _stats(dt: float) -> void:
 		health += dt * 0.1
 	food = clampf(food, 0, 100); energy = clampf(energy, 0, 100); joy = clampf(joy, 0, 100)
 	psych = clampf(psych, 0, 100); temp = clampf(temp, 0, 100); health = clampf(health, 0, 100)
+
+func _sheltered() -> bool:
+	return house != null and is_instance_valid(house) and house.done() and position.distance_to(house.position) < 80.0
 
 func _near_fire(r: float) -> bool:
 	for s in G.structures:
@@ -208,7 +221,7 @@ func decide() -> void:
 		opts.append([(0.1 if night else 0.75) * work, "house"])
 	elif wood < 4:
 		opts.append([0.25 * work, "wood"])
-	var soc: float = {"Sosyal": 1.25, "Korkak": 0.4, "Sakin": 0.75}.get(pers, 0.6)
+	var soc: float = {"Sosyal": 1.25, "Şakacı": 1.35, "Korkak": 0.4, "Sakin": 0.75}.get(pers, 0.6)
 	opts.append([(100.0 - joy) / 100.0 * soc + 0.12, "talk"])
 	var enemy = _find_enemy()
 	if enemy:
@@ -220,6 +233,24 @@ func decide() -> void:
 	opts.append([0.3, "wander"])
 	if pers in ["Agresif", "Deli"] or food < 40.0:
 		opts.append([0.22, "hunt"])
+	if G.rainy() and house and house.done() and not _sheltered():
+		opts.append([0.85, "shelter"])
+	if G.weather == "Karlı" and not night and G.snow > 0.3 and snow_cd <= 0.0 and G.structures.filter(func(x): return x.kind == "snowman").size() < 8:
+		opts.append([{"Şakacı": 0.75, "Sosyal": 0.6, "Deli": 0.6}.get(pers, 0.3), "snowman"])
+	var other = null
+	match pers:
+		"Avcı":
+			opts.append([0.5 + (0.4 if meat < 3 else 0.0), "hunt"])
+			if meat >= 2:
+				other = G.nearest(G.agents, position, 700.0, func(a): return a != self and a.landed and a.food < 40.0 and a.jailed <= 0.0)
+				if other: opts.append([0.95, "give"])
+		"Hırsız":
+			if steal_cd <= 0.0:
+				other = G.nearest(G.agents, position, 800.0, func(a): return a != self and a.landed and a.jailed <= 0.0 and (a.wood >= 3 or a.stone >= 2 or a.meat >= 1))
+				if other: opts.append([0.65 + (0.3 if other.mode == "sleep" else 0.0), "steal"])
+		"Doktor":
+			other = G.nearest(G.agents, position, 1000.0, func(a): return a != self and a.landed and a.health < 60.0 and a.jailed <= 0.0)
+			if other: opts.append([1.3, "heal"])
 	var best := ""
 	var bs := -1.0
 	for o in opts:
@@ -238,6 +269,20 @@ func decide() -> void:
 		"fight": start_fight(enemy)
 		"raft": _do_raft()
 		"hunt": _do_hunt()
+		"shelter":
+			begin("rest", null, house.position + Vector2(randf_range(-20, 20), 18), "Yağmurdan kaçıp evine gidiyor")
+			timer = 25.0
+			if randf() < 0.5: say(G.say_line("rain"))
+		"snowman":
+			begin("snowman", null, G.random_land_near(position, 200.0, [2, 3, 1]), "Kardan adam yapmaya gidiyor")
+			if randf() < 0.5: say(G.say_line("snow"))
+		"give":
+			begin("give", other, other.position, "%s için et götürüyor" % other.nick)
+		"steal":
+			begin("steal", other, other.position, "Sinsice dolaşıyor")
+		"heal":
+			begin("heal", other, other.position, "%s tedavi etmeye gidiyor" % G.acc(other.nick))
+			running = true
 		_: _do_wander()
 
 func _find_enemy():
@@ -424,7 +469,9 @@ func _move(dt: float) -> bool:
 		path.remove_at(0)
 		stuck = 0.0
 		return path.is_empty()
-	var spd := 95.0 if running else 52.0
+	var spd := (95.0 if running else 52.0) * (1.2 if pers == "Avcı" and task == "hunt" else 1.0)
+	if task == "sleepwalk":
+		spd = 30.0
 	if G.is_water(position):
 		spd *= 0.5
 		mode = "swim"
@@ -504,9 +551,11 @@ func _run(dt: float) -> void:
 			timer += dt
 			if timer > 25.0:
 				finish(); return
+			if pers == "Avcı":
+				running = true
 			if _chase(dt, tgt.position, 16.0):
 				tgt.catch()
-				meat += 2
+				meat += 3 if pers == "Avcı" else 2
 				G.log_event("%s bir tavşan avladı" % nick, Color("#c8e6c9"))
 				finish()
 				_do_eat()
@@ -577,6 +626,12 @@ func _run(dt: float) -> void:
 				if (energy >= 98.0 and day_now) or (energy >= 100.0) or food < 10.0 or temp < 16.0:
 					mode = ""
 					finish()
+				elif pers == "Uyurgezer" and not day_now and randf() < dt * 0.012:
+					mode = ""
+					begin("sleepwalk", null, G.random_land_near(position, 260.0, [1, 2, 3, 4, 5]), "Uykusunda yürüyor")
+					sleepwalking = true
+					say(G.say_line("sleepwalk"))
+					G.log_event("%s uykusunda yürüyor!" % nick, Color("#d1c4ff"))
 		"swim":
 			if phase == "go":
 				if _move(dt):
@@ -612,7 +667,10 @@ func _run(dt: float) -> void:
 				tick = 1.6
 				var speaker = self if randi() % 2 == 0 else tgt
 				var a: float = aff.get(tgt.id, 0.0)
-				speaker.say(G.say_line("chat_good" if a > -5.0 else "chat_bad"), 1.6)
+				var line := "chat_good" if a > -5.0 else "chat_bad"
+				if speaker.pers == "Şakacı" and randf() < 0.6:
+					line = "joke"
+				speaker.say(G.say_line(line), 1.6)
 			if timer <= 0.0 and phase == "lead":
 				_end_chat()
 		"fight":
@@ -651,6 +709,90 @@ func _run(dt: float) -> void:
 				mode = ""
 				psych -= 8.0
 				finish()
+		"sleepwalk":
+			energy += dt * 0.6
+			if G.is_water(position) and randf() < dt * 0.5:
+				sleepwalking = false
+				say(G.say_line("wake"))
+				joy -= 10.0
+				G.log_event("%s suya düşüp uyandı!" % nick, Color("#9be7ff"))
+				finish()
+				return
+			if _move(dt):
+				sleepwalking = false
+				begin("sleep", null, position, "Uyuyor")
+		"give":
+			if not is_instance_valid(tgt) or meat <= 0:
+				finish(); return
+			if _chase(dt, tgt.position, 30.0):
+				meat -= 1
+				tgt.meat += 1
+				tgt.aff[id] = tgt.aff.get(id, 0.0) + 15.0
+				aff[tgt.id] = aff.get(tgt.id, 0.0) + 5.0
+				say(G.say_line("give"))
+				G.log_event("%s, %s et verdi" % [nick, G.dat(tgt.nick)], Color("#c8e6c9"))
+				finish()
+		"heal":
+			if not is_instance_valid(tgt) or tgt.health >= 95.0:
+				finish(); return
+			if phase == "go":
+				if _chase(dt, tgt.position, 28.0):
+					phase = "act"; timer = 4.0; activity = "%s tedavi ediyor" % G.acc(tgt.nick)
+					say(G.say_line("heal"))
+			else:
+				timer -= dt
+				walk_phase += dt * 6.0
+				if position.distance_to(tgt.position) > 60.0:
+					phase = "go"; return
+				if timer <= 0.0:
+					tgt.health = minf(100.0, tgt.health + 35.0)
+					tgt.psych += 5.0
+					tgt.aff[id] = tgt.aff.get(id, 0.0) + 20.0
+					joy += 8.0
+					G.log_event("Doktor %s, %s tedavi etti" % [nick, G.acc(tgt.nick)], Color("#b9fbc0"))
+					finish()
+		"steal":
+			if not is_instance_valid(tgt) or not tgt.landed:
+				finish(); return
+			timer += dt
+			if timer > 30.0:
+				finish(); return
+			if _chase(dt, tgt.position, 22.0):
+				steal_cd = 150.0
+				var what := ""
+				if tgt.meat >= 1:
+					tgt.meat -= 1; meat += 1; what = "etini"
+				elif tgt.wood >= 3:
+					tgt.wood -= 3; wood += 3; what = "odununu"
+				else:
+					tgt.stone -= 2; stone += 2; what = "taşını"
+				var caught := randf() < (0.2 if tgt.mode == "sleep" else 0.45)
+				if caught:
+					say(G.say_line("caught"))
+					tgt.say(G.say_line("robbed"))
+					tgt.aff[id] = tgt.aff.get(id, 0.0) - 35.0
+					G.log_event("%s, %s %s çalarken yakalandı!" % [nick, G.gen(tgt.nick), what], Color("#ff9f43"))
+					if tgt.mode != "sleep" and tgt.pers != "Korkak" and tgt.can_chat():
+						tgt.start_fight(self)
+				else:
+					say(G.say_line("steal"))
+					G.log_event("%s, %s %s çaldı" % [nick, G.gen(tgt.nick), what], Color("#ffcc80"))
+				finish()
+				_do_wander()
+		"snowman":
+			if phase == "go":
+				if _move(dt):
+					phase = "act"; timer = 7.0; activity = "Kardan adam yapıyor"
+			else:
+				timer -= dt
+				walk_phase += dt * 8.0
+				if timer <= 0.0:
+					var s: Structure = G.main.add_structure("snowman", position + Vector2(facing * 26, 4), null)
+					s.owner_name = ""
+					joy += 18.0
+					snow_cd = 400.0
+					G.log_event("%s kardan adam yaptı!" % nick, Color("#ffffff"))
+					finish()
 		"flee":
 			timer -= dt
 			if _move(dt) or timer <= 0.0:
@@ -693,6 +835,8 @@ func _end_chat() -> void:
 	if pers == o.pers: compat += 4.0
 	if "Agresif" in [pers, o.pers]: compat -= 6.0
 	if "Sosyal" in [pers, o.pers]: compat += 5.0
+	if "Şakacı" in [pers, o.pers]: compat += 6.0
+	if "Hırsız" in [pers, o.pers]: compat -= 3.0
 	if "Deli" in [pers, o.pers]: compat += randf_range(-10, 10)
 	if team != 0 and team == o.team: compat += 6.0
 	var dv := randf_range(-10, 14) + compat
@@ -700,7 +844,7 @@ func _end_chat() -> void:
 	o.aff[id] = clampf(o.aff.get(id, 0.0) + dv + randf_range(-4, 4), -100, 100)
 	var good := dv > 0
 	for p in [self, o]:
-		p.joy += 14.0 if good else -6.0
+		p.joy += (14.0 if good else -6.0) + (10.0 if "Şakacı" in [pers, o.pers] and p.pers != "Şakacı" else 0.0)
 		p.psych += 4.0 if good else -4.0
 	if not good and dv < -8:
 		G.log_event("%s ile %s tartıştı" % [nick, o.nick], Color("#ffb4a2"))
@@ -725,6 +869,7 @@ func on_attacked(by, dmg: float) -> void:
 			mode = "sleep"
 			timer = 14.0
 			by.fight_cd = 120.0
+			fight_cd = 180.0
 			by.finish()
 		return
 	if task == "knocked":
@@ -849,6 +994,9 @@ func _draw() -> void:
 		draw_string(ThemeDB.fallback_font, Vector2(14, -20 - z * 16), "Z", HORIZONTAL_ALIGNMENT_LEFT, -1, 12 + int(z * 6), Color(1, 1, 1, 1.0 - z))
 	elif mode == "swim":
 		top = -40.0
+	if sleepwalking:
+		var z2 := fmod(Time.get_ticks_msec() / 900.0, 1.0)
+		draw_string(ThemeDB.fallback_font, Vector2(12, -62 - z2 * 16), "Z", HORIZONTAL_ALIGNMENT_LEFT, -1, 12 + int(z2 * 6), Color(1, 1, 1, 1.0 - z2))
 	if task == "fight" and phase == "act":
 		for i in 3:
 			var a := Time.get_ticks_msec() / 200.0 + i * 2.1
@@ -873,7 +1021,7 @@ func _draw() -> void:
 func to_dict() -> Dictionary:
 	var ph := ""
 	if photo:
-		ph = Marshalls.raw_to_base64(photo.get_image().save_png_to_buffer())
+		ph = photo.get_meta("b64", "")
 	var hidx := G.structures.find(house) if house and is_instance_valid(house) else -1
 	var af := {}
 	for k in aff:
@@ -891,7 +1039,7 @@ func from_dict(d: Dictionary) -> void:
 	if d.photo != "":
 		var img := Image.new()
 		if img.load_png_from_buffer(Marshalls.base64_to_raw(d.photo)) == OK:
-			photo = ImageTexture.create_from_image(img)
+			photo = G.make_photo(img)
 	health = d.health; food = d.food; energy = d.energy; joy = d.joy; psych = d.psych; temp = d.temp
 	wood = int(d.wood); stone = int(d.stone); meat = int(d.meat); jailed = d.jailed
 	for k in d.aff:

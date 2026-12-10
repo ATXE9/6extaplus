@@ -203,7 +203,7 @@ func _process(delta: float) -> void:
 	if upd > 0:
 		return
 	upd = 0.25
-	day_lbl.text = "Gün %d · %s%s" % [G.day, G.clock(), "  Gece" if G.is_night() else ""]
+	day_lbl.text = "Gün %d · %s · %s%s" % [G.day, G.clock(), G.weather, " · Gece" if G.is_night() else ""]
 	_refresh_top()
 	speed_btn.text = "%dx" % int(G.speed)
 	if panel.visible:
@@ -526,7 +526,7 @@ func _on_file(ok: bool, paths: PackedStringArray) -> void:
 	else:
 		var sc := 220.0 / float(maxi(img.get_width(), img.get_height()))
 		img.resize(max(1, int(img.get_width() * sc)), max(1, int(img.get_height() * sc)), Image.INTERPOLATE_BILINEAR)
-	c_photo = ImageTexture.create_from_image(img)
+	c_photo = G.make_photo(img)
 	c_status.text = "Tasarım hazır. İsim yazıp adaya gönder."
 	c_preview.queue_redraw()
 
