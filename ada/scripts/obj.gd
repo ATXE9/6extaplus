@@ -1,0 +1,59 @@
+class_name WorldObj
+extends Node2D
+## A static island object: tree, bush, rock, mountain... Some give resources.
+
+var kind := ""
+var variant := 0
+var sc := 1.0
+var amount := 1
+var max_amount := 1
+var regrow := 0.0
+var shake := 0.0
+
+func setup(k: String, v: int, s := 1.0) -> void:
+	kind = k
+	variant = v
+	sc = s
+	match kind:
+		"bush": max_amount = 4
+		"fruit": max_amount = 6
+		"pine", "tree": max_amount = 3
+		"rock": max_amount = 5
+		"log": max_amount = 2
+	amount = max_amount
+	set_process(false)
+
+func is_food() -> bool:
+	return (kind == "bush" or kind == "fruit") and amount > 0
+
+func is_wood() -> bool:
+	return (kind == "pine" or kind == "tree" or kind == "log") and amount > 0
+
+func is_stone() -> bool:
+	return kind == "rock" and amount > 0
+
+func take() -> void:
+	amount = max(0, amount - 1)
+	shake = 0.4
+	set_process(true)
+	queue_redraw()
+
+func tick(dt: float) -> void:
+	if amount >= max_amount:
+		return
+	regrow += dt
+	var need := 70.0 if kind == "bush" or kind == "fruit" else 260.0
+	if regrow > need:
+		regrow = 0.0
+		amount = max_amount if amount == 0 else amount + 1
+		queue_redraw()
+
+func _process(delta: float) -> void:
+	shake -= delta
+	if shake <= 0:
+		shake = 0
+		set_process(false)
+	queue_redraw()
+
+func _draw() -> void:
+	Art.draw_obj(self, kind, variant, sc, amount, shake)

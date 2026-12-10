@@ -1,0 +1,101 @@
+class_name Structure
+extends Node2D
+## Houses, campfires, rafts under construction and graves.
+
+var kind := "house"
+var owner_agent = null
+var owner_name := ""
+var progress := 0.0
+var fuel := 0.0
+var t := 0.0
+var roof := Color("#c0503f")
+var light: PointLight2D
+
+func _ready() -> void:
+	if kind == "fire":
+		light = PointLight2D.new()
+		var g := GradientTexture2D.new()
+		g.fill = GradientTexture2D.FILL_RADIAL
+		g.fill_from = Vector2(0.5, 0.5)
+		g.fill_to = Vector2(1.0, 0.5)
+		var gr := Gradient.new()
+		gr.set_color(0, Color(1, 1, 1, 1))
+		gr.set_color(1, Color(1, 1, 1, 0))
+		g.gradient = gr
+		g.width = 128
+		g.height = 128
+		light.texture = g
+		light.texture_scale = 4.0
+		light.color = Color(1.0, 0.65, 0.3)
+		light.energy = 1.1
+		light.position = Vector2(0, -10)
+		add_child(light)
+	set_process(kind == "fire")
+
+func burning() -> bool:
+	return kind == "fire" and fuel > 0
+
+func done() -> bool:
+	return progress >= 1.0
+
+func _process(delta: float) -> void:
+	t += delta
+	fuel -= delta * G.speed
+	if light:
+		light.energy = 0.9 + 0.2 * sin(t * 9.0) + 0.1 * sin(t * 23.0)
+	if fuel <= 0:
+		G.structures.erase(self)
+		queue_free()
+	queue_redraw()
+
+func _draw() -> void:
+	match kind:
+		"house": _house()
+		"fire": _fire()
+		"grave": _grave()
+
+func _house() -> void:
+	var w := 74.0
+	var hgt := 46.0
+	Art.shadow(self, Vector2(0, 2), 50, 10)
+	if progress < 0.35:
+		for x in [-w / 2, -w / 6, w / 6, w / 2]:
+			Art.rect_ol(self, Rect2(x - 3, -hgt * progress / 0.35, 6, hgt * progress / 0.35), Color("#8c5a33"), 2.0)
+	else:
+		var wall := Rect2(-w / 2, -hgt, w, hgt)
+		Art.rect_ol(self, wall, Color("#c98d55"), 2.5)
+		for y in range(-hgt + 9, 0, 9):
+			draw_line(Vector2(-w / 2, y), Vector2(w / 2, y), Color("#a8713f"), 1.5)
+		Art.rect_ol(self, Rect2(-10, -28, 20, 28), Color("#7a4b2a"), 2.0)
+		draw_circle(Vector2(6, -14), 2.0, Color("#f5c518"))
+		var lit := G.is_night()
+		Art.rect_ol(self, Rect2(16, -34, 14, 12), Color("#ffd66b") if lit else Color("#9fd3f5"), 2.0)
+		Art.rect_ol(self, Rect2(-30, -34, 14, 12), Color("#ffd66b") if lit else Color("#9fd3f5"), 2.0)
+		if progress >= 0.7:
+			var r := PackedVector2Array([Vector2(-w / 2 - 10, -hgt), Vector2(0, -hgt - 40), Vector2(w / 2 + 10, -hgt)])
+			Art.poly_ol(self, r, roof, 3.0)
+			draw_colored_polygon(PackedVector2Array([Vector2(0, -hgt - 37), Vector2(w / 2 + 6, -hgt - 1), Vector2(2, -hgt - 1)]), roof.darkened(0.18))
+	if progress < 1.0:
+		var bw := 60.0
+		draw_rect(Rect2(-bw / 2, 10, bw, 7), Art.OL)
+		draw_rect(Rect2(-bw / 2 + 1.5, 11.5, (bw - 3) * progress, 4), Color("#ffd54a"))
+	if owner_name != "":
+		Art.pill(self, Vector2(0, -hgt - 54), owner_name + " evi", 12, Color(1, 1, 1, 0.85), Color("#333"))
+
+func _fire() -> void:
+	Art.shadow(self, Vector2(0, 2), 20, 6)
+	for a in [-0.5, 0.5, 0.0]:
+		var d := Vector2(cos(a), sin(a) * 0.4) * 14
+		draw_line(-d + Vector2(0, -2), d + Vector2(0, -2), Art.OL, 7.0)
+		draw_line(-d + Vector2(0, -2), d + Vector2(0, -2), Color("#7a4b2a"), 4.5)
+	var f := 1.0 + 0.15 * sin(t * 12.0)
+	draw_colored_polygon(PackedVector2Array([Vector2(-10, -4), Vector2(-6, -18 * f), Vector2(0, -28 * f), Vector2(6, -16 * f), Vector2(10, -4)]), Color("#ff7a1a"))
+	draw_colored_polygon(PackedVector2Array([Vector2(-5, -4), Vector2(-2, -14 * f), Vector2(1, -19 * f), Vector2(5, -10 * f), Vector2(5, -4)]), Color("#ffd23f"))
+
+func _grave() -> void:
+	Art.shadow(self, Vector2(0, 2), 16, 5)
+	var p := PackedVector2Array([Vector2(-12, 0), Vector2(-12, -22), Vector2(-8, -30), Vector2(8, -30), Vector2(12, -22), Vector2(12, 0)])
+	Art.poly_ol(self, p, Color("#a3abb5"))
+	draw_line(Vector2(0, -26), Vector2(0, -8), Color("#6b7380"), 2.5)
+	draw_line(Vector2(-6, -20), Vector2(6, -20), Color("#6b7380"), 2.5)
+	Art.pill(self, Vector2(0, -42), owner_name, 11, Color(1, 1, 1, 0.8), Color("#333"))

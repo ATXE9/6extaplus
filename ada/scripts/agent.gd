@@ -1,0 +1,859 @@
+class_name Agent
+extends Node2D
+## One island resident with needs, a personality and a simple brain.
+
+const PERS := ["Sakin", "Sosyal", "Agresif", "Çalışkan", "Tembel", "Korkak", "Deli"]
+const TEAMS := ["Takımsız", "Kırmızı", "Mavi", "Yeşil", "Sarı"]
+const TEAM_COL := [Color(0, 0, 0, 0), Color("#e74c3c"), Color("#3b82f6"), Color("#22c55e"), Color("#facc15")]
+const SHIPS := ["Sal", "Kayık", "Yat"]
+const JAIL_TIME := 150.0
+
+var id := 0
+var nick := "Kişi"
+var shirt := Color.WHITE
+var pants := Color("#2f3a55")
+var skin := Color("#f1c27d")
+var hair := Color("#3b2a1e")
+var hair_style := 0
+var pers := "Sakin"
+var team := 0
+var ship := 0
+var photo: Texture2D = null
+var photo_full := false
+
+var health := 100.0
+var food := 80.0
+var energy := 90.0
+var joy := 70.0
+var psych := 80.0
+var temp := 55.0
+
+var wood := 0
+var stone := 0
+var meat := 0
+var house: Structure = null
+var aff := {}
+var landed := false
+
+var task := ""
+var phase := ""
+var activity := "Adaya geliyor"
+var tgt = null
+var goal := Vector2.ZERO
+var path := PackedVector2Array()
+var timer := 0.0
+var tick := 0.0
+var think := 0.0
+var ordered := false
+var jailed := 0.0
+var walk_phase := 0.0
+var moving := false
+var running := false
+var facing := 1.0
+var mode := ""
+var speech := ""
+var speech_t := 0.0
+var selected := false
+var hit_t := 0.0
+var lonely := 0.0
+var stuck := 0.0
+var last_pos := Vector2.ZERO
+var fight_cd := 0.0
+var fight_logged := false
+
+func _ready() -> void:
+	visible = false
+	set_process(false)
+
+func randomize_look() -> void:
+	var skins := [Color("#f1c27d"), Color("#e0ac69"), Color("#c68642"), Color("#8d5524"), Color("#ffdbac")]
+	var hairs := [Color("#2b1d14"), Color("#4a3123"), Color("#7a4b2a"), Color("#d6b25e"), Color("#151515"), Color("#a33b20")]
+	var pantss := [Color("#2f3a55"), Color("#3b3b3b"), Color("#5a4632"), Color("#1f4e79"), Color("#2e5d3a")]
+	skin = skins[randi() % skins.size()]
+	hair = hairs[randi() % hairs.size()]
+	pants = pantss[randi() % pantss.size()]
+	shirt = Color.from_hsv(randf(), randf_range(0.45, 0.8), randf_range(0.6, 0.95))
+	hair_style = randi() % 4
+
+func look() -> Dictionary:
+	return {"shirt": shirt, "pants": pants, "skin": skin, "hair": hair, "hs": hair_style,
+		"photo": photo, "full": photo_full, "phase": walk_phase, "moving": moving, "facing": facing, "mode": mode}
+
+func land(p: Vector2) -> void:
+	position = p
+	last_pos = p
+	visible = true
+	landed = true
+	set_process(true)
+	if not G.agents.has(self):
+		G.agents.append(self)
+	for o in G.agents:
+		if o == self:
+			continue
+		var base := 0.0
+		if team != 0 and o.team == team:
+			base = 40.0
+		elif team != 0 and o.team != 0:
+			base = -15.0
+		aff[o.id] = base + randf_range(-5, 5)
+		o.aff[id] = base + randf_range(-5, 5)
+	G.log_event("%s adaya geldi (%s)" % [nick, pers], Color("#9be7ff"))
+	say(G.say_line("hello"))
+	G.changed.emit()
+	finish()
+
+# ------------------------------------------------------------------ main loop
+func _process(delta: float) -> void:
+	var dt := delta * G.speed
+	_stats(dt)
+	speech_t -= dt
+	hit_t = max(0.0, hit_t - delta)
+	fight_cd -= dt
+	if health <= 0.0:
+		die("hayatını kaybetti")
+		return
+	think -= dt
+	if think <= 0.0:
+		think = 1.0 + randf()
+		_emergency()
+		if task == "":
+			decide()
+	_run(dt)
+	queue_redraw()
+
+func _stats(dt: float) -> void:
+	var sleeping := mode == "sleep"
+	food -= dt * 0.28 * (0.5 if sleeping else 1.0) * (1.6 if running else 1.0)
+	if sleeping:
+		energy += dt * 1.3
+	else:
+		energy -= dt * (0.32 if running else 0.16)
+	var target := 30.0 if G.is_night() else 62.0
+	if mode == "swim" or G.is_water(position):
+		target = 18.0
+	if _near_fire(110.0) or (sleeping and house and house.done() and position.distance_to(house.position) < 70):
+		target = 68.0
+	temp += (target - temp) * 0.012 * dt
+	joy -= dt * 0.05
+	lonely += dt
+	if lonely > 120.0:
+		joy -= dt * 0.08
+	psych += (joy - psych) * 0.004 * dt
+	if jailed > 0.0:
+		psych -= dt * 0.05
+		jailed -= dt
+		if jailed <= 0.0:
+			jailed = 0.0
+			G.log_event("%s hapisten çıktı" % nick, Color("#ffd54a"))
+			say(G.say_line("free"))
+			finish()
+	var dmg := 0.0
+	if food <= 0.0: dmg += 0.35
+	if temp < 14.0 or temp > 90.0: dmg += 0.25
+	if energy <= 0.0: dmg += 0.2
+	if dmg > 0.0:
+		health -= dmg * dt
+	elif food > 30.0 and energy > 20.0:
+		health += dt * 0.1
+	food = clampf(food, 0, 100); energy = clampf(energy, 0, 100); joy = clampf(joy, 0, 100)
+	psych = clampf(psych, 0, 100); temp = clampf(temp, 0, 100); health = clampf(health, 0, 100)
+
+func _near_fire(r: float) -> bool:
+	for s in G.structures:
+		if s.kind == "fire" and s.burning() and s.position.distance_to(position) < r:
+			return true
+	return false
+
+func _emergency() -> void:
+	if ordered or task in ["fight", "flee", "chat", "jail", "knocked"] or jailed > 0.0:
+		return
+	if mode == "sleep":
+		return
+	if G.is_night() and energy < 12.0:
+		start_sleep()
+	elif food < 12.0 and task != "eat" and task != "hunt" and task != "eat_inv":
+		task = ""
+		_do_eat()
+
+# ------------------------------------------------------------------ deciding
+func decide() -> void:
+	if jailed > 0.0:
+		begin("jail", null, G.main.jail_pos + Vector2(randf_range(-80, 80), randf_range(-40, 40)), "Hapiste")
+		return
+	var night := G.is_night()
+	var opts := []
+	if food < 70.0:
+		opts.append([pow((100.0 - food) / 100.0, 1.2) * 1.7, "eat"])
+	if night:
+		opts.append([0.55 + (100.0 - energy) / 100.0 * 1.2, "sleep"])
+	elif energy < 25.0:
+		opts.append([1.1, "sleep"])
+	if temp < 36.0:
+		opts.append([(36.0 - temp) / 36.0 * 1.6 + 0.35, "warm"])
+	if temp > 76.0:
+		opts.append([(temp - 76.0) / 24.0 * 1.4 + 0.25, "swim"])
+	var work: float = {"Çalışkan": 1.0, "Tembel": 0.25}.get(pers, 0.6)
+	if house == null or not house.done():
+		opts.append([(0.1 if night else 0.75) * work, "house"])
+	elif wood < 4:
+		opts.append([0.25 * work, "wood"])
+	var soc: float = {"Sosyal": 1.25, "Korkak": 0.4, "Sakin": 0.75}.get(pers, 0.6)
+	opts.append([(100.0 - joy) / 100.0 * soc + 0.12, "talk"])
+	var enemy = _find_enemy()
+	if enemy:
+		var ag: float = {"Agresif": 1.1, "Deli": 0.95, "Korkak": 0.05}.get(pers, 0.3)
+		opts.append([ag + (100.0 - psych) / 220.0, "fight"])
+	if psych < 12.0 and G.day >= 2 and pers != "Tembel":
+		opts.append([0.95, "raft"])
+	opts.append([0.12 + 0.2 * randf(), "swim_fun"])
+	opts.append([0.3, "wander"])
+	if pers in ["Agresif", "Deli"] or food < 40.0:
+		opts.append([0.22, "hunt"])
+	var best := ""
+	var bs := -1.0
+	for o in opts:
+		var s: float = o[0] * randf_range(0.8, 1.2)
+		if s > bs:
+			bs = s
+			best = o[1]
+	match best:
+		"eat": _do_eat()
+		"sleep": start_sleep()
+		"warm": _do_warm()
+		"swim", "swim_fun": _do_swim()
+		"house": _do_house()
+		"wood": _do_gather("wood")
+		"talk": _do_talk()
+		"fight": start_fight(enemy)
+		"raft": _do_raft()
+		"hunt": _do_hunt()
+		_: _do_wander()
+
+func _find_enemy():
+	var best = null
+	var bv := -35.0
+	for o in G.agents:
+		if o == self or not o.landed or o.jailed > 0.0 or fight_cd > 0.0 or o.health < 25.0:
+			continue
+		var d: float = o.position.distance_to(position)
+		if d > 500.0:
+			continue
+		var a: float = aff.get(o.id, 0.0)
+		if pers == "Deli" and d < 220.0 and randf() < 0.08:
+			return o
+		if a < bv:
+			bv = a
+			best = o
+	return best
+
+func begin(t: String, target, pos: Vector2, act: String) -> void:
+	task = t
+	tgt = target
+	phase = "go"
+	activity = act
+	goal = pos
+	path = G.find_path(position, pos)
+	running = false
+	mode = ""
+	stuck = 0.0
+
+func finish() -> void:
+	task = ""
+	phase = ""
+	tgt = null
+	ordered = false
+	running = false
+	moving = false
+	path = PackedVector2Array()
+	if mode == "sleep" or mode == "swim":
+		mode = ""
+	if jailed <= 0.0:
+		activity = "Düşünüyor"
+
+func say(text: String, t := 3.0) -> void:
+	speech = text
+	speech_t = t
+
+# ------------------------------------------------------------------ actions
+func _do_eat() -> void:
+	if meat > 0:
+		begin("eat_inv", null, position, "Avladığını yiyor")
+		phase = "act"
+		timer = 2.5
+		return
+	var f = G.nearest(G.resources, position, 1600.0, func(o): return o.is_food())
+	if f:
+		begin("eat", f, f.position + Vector2(randf_range(-14, 14), 10), "Meyve yemeye gidiyor")
+		if food < 35.0: say(G.say_line("hungry"))
+	else:
+		_do_hunt()
+
+func _do_hunt() -> void:
+	var r = G.nearest(G.rabbits, position, 900.0, func(o): return o.alive)
+	if r:
+		begin("hunt", r, r.position, "Avlanıyor")
+		running = true
+		say(G.say_line("hunt"))
+	else:
+		_do_wander()
+
+func start_sleep() -> void:
+	if house and house.done():
+		begin("sleep", null, house.position + Vector2(randf_range(-20, 20), 16), "Evine uyumaya gidiyor")
+	else:
+		var f = G.nearest(G.structures, position, 600.0, func(o): return o.burning())
+		var p: Vector2 = f.position + Vector2(randf_range(-40, 40), randf_range(16, 34)) if f else position
+		begin("sleep", null, p, "Uyumaya gidiyor")
+
+func _do_warm() -> void:
+	say(G.say_line("cold"))
+	if house and house.done():
+		if G.is_night():
+			start_sleep()
+		else:
+			begin("rest", null, house.position + Vector2(0, 18), "Evinde ısınıyor")
+			timer = 15.0
+		return
+	var f = G.nearest(G.structures, position, 700.0, func(o): return o.burning())
+	if f:
+		begin("rest", f, f.position + Vector2(randf_range(-36, 36), randf_range(14, 30)), "Ateşte ısınıyor")
+		timer = 18.0
+	elif wood >= 2:
+		begin("fire", null, position, "Ateş yakıyor")
+		phase = "act"
+		timer = 3.0
+	else:
+		_do_gather("wood")
+
+func _do_swim() -> void:
+	var w := G.water_near(position, 900.0)
+	if w == Vector2.INF:
+		_do_wander()
+		return
+	begin("swim", null, w, "Yüzmeye gidiyor")
+	timer = 12.0
+
+func _do_house() -> void:
+	if house == null:
+		if wood >= 10 and stone >= 5:
+			var site := position
+			for i in 30:
+				var q := G.random_land_near(position, 260.0, [2, 3, 1])
+				var ok := q.distance_to(G.main.jail_pos) > 260.0
+				for s in G.structures:
+					if s.kind == "house" and s.position.distance_to(q) < 150.0:
+						ok = false
+				if ok:
+					site = q
+					break
+			house = G.main.add_structure("house", site, self)
+			wood -= 10
+			stone -= 5
+			G.log_event("%s ev yapmaya başladı" % nick, Color("#ffd54a"))
+		elif wood < 10:
+			_do_gather("wood")
+			activity = "Ev için odun topluyor"
+			return
+		else:
+			_do_gather("stone")
+			activity = "Ev için taş topluyor"
+			return
+	begin("build", house, house.position + Vector2(randf_range(-30, 30), 22), "Ev yapıyor")
+
+func _do_gather(kind: String) -> void:
+	var f = G.nearest(G.resources, position, 1600.0, func(o): return o.is_wood() if kind == "wood" else o.is_stone())
+	if f:
+		begin(kind, f, f.position + Vector2(randf_range(-18, 18), 12), "Odun topluyor" if kind == "wood" else "Taş topluyor")
+	else:
+		_do_wander()
+
+func _do_talk() -> void:
+	var o = G.nearest(G.agents, position, 1200.0, func(a): return a != self and a.landed and a.can_chat() and aff.get(a.id, 0.0) > -30.0)
+	if o:
+		begin("talk", o, o.position, "%s ile konuşmaya gidiyor" % o.nick)
+	else:
+		if randf() < 0.3: say(G.say_line("bored"))
+		_do_wander()
+
+func can_chat() -> bool:
+	return jailed <= 0.0 and task not in ["fight", "flee", "chat", "knocked", "sleep"] and not ordered
+
+func start_fight(o) -> void:
+	if o == null or not is_instance_valid(o):
+		finish(); return
+	begin("fight", o, o.position, "%s ile kavga ediyor" % o.nick)
+	running = true
+	fight_logged = false
+
+func _do_raft() -> void:
+	if wood < 20:
+		_do_gather("wood")
+		activity = "Sal için odun topluyor"
+		return
+	var best: Array = G.info.arrivals[0]
+	for a in G.info.arrivals:
+		if Vector2(a[0], a[1]).distance_to(position) < Vector2(best[0], best[1]).distance_to(position):
+			best = a
+	begin("raft", best, Vector2(best[0], best[1]), "Sal yapmaya gidiyor")
+	say(G.say_line("raft"))
+
+func _do_wander() -> void:
+	begin("wander", null, G.random_land_near(position, 320.0), "Etrafı geziyor")
+	timer = randf_range(1.0, 4.0)
+	if randf() < 0.15: say(G.say_line("idle"))
+
+# ------------------------------------------------------------------ running tasks
+func _move(dt: float) -> bool:
+	if path.is_empty():
+		moving = false
+		return true
+	var nxt: Vector2 = path[0]
+	var d := nxt - position
+	if d.length() < 6.0:
+		path.remove_at(0)
+		stuck = 0.0
+		return path.is_empty()
+	var spd := 95.0 if running else 52.0
+	if G.is_water(position):
+		spd *= 0.5
+		mode = "swim"
+	elif mode == "swim" and task != "swim":
+		mode = ""
+	var mv := d.normalized() * spd * dt
+	if mv.length() > d.length():
+		mv = d
+	var np := position + mv
+	if not G.walkable(np):
+		var found := false
+		for a in [0.8, -0.8, 1.5, -1.5]:
+			var alt: Vector2 = position + mv.rotated(a)
+			if G.walkable(alt):
+				np = alt
+				found = true
+				break
+		if not found:
+			path.remove_at(0)
+			return path.is_empty()
+	position = np
+	if absf(mv.x) > 0.05:
+		facing = signf(mv.x)
+	walk_phase += spd * dt * 0.22
+	moving = true
+	stuck += dt
+	if stuck > 12.0:
+		path.remove_at(0)
+		stuck = 0.0
+	return false
+
+func _chase(dt: float, target_pos: Vector2, near: float) -> bool:
+	# re-path towards a moving target now and then
+	tick -= dt
+	if tick <= 0.0:
+		tick = 1.0
+		path = G.find_path(position, target_pos)
+	if position.distance_to(target_pos) < near:
+		moving = false
+		return true
+	_move(dt)
+	return false
+
+func _run(dt: float) -> void:
+	match task:
+		"", "chat_wait":
+			moving = false
+		"wander":
+			if _move(dt):
+				timer -= dt
+				if timer <= 0.0: finish()
+		"eat":
+			if not is_instance_valid(tgt) or not tgt.is_food():
+				finish(); return
+			if phase == "go":
+				if _move(dt):
+					phase = "act"; timer = 2.5; activity = "Meyve yiyor"
+			else:
+				timer -= dt
+				if timer <= 0.0:
+					tgt.take()
+					food = min(100.0, food + 32.0)
+					joy += 5.0
+					if randf() < 0.5: say(G.say_line("eat"))
+					finish()
+		"eat_inv":
+			timer -= dt
+			if timer <= 0.0:
+				meat -= 1
+				food = min(100.0, food + 45.0)
+				joy += 6.0
+				say(G.say_line("eat"))
+				finish()
+		"hunt":
+			if not is_instance_valid(tgt) or not tgt.alive:
+				finish(); return
+			timer += dt
+			if timer > 25.0:
+				finish(); return
+			if _chase(dt, tgt.position, 16.0):
+				tgt.catch()
+				meat += 2
+				G.log_event("%s bir tavşan avladı" % nick, Color("#c8e6c9"))
+				finish()
+				_do_eat()
+		"wood", "stone":
+			if not is_instance_valid(tgt) or (tgt.amount <= 0):
+				finish(); return
+			if phase == "go":
+				if _move(dt):
+					phase = "act"; timer = 3.5
+					activity = "Ağaç kesiyor" if task == "wood" else "Taş kırıyor"
+			else:
+				timer -= dt
+				walk_phase += dt * 10.0
+				if timer <= 0.0:
+					tgt.take()
+					if task == "wood": wood += 3
+					else: stone += 2
+					if randf() < 0.25: say(G.say_line(task))
+					finish()
+		"build":
+			if not is_instance_valid(house):
+				house = null; finish(); return
+			if phase == "go":
+				if _move(dt):
+					phase = "act"; timer = 8.0
+			else:
+				timer -= dt
+				walk_phase += dt * 10.0
+				house.progress = min(1.0, house.progress + dt / 40.0)
+				house.queue_redraw()
+				if randf() < dt * 0.05: say(G.say_line("build"))
+				if house.done():
+					G.log_event("%s evini bitirdi!" % nick, Color("#ffd54a"))
+					say(G.say_line("house_done"))
+					joy += 20.0
+					psych += 10.0
+					finish()
+				elif timer <= 0.0:
+					finish()
+		"fire":
+			timer -= dt
+			if timer <= 0.0:
+				wood -= 2
+				var p := position + Vector2(facing * 26, 6)
+				if house and house.done() and position.distance_to(house.position) < 120:
+					p = house.position + Vector2(70, 30)
+				var s: Structure = G.main.add_structure("fire", p, self)
+				s.fuel = 160.0
+				finish()
+				begin("rest", s, s.position + Vector2(-30, 18), "Ateşte ısınıyor")
+				timer = 15.0
+		"rest":
+			if phase == "go":
+				if _move(dt): phase = "act"
+			else:
+				timer -= dt
+				if timer <= 0.0 or temp > 55.0: finish()
+		"sleep":
+			if phase == "go":
+				if _move(dt):
+					phase = "act"
+					mode = "sleep"
+					activity = "Uyuyor"
+					if randf() < 0.4: say(G.say_line("sleep"))
+			else:
+				mode = "sleep"
+				var day_now := not G.is_night()
+				if (energy >= 98.0 and day_now) or (energy >= 100.0) or food < 10.0 or temp < 16.0:
+					mode = ""
+					finish()
+		"swim":
+			if phase == "go":
+				if _move(dt):
+					phase = "act"; activity = "Yüzüyor"; mode = "swim"
+					if randf() < 0.6: say(G.say_line("swim"))
+			else:
+				mode = "swim"
+				timer -= dt
+				joy += dt * 0.7
+				if path.is_empty():
+					var w := G.water_near(position, 80.0)
+					if w != Vector2.INF: path = PackedVector2Array([w])
+				_move(dt)
+				mode = "swim"
+				if timer <= 0.0:
+					mode = ""
+					finish()
+					var l := G.random_land_near(position, 120.0)
+					begin("wander", null, l, "Sudan çıkıyor")
+					timer = 0.5
+		"talk":
+			if not is_instance_valid(tgt) or not tgt.can_chat():
+				finish(); return
+			if _chase(dt, tgt.position, 34.0):
+				_start_chat(tgt)
+		"chat":
+			if not is_instance_valid(tgt) or tgt.task != "chat":
+				finish(); return
+			facing = signf(tgt.position.x - position.x) if tgt.position.x != position.x else facing
+			timer -= dt
+			tick -= dt
+			if tick <= 0.0 and phase == "lead":
+				tick = 1.6
+				var speaker = self if randi() % 2 == 0 else tgt
+				var a: float = aff.get(tgt.id, 0.0)
+				speaker.say(G.say_line("chat_good" if a > -5.0 else "chat_bad"), 1.6)
+			if timer <= 0.0 and phase == "lead":
+				_end_chat()
+		"fight":
+			if not is_instance_valid(tgt) or not tgt.landed:
+				finish(); return
+			if phase == "go":
+				timer += dt
+				if timer > 20.0:
+					finish(); return
+				if _chase(dt, tgt.position, 24.0):
+					phase = "act"; timer = 3.5; tick = 0.0
+					if not fight_logged:
+						fight_logged = true
+						say(G.say_line("attack"))
+						G.log_event("%s, %s saldırdı!" % [nick, G.dat(tgt.nick)], Color("#ff6b6b"))
+			else:
+				timer -= dt
+				tick -= dt
+				facing = signf(tgt.position.x - position.x) if tgt.position.x != position.x else facing
+				if position.distance_to(tgt.position) > 40.0:
+					phase = "go"; timer = 0.0; return
+				if tick <= 0.0:
+					tick = 0.7
+					tgt.on_attacked(self, randf_range(4, 8))
+				if not is_instance_valid(tgt) or task != "fight":
+					return
+				if timer <= 0.0 or tgt.mode == "sleep":
+					fight_cd = randf_range(60, 120)
+					tgt.fight_cd = max(tgt.fight_cd, 60.0)
+					joy += 4.0 if pers in ["Agresif", "Deli"] else -4.0
+					finish()
+		"knocked":
+			mode = "sleep"
+			timer -= dt
+			if timer <= 0.0:
+				mode = ""
+				psych -= 8.0
+				finish()
+		"flee":
+			timer -= dt
+			if _move(dt) or timer <= 0.0:
+				finish()
+		"raft":
+			if phase == "go":
+				if _move(dt):
+					phase = "act"; timer = 10.0; activity = "Sal yapıyor"
+			else:
+				timer -= dt
+				walk_phase += dt * 10.0
+				if timer <= 0.0:
+					wood -= 20
+					var a: Array = tgt
+					G.log_event("%s sal yaptı ve adadan kaçtı!" % nick, Color("#ff9f43"))
+					G.main.send_away(self, Vector2(a[0], a[1]), Vector2(a[2], a[3]))
+		"jail":
+			if _move(dt):
+				timer -= dt
+				if timer <= 0.0:
+					timer = randf_range(2, 5)
+					path = G.find_path(position, G.main.jail_pos + Vector2(randf_range(-80, 80), randf_range(-40, 40)))
+					if randf() < 0.2: say(G.say_line("jail"))
+
+func _start_chat(o) -> void:
+	lonely = 0.0
+	o.lonely = 0.0
+	say(G.say_line("hello"), 1.4)
+	task = "chat"; phase = "lead"; timer = 6.0; tick = 1.4; tgt = o
+	activity = "%s ile konuşuyor" % o.nick
+	moving = false
+	o.task = "chat"; o.phase = "follow"; o.tgt = self; o.timer = 99.0; o.moving = false
+	o.mode = ""
+	o.path = PackedVector2Array()
+	o.activity = "%s ile konuşuyor" % nick
+
+func _end_chat() -> void:
+	var o = tgt
+	var compat := 0.0
+	if pers == o.pers: compat += 4.0
+	if "Agresif" in [pers, o.pers]: compat -= 6.0
+	if "Sosyal" in [pers, o.pers]: compat += 5.0
+	if "Deli" in [pers, o.pers]: compat += randf_range(-10, 10)
+	if team != 0 and team == o.team: compat += 6.0
+	var dv := randf_range(-10, 14) + compat
+	aff[o.id] = clampf(aff.get(o.id, 0.0) + dv, -100, 100)
+	o.aff[id] = clampf(o.aff.get(id, 0.0) + dv + randf_range(-4, 4), -100, 100)
+	var good := dv > 0
+	for p in [self, o]:
+		p.joy += 14.0 if good else -6.0
+		p.psych += 4.0 if good else -4.0
+	if not good and dv < -8:
+		G.log_event("%s ile %s tartıştı" % [nick, o.nick], Color("#ffb4a2"))
+	elif good and randf() < 0.2:
+		G.log_event("%s ile %s sohbet etti" % [nick, o.nick], Color("#e0e0e0"))
+	elif aff[o.id] > 60 and randf() < 0.3:
+		G.log_event("%s ile %s çok iyi arkadaş oldu" % [nick, o.nick], Color("#b9fbc0"))
+	o.finish()
+	finish()
+
+func on_attacked(by, dmg: float) -> void:
+	health -= dmg
+	if health < 14.0:
+		health = 14.0
+		if task != "knocked":
+			G.log_event("%s yere yığıldı!" % nick, Color("#ff9f43"))
+			if task == "chat" and is_instance_valid(tgt):
+				tgt.finish()
+			task = ""
+			begin("knocked", null, position, "Baygın yatıyor")
+			phase = "act"
+			mode = "sleep"
+			timer = 14.0
+			by.fight_cd = 120.0
+			by.finish()
+		return
+	if task == "knocked":
+		return
+	hit_t = 0.25
+	aff[by.id] = clampf(aff.get(by.id, 0.0) - 12.0, -100, 100)
+	psych -= 2.0
+	joy -= 1.5
+	if mode == "sleep":
+		mode = ""
+	if task == "chat" and is_instance_valid(tgt) and tgt != by:
+		tgt.finish()
+	for w in G.agents:
+		if w != self and w != by and w.position.distance_to(position) < 260.0:
+			w.psych -= 0.4
+			w.aff[by.id] = w.aff.get(by.id, 0.0) - 1.5
+			if w.team != 0 and w.team == team and w.can_chat() and randf() < 0.5:
+				w.start_fight(by)
+	if task == "fight" and tgt == by:
+		return
+	if randf() < 0.4: say(G.say_line("hurt"), 1.5)
+	if ordered and task != "jail":
+		ordered = false
+	if pers in ["Agresif", "Deli"] or (health > 55.0 and pers != "Korkak" and randf() < 0.5):
+		task = ""
+		start_fight(by)
+		fight_logged = true
+	else:
+		task = ""
+		var away: Vector2 = position + (position - by.position).normalized() * 300.0
+		begin("flee", null, G.random_land_near(away, 80.0), "Kaçıyor")
+		running = true
+		timer = 6.0
+		say(G.say_line("flee"), 1.5)
+
+func die(reason: String) -> void:
+	G.log_event("%s %s" % [nick, reason], Color("#cfcfcf"))
+	var g: Structure = G.main.add_structure("grave", position, null)
+	g.owner_name = nick
+	g.queue_redraw()
+	remove()
+
+func remove() -> void:
+	G.agents.erase(self)
+	for o in G.agents:
+		if o.task in ["chat", "talk", "fight"] and o.tgt == self:
+			o.finish()
+	if house and is_instance_valid(house):
+		house.owner_name = ""
+		house.owner_agent = null
+		house.queue_redraw()
+	G.changed.emit()
+	if G.main.selected == self:
+		G.main.select(null)
+	queue_free()
+
+# ------------------------------------------------------------------ player commands
+func order(cmd: String, arg = null) -> void:
+	if jailed > 0.0 and cmd != "free":
+		say("Hapisteyim, yapamam!")
+		return
+	task = ""
+	mode = ""
+	match cmd:
+		"eat": _do_eat()
+		"hunt": _do_hunt()
+		"sleep": start_sleep()
+		"swim": _do_swim()
+		"talk": _do_talk()
+		"house":
+			_do_house()
+		"attack":
+			start_fight(arg)
+		"wood": _do_gather("wood")
+		"fire":
+			if wood >= 2:
+				begin("fire", null, position, "Ateş yakıyor"); phase = "act"; timer = 2.0
+			else:
+				_do_gather("wood")
+		"jail":
+			jailed = JAIL_TIME
+			position = G.main.jail_pos + Vector2(randf_range(-50, 50), randf_range(-20, 20))
+			G.log_event("%s tutuklandı!" % nick, Color("#ffd54a"))
+			say(G.say_line("jail"))
+			begin("jail", null, position, "Hapiste")
+			timer = 3.0
+			return
+		"free":
+			jailed = 0.0
+			G.log_event("%s serbest bırakıldı" % nick, Color("#ffd54a"))
+			finish()
+			begin("wander", null, G.main.jail_pos + Vector2(0, 200), "Hapisten çıkıyor")
+			timer = 1.0
+			return
+	ordered = task != ""
+
+func status_line() -> String:
+	var t: String = TEAMS[team] if team != 0 else "Yalnız"
+	return "%s · %s · %s" % [t, pers, activity]
+
+# ------------------------------------------------------------------ drawing
+func _draw() -> void:
+	if selected:
+		var n := 16
+		for i in n:
+			if i % 2 == 0:
+				var a0 := TAU * i / n
+				var a1 := TAU * (i + 1) / n
+				draw_line(Vector2(cos(a0) * 24, sin(a0) * 8), Vector2(cos(a1) * 24, sin(a1) * 8), Color("#e53935"), 3.0)
+	var off := Vector2(randf_range(-2, 2), 0) if hit_t > 0 else Vector2.ZERO
+	draw_set_transform(off, 0, Vector2.ONE)
+	if hit_t > 0:
+		modulate = Color(1, 0.6, 0.6)
+	else:
+		modulate = Color.WHITE
+	Art.person(self, look())
+	draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
+	var top := -70.0
+	if mode == "sleep":
+		top = -36.0
+		var z := fmod(Time.get_ticks_msec() / 900.0, 1.0)
+		draw_string(ThemeDB.fallback_font, Vector2(14, -20 - z * 16), "Z", HORIZONTAL_ALIGNMENT_LEFT, -1, 12 + int(z * 6), Color(1, 1, 1, 1.0 - z))
+	elif mode == "swim":
+		top = -40.0
+	if task == "fight" and phase == "act":
+		for i in 3:
+			var a := Time.get_ticks_msec() / 200.0 + i * 2.1
+			draw_circle(Vector2(cos(a) * 14 + facing * 12, -46 + sin(a) * 6), 2.5, Color("#ffd54a"))
+	Art.pill(self, Vector2(0, top), nick, 13, Color("#fff4cf"), Color("#222"), TEAM_COL[team])
+	if jailed > 0.0:
+		Art.pill(self, Vector2(0, top - 20), "HAPİSTE", 10, Color("#3a3442"), Color("#ffd54a"))
+	if speech_t > 0.0:
+		var font := ThemeDB.fallback_font
+		var tw := font.get_string_size(speech, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
+		var r := Rect2(-tw / 2 - 9, top - 46, tw + 18, 26)
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = Color.WHITE
+		sb.border_color = Art.OL
+		sb.set_border_width_all(2)
+		sb.set_corner_radius_all(10)
+		sb.draw(get_canvas_item(), r)
+		draw_colored_polygon(PackedVector2Array([Vector2(-6, top - 21), Vector2(6, top - 21), Vector2(0, top - 13)]), Color.WHITE)
+		draw_string(font, Vector2(-tw / 2, top - 28), speech, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color("#222"))
