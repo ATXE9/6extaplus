@@ -41,6 +41,8 @@ func take() -> void:
 func tick(dt: float) -> void:
 	if amount >= max_amount:
 		return
+	if G.snow > 0.5 and (kind == "bush" or kind == "fruit"):
+		return  # nothing grows under the snow
 	regrow += dt
 	var need := 70.0 if kind == "bush" or kind == "fruit" else 260.0
 	if regrow > need:

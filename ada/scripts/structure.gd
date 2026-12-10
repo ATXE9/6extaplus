@@ -5,6 +5,7 @@ extends Node2D
 var kind := "house"
 var owner_agent = null
 var owner_name := ""
+var note := ""
 var progress := 0.0
 var fuel := 0.0
 var t := 0.0
@@ -124,6 +125,10 @@ func _grave() -> void:
 	Art.shadow(self, Vector2(0, 2), 16, 5)
 	var p := PackedVector2Array([Vector2(-12, 0), Vector2(-12, -22), Vector2(-8, -30), Vector2(8, -30), Vector2(12, -22), Vector2(12, 0)])
 	Art.poly_ol(self, p, Color("#a3abb5"))
-	draw_line(Vector2(0, -26), Vector2(0, -8), Color("#6b7380"), 2.5)
-	draw_line(Vector2(-6, -20), Vector2(6, -20), Color("#6b7380"), 2.5)
-	Art.pill(self, Vector2(0, -42), owner_name, 11, Color(1, 1, 1, 0.8), Color("#333"))
+	draw_line(Vector2(0, -27), Vector2(0, -17), Color("#6b7380"), 2.5)
+	draw_line(Vector2(-5, -23), Vector2(5, -23), Color("#6b7380"), 2.5)
+	draw_rect(Rect2(-16, -2, 32, 5), Color("#7a5a3a"))
+	draw_string(ThemeDB.fallback_font, Vector2(-11, -12), "RIP", HORIZONTAL_ALIGNMENT_CENTER, 22, 8, Color("#4b5260"))
+	Art.pill(self, Vector2(0, -44), owner_name, 12, Color(1, 1, 1, 0.85), Color("#333"))
+	if note != "":
+		Art.pill(self, Vector2(0, 16), note, 10, Color(0, 0, 0, 0.55), Color.WHITE)

@@ -209,6 +209,10 @@ func unused_name(g: String) -> String:
 	var used := {}
 	for a in agents:
 		used[a.nick] = true
+	if world:
+		for c in world.get_children():
+			if c is Agent:
+				used[c.nick] = true
 	var pool := []
 	for n in names:
 		if not used.has(n):

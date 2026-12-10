@@ -113,7 +113,7 @@ func save_game() -> void:
 	var st := []
 	G.structures = G.structures.filter(func(x): return is_instance_valid(x) and not x.is_queued_for_deletion())
 	for x in G.structures:
-		st.append({"k": x.kind, "x": x.position.x, "y": x.position.y, "p": x.progress, "f": x.fuel, "o": x.owner_name, "r": x.roof.to_html()})
+		st.append({"k": x.kind, "x": x.position.x, "y": x.position.y, "p": x.progress, "f": x.fuel, "o": x.owner_name, "n": x.note, "r": x.roof.to_html()})
 	var ag := []
 	for a in G.agents:
 		ag.append(a.to_dict())
@@ -151,6 +151,7 @@ func load_game() -> bool:
 		s2.progress = x.p
 		s2.fuel = x.f
 		s2.owner_name = x.o
+		s2.note = x.get("n", "")
 		s2.roof = Color(x.r)
 	for a in d.ag:
 		var ag := Agent.new()
@@ -206,6 +207,11 @@ func _shot() -> void:
 					who = a
 		select(who)
 		cam.position = (who.house.position if args.has("house") and who.house else who.position) + Vector2(0, 150)
+	if args.has("kill") and G.agents.size() > 1:
+		var v: Agent = G.agents[0]
+		cam.position = v.position + Vector2(0, -20)
+		v.die("açlıktan öldü")
+		await get_tree().create_timer(0.5).timeout
 	if args.has("create"):
 		ui.open_create()
 		if args.has("girl"):
@@ -290,6 +296,9 @@ func spawn_agent(d: Dictionary) -> Agent:
 	a.photo_full = d.get("full", false)
 	a.pers = d.get("pers", Agent.PERS[randi() % Agent.PERS.size()])
 	a.team = d.get("team", 0)
+	if args.has("harsh"):
+		a.food = 3.0
+		a.health = 30.0
 	if args.has("allpers") and not d.has("pers"):
 		a.pers = args.allpers if randf() < 0.6 else "Agresif"
 	a.ship = d.get("ship", randi() % 3)

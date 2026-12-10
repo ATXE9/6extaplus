@@ -64,6 +64,9 @@ var fight_cd := 0.0
 var sleepwalking := false
 var steal_cd := 0.0
 var snow_cd := 0.0
+var sick := 0.0
+var warned := false
+var cause := ""
 var fight_logged := false
 
 func _ready() -> void:
@@ -124,7 +127,7 @@ func _process(delta: float) -> void:
 	hit_t = max(0.0, hit_t - delta)
 	fight_cd -= dt
 	if health <= 0.0:
-		die("hayatını kaybetti")
+		die(cause if cause != "" else "hayatını kaybetti")
 		return
 	think -= dt
 	if think <= 0.0:
@@ -168,14 +171,50 @@ func _stats(dt: float) -> void:
 			G.log_event("%s hapisten çıktı" % nick, Color("#ffd54a"))
 			say(G.say_line("free"))
 			finish()
+	# sickness: catching cold, starving bodies get ill more easily
+	if sick <= 0.0 and jailed <= 0.0:
+		var p := 0.00025
+		if G.rainy() and not shel: p += 0.0015
+		if temp < 25.0: p += 0.002
+		if food < 20.0: p += 0.0015
+		if health < 50.0: p += 0.001
+		if randf() < p * dt:
+			sick = randf_range(150.0, 320.0)
+			say("Hapşu! Hastalandım...")
+			G.log_event("%s hastalandı" % nick, Color("#c5e1a5"))
 	var dmg := 0.0
-	if food <= 0.0: dmg += 0.35
-	if temp < 14.0 or temp > 90.0: dmg += 0.25
-	if energy <= 0.0: dmg += 0.2
+	cause = ""
+	if food <= 0.0:
+		dmg += 0.6
+		cause = "açlıktan öldü"
+	if temp < 14.0:
+		dmg += 0.35
+		cause = "soğuktan donarak öldü"
+	elif temp > 90.0:
+		dmg += 0.3
+		cause = "sıcaktan bayılıp öldü"
+	if energy <= 0.0:
+		dmg += 0.2
+		if cause == "": cause = "yorgunluktan öldü"
+	if sick > 0.0:
+		sick -= dt * (2.0 if mode == "sleep" else 1.0)
+		dmg += 0.18
+		energy -= dt * 0.1
+		joy -= dt * 0.05
+		if cause == "": cause = "hastalıktan öldü"
+		if sick <= 0.0:
+			sick = 0.0
+			G.log_event("%s iyileşti" % nick, Color("#b9fbc0"))
 	if dmg > 0.0:
 		health -= dmg * dt
 	elif food > 30.0 and energy > 20.0:
 		health += dt * 0.1
+	if health < 25.0 and not warned:
+		warned = true
+		G.log_event("%s çok kötü durumda!" % nick, Color("#ff8a80"))
+		say("Çok kötüyüm... yardım edin!")
+	elif health > 50.0:
+		warned = false
 	food = clampf(food, 0, 100); energy = clampf(energy, 0, 100); joy = clampf(joy, 0, 100)
 	psych = clampf(psych, 0, 100); temp = clampf(temp, 0, 100); health = clampf(health, 0, 100)
 
@@ -233,6 +272,8 @@ func decide() -> void:
 	opts.append([0.3, "wander"])
 	if pers in ["Agresif", "Deli"] or food < 40.0:
 		opts.append([0.22, "hunt"])
+	if health < 35.0 or sick > 0.0:
+		opts.append([0.7 + (35.0 - minf(health, 35.0)) / 35.0, "sleep"])
 	if G.rainy() and house and house.done() and not _sheltered():
 		opts.append([0.85, "shelter"])
 	if G.weather == "Karlı" and not night and G.snow > 0.3 and snow_cd <= 0.0 and G.structures.filter(func(x): return x.kind == "snowman").size() < 8:
@@ -249,7 +290,7 @@ func decide() -> void:
 				other = G.nearest(G.agents, position, 800.0, func(a): return a != self and a.landed and a.jailed <= 0.0 and (a.wood >= 3 or a.stone >= 2 or a.meat >= 1))
 				if other: opts.append([0.65 + (0.3 if other.mode == "sleep" else 0.0), "steal"])
 		"Doktor":
-			other = G.nearest(G.agents, position, 1000.0, func(a): return a != self and a.landed and a.health < 60.0 and a.jailed <= 0.0)
+			other = G.nearest(G.agents, position, 1000.0, func(a): return a != self and a.landed and (a.health < 60.0 or a.sick > 0.0) and a.jailed <= 0.0)
 			if other: opts.append([1.3, "heal"])
 	var best := ""
 	var bs := -1.0
@@ -733,7 +774,7 @@ func _run(dt: float) -> void:
 				G.log_event("%s, %s et verdi" % [nick, G.dat(tgt.nick)], Color("#c8e6c9"))
 				finish()
 		"heal":
-			if not is_instance_valid(tgt) or tgt.health >= 95.0:
+			if not is_instance_valid(tgt) or (tgt.health >= 95.0 and tgt.sick <= 0.0):
 				finish(); return
 			if phase == "go":
 				if _chase(dt, tgt.position, 28.0):
@@ -746,6 +787,7 @@ func _run(dt: float) -> void:
 					phase = "go"; return
 				if timer <= 0.0:
 					tgt.health = minf(100.0, tgt.health + 35.0)
+					tgt.sick = 0.0
 					tgt.psych += 5.0
 					tgt.aff[id] = tgt.aff.get(id, 0.0) + 20.0
 					joy += 8.0
@@ -909,6 +951,12 @@ func die(reason: String) -> void:
 	G.log_event("%s %s" % [nick, reason], Color("#cfcfcf"))
 	var g: Structure = G.main.add_structure("grave", position, null)
 	g.owner_name = nick
+	g.note = "Gün %d · %s" % [G.day, reason.replace(" öldü", "").replace("hayatını kaybetti", "vefat")]
+	for o in G.agents:
+		if o != self and o.aff.get(id, 0.0) > 30.0:
+			o.joy -= 25.0
+			o.psych -= 15.0
+			o.say("Hayır! %s..." % nick, 3.0)
 	g.queue_redraw()
 	remove()
 
@@ -968,7 +1016,7 @@ func order(cmd: String, arg = null) -> void:
 
 func status_line() -> String:
 	var t: String = TEAMS[team] if team != 0 else "Yalnız"
-	return "%s · %s · %s" % [t, pers, activity]
+	return "%s · %s%s · %s" % [t, pers, " · HASTA" if sick > 0.0 else "", activity]
 
 # ------------------------------------------------------------------ drawing
 func _draw() -> void:
@@ -983,6 +1031,8 @@ func _draw() -> void:
 	draw_set_transform(off, 0, Vector2.ONE)
 	if hit_t > 0:
 		modulate = Color(1, 0.6, 0.6)
+	elif sick > 0.0:
+		modulate = Color(0.82, 1.0, 0.78)
 	else:
 		modulate = Color.WHITE
 	Art.person(self, look())
@@ -1030,7 +1080,7 @@ func to_dict() -> Dictionary:
 		"skin": skin.to_html(), "hair": hair.to_html(), "hs": hair_style, "pers": pers, "team": team, "ship": ship,
 		"full": photo_full, "photo": ph, "health": health, "food": food, "energy": energy, "joy": joy,
 		"psych": psych, "temp": temp, "wood": wood, "stone": stone, "meat": meat, "house": hidx, "aff": af,
-		"x": position.x, "y": position.y, "jailed": jailed}
+		"x": position.x, "y": position.y, "jailed": jailed, "sick": sick}
 
 func from_dict(d: Dictionary) -> void:
 	id = int(d.id); nick = d.nick; gender = d.get("g", "m"); beard = d.get("beard", false)
@@ -1041,7 +1091,7 @@ func from_dict(d: Dictionary) -> void:
 		if img.load_png_from_buffer(Marshalls.base64_to_raw(d.photo)) == OK:
 			photo = G.make_photo(img)
 	health = d.health; food = d.food; energy = d.energy; joy = d.joy; psych = d.psych; temp = d.temp
-	wood = int(d.wood); stone = int(d.stone); meat = int(d.meat); jailed = d.jailed
+	wood = int(d.wood); stone = int(d.stone); meat = int(d.meat); jailed = d.jailed; sick = float(d.get("sick", 0.0))
 	for k in d.aff:
 		aff[int(k)] = d.aff[k]
 	position = Vector2(d.x, d.y)
