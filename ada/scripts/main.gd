@@ -41,8 +41,7 @@ var boot_ok_t := 8.0
 ## Startup breadcrumbs: if the app dies while starting, the next start
 ## knows where it stopped and starts without the sprite atlas.
 func boot(stage: String) -> void:
-	if OS.is_debug_build() or args.has("prof"):
-		print("BOOT %s %d ms" % [stage, Time.get_ticks_msec()])
+	print("BOOT %s %d ms" % [stage, Time.get_ticks_msec()])
 	var f := FileAccess.open(BOOT, FileAccess.WRITE)
 	if f:
 		f.store_string(stage)
@@ -50,8 +49,9 @@ func boot(stage: String) -> void:
 
 func _ready() -> void:
 	G.main = self
-	if FileAccess.file_exists(BOOT):
-		var prev := FileAccess.get_file_as_string(BOOT).strip_edges()
+	G.load_data()
+	if true:
+		var prev: String = G.prev_boot
 		if prev != "ok" and prev != "":
 			safe_mode = true
 			if prev in ["atlas", "çizim"]:

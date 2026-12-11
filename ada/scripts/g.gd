@@ -30,6 +30,7 @@ var weather := "Güneşli"
 var weather_t := 200.0
 var snow := 0.0
 var erupt_next := 400.0
+var prev_boot := ""     # where the previous start stopped ("ok" = fine)
 
 const WEATHER := {"Güneşli": 0.38, "Bulutlu": 0.24, "Yağmurlu": 0.18, "Fırtına": 0.07, "Karlı": 0.13}
 const WEATHER_MSG := {"Güneşli": "Güneş açtı", "Bulutlu": "Hava bulutlandı", "Yağmurlu": "Yağmur başladı",
@@ -76,7 +77,7 @@ const SAY := {
 }
 
 func _ready() -> void:
-	load_data()
+	pass
 
 class Region:
 	var idx := 0
@@ -94,6 +95,8 @@ var regions: Array = []
 var vinfo: Dictionary = {}
 
 func load_data() -> void:
+	if not regions.is_empty():
+		return
 	var t0 := Time.get_ticks_msec()
 	info = JSON.parse_string(FileAccess.get_file_as_string("res://data/island.json"))
 	WORLD = info.world
