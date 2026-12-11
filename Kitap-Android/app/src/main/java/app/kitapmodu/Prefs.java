@@ -13,6 +13,8 @@ final class Prefs {
     static final String VIGNETTE = "vignette"; // kenar kararması
     static final String SPINE = "spine";     // cilt gölgesi ve sayfa kenarları
     static final String COVER = "cover";     // açılışta kapak animasyonu
+    static final String FLIP = "flip";       // uygulama değişince sayfa çevir
+    static final String INNER = "inner";     // uygulama içinde ekran değişince de çevir
 
     static SharedPreferences sp(Context c) {
         return c.getSharedPreferences("kitap", Context.MODE_PRIVATE);

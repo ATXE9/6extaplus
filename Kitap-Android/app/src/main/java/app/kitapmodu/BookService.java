@@ -11,7 +11,10 @@ import android.graphics.Color;
 import android.graphics.PixelFormat;
 import android.graphics.drawable.Icon;
 import android.os.Build;
+import android.os.Handler;
 import android.os.IBinder;
+import android.os.Looper;
+import android.os.PowerManager;
 import android.provider.Settings;
 import android.view.Gravity;
 import android.view.View;
@@ -33,6 +36,24 @@ public class BookService extends Service {
     private PaperView paper;
     private CoverView cover;
     private boolean hidden;
+
+    /* sayfa çevirme */
+    private final Handler main = new Handler(Looper.getMainLooper());
+    private Usage usage;
+    private String launcherPkg = "";
+    private String prevPkg;
+    private String prevCls;
+    private PageFlipView flipView;
+    private final Runnable poll = new Runnable() {
+        @Override
+        public void run() {
+            if (!running) return;
+            try {
+                checkForeground();
+            } catch (Exception ignored) { }
+            main.postDelayed(this, 250);
+        }
+    };
 
     @Override
     public void onCreate() {
@@ -75,6 +96,9 @@ public class BookService extends Service {
         paper = new PaperView(this);
         wm.addView(paper, params(false));
         if (Prefs.on(this, Prefs.COVER)) playCover();
+        usage = new Usage(this);
+        launcherPkg = Usage.launcher(this);
+        main.postDelayed(poll, 400);
     }
 
     private static WindowManager.LayoutParams params(boolean touchable) {
@@ -128,6 +152,46 @@ public class BookService extends Service {
         });
     }
 
+    /** Öne gelen uygulama/ekran değiştiyse sayfa çevir. */
+    private void checkForeground() {
+        if (!Prefs.on(this, Prefs.FLIP) || !Usage.granted(this)) return;
+        PowerManager pm = (PowerManager) getSystemService(POWER_SERVICE);
+        if (pm != null && !pm.isInteractive()) return;
+        String[] now = usage.latest();
+        if (now == null) return;
+        String pkg = now[0], cls = now[1];
+        if (pkg == null || pkg.equals(getPackageName()) || pkg.equals("com.android.systemui")) return;
+        boolean first = prevPkg == null;
+        boolean appChanged = !pkg.equals(prevPkg);
+        boolean screenChanged = !appChanged && !cls.isEmpty() && !cls.equals(prevCls);
+        prevPkg = pkg;
+        prevCls = cls;
+        if (first) return;
+        if (appChanged) flip(!pkg.equals(launcherPkg));            // ana ekrana dönüş: geri çevir
+        else if (screenChanged && Prefs.on(this, Prefs.INNER)) flip(true);
+    }
+
+    /** Sayfa çevirme animasyonunu oynat (ileri: sağdan sola, geri: soldan sağa). */
+    void flip(boolean forward) {
+        if (hidden || flipView != null || cover != null) return;
+        final PageFlipView v = new PageFlipView(this, forward, PaperView.paperColor(Prefs.get(this, Prefs.WARMTH)));
+        try {
+            wm.addView(v, params(true));
+        } catch (Exception e) {
+            return;
+        }
+        flipView = v;
+        v.play(650, () -> removeFlip());
+    }
+
+    private void removeFlip() {
+        if (flipView == null) return;
+        try {
+            wm.removeView(flipView);
+        } catch (Exception ignored) { }
+        flipView = null;
+    }
+
     private void removeCover() {
         if (cover == null) return;
         try {
@@ -145,7 +209,9 @@ public class BookService extends Service {
     public void onDestroy() {
         running = false;
         instance = null;
+        main.removeCallbacksAndMessages(null);
         removeCover();
+        removeFlip();
         if (paper != null) {
             try {
                 wm.removeView(paper);

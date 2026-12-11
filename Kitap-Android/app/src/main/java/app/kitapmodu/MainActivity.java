@@ -30,6 +30,7 @@ public class MainActivity extends Activity {
     private Button mainBtn;
     private Button permBtn;
     private TextView status;
+    private Button usageBtn;
 
     @Override
     protected void onCreate(Bundle b) {
@@ -71,6 +72,27 @@ public class MainActivity extends Activity {
         col.addView(toggleRow("Cilt gölgesi ve sayfa kenarları", Prefs.SPINE));
         col.addView(toggleRow("Açarken kapak animasyonu", Prefs.COVER));
 
+        col.addView(section("Sayfa çevirme"));
+        TextView fl = text("Başka bir uygulamaya geçince ya da uygulama açınca sayfa çevrilir; ana ekrana dönünce geriye çevrilir. Bunun için hangi uygulamanın açıldığını görmesi gerekir (Kullanım erişimi).", 13, false);
+        fl.setAlpha(0.8f);
+        col.addView(fl);
+        usageBtn = button("\"Kullanım erişimi\" izni ver", false);
+        usageBtn.setOnClickListener(v -> startActivity(new Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)));
+        col.addView(usageBtn);
+        col.addView(toggleRow("Uygulama değişince sayfa çevir", Prefs.FLIP));
+        col.addView(toggleRow("Uygulama içinde ekran değişince de çevir", Prefs.INNER));
+        Button test = button("Sayfa çevirmeyi dene", false);
+        test.setOnClickListener(v -> {
+            BookService s = BookService.instance;
+            if (s == null) {
+                android.widget.Toast.makeText(this, "Önce \"Kitabı aç\"a bas", android.widget.Toast.LENGTH_SHORT).show();
+            } else {
+                moveTaskToBack(true);
+                main.postDelayed(() -> s.flip(true), 350);
+            }
+        });
+        col.addView(test);
+
         TextView note = text("Kapatmak için buradan \"Kitabı kapat\"a ya da bildirimdeki Kapat düğmesine bas. Bildirimdeki Gizle, katmanı geçici olarak saklar.", 13, false);
         note.setAlpha(0.75f);
         note.setPadding(0, dp(22), 0, 0);
@@ -104,6 +126,7 @@ public class MainActivity extends Activity {
     private void refresh() {
         boolean perm = Settings.canDrawOverlays(this);
         permBtn.setVisibility(perm ? View.GONE : View.VISIBLE);
+        usageBtn.setVisibility(Usage.granted(this) ? View.GONE : View.VISIBLE);
         boolean on = BookService.running;
         mainBtn.setText(on ? "Kitabı kapat" : "Kitabı aç");
         status.setText(!perm ? "Başlamadan önce \"Üzerinde göster\" iznini ver."

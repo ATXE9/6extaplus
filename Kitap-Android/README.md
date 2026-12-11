@@ -8,11 +8,14 @@ yarı saydam bir kağıt katmanı çizer:
 - Kenar gölgesi
 - Solda cilt gölgesi, sağda üst üste binmiş sayfa kenarları
 - Açarken deri kapağın açılma animasyonu
+- **Sayfa çevirme:** başka uygulamaya geçince / uygulama açınca sayfa sağdan sola çevrilir, ana ekrana dönünce geri çevrilir;
+  istenirse uygulama içinde ekran (activity) değişince de. İsteğe bağlı **Kullanım erişimi** gerekir. Uygulama içindeki
+  sekmeler çoğu uygulamada ayrı ekran olmadığı için her zaman algılanamaz.
 
 Katman dokunulmazdır; tüm dokunuşlar alttaki uygulamaya geçer. Bunun için Android 12+ katmanın en fazla %80 opak
 olmasını ister, bu yüzden pencere %80 saydamlıkla çizilir.
 
-İzinler: yalnızca **Üzerinde göster** ve (Android 13+) **Bildirimler**.
+İzinler: **Üzerinde göster**, (Android 13+) **Bildirimler** ve sayfa çevirme için isteğe bağlı **Kullanım erişimi**.
 
 ## Derleme
 

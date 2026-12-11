@@ -69,6 +69,10 @@ final class PaperView extends View {
 
     /** Kağıt rengi: sıcaklık 0 → kırık beyaz, 100 → eski sararmış sayfa. */
     private int paperColor() {
+        return paperColor(warmth);
+    }
+
+    static int paperColor(int warmth) {
         float t = warmth / 100f;
         int r = Math.round(250 + (233 - 250) * t);
         int g = Math.round(246 + (208 - 246) * t);
