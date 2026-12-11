@@ -32,7 +32,7 @@ final class PaperView extends View {
 
     PaperView(Context c) {
         super(c);
-        tile = makeTile(320, 7);
+        tile = tile();
         grain.setShader(new BitmapShader(tile, Shader.TileMode.REPEAT, Shader.TileMode.REPEAT));
         edge.setStyle(Paint.Style.STROKE);
         reload();
@@ -116,6 +116,14 @@ final class PaperView extends View {
     }
 
     /** Tekrarlanan kağıt dokusu: rastgele açık/koyu noktalar ve birkaç ince lif. */
+    private static Bitmap shared;
+
+    /** Sayfa çevirme animasyonu da aynı dokuyu kullanır. */
+    static synchronized Bitmap tile() {
+        if (shared == null) shared = makeTile(320, 7);
+        return shared;
+    }
+
     private static Bitmap makeTile(int size, long seed) {
         Bitmap b = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
         Random rnd = new Random(seed);

@@ -181,7 +181,7 @@ public class BookService extends Service {
             return;
         }
         flipView = v;
-        v.play(650, () -> removeFlip());
+        v.play(760, () -> removeFlip());
     }
 
     private void removeFlip() {
