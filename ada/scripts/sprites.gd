@@ -6,6 +6,7 @@ extends Node
 const S := 2.0       # atlas pixels per world unit
 const PAD := 6
 const ATLAS_W := 2048
+const SCALE := {"palm": 1.25, "deadtree": 1.25}   # keeps the atlas at 2048x1024
 
 signal built
 var ok := false
@@ -25,7 +26,7 @@ class Painter extends Node2D:
 	var jobs: Array = []
 	func _draw() -> void:
 		for j in jobs:
-			draw_set_transform(j.at, 0, Vector2(S, S))
+			draw_set_transform(j.at, 0, Vector2(j.s, j.s))
 			var k: String = j.kind
 			match k:
 				"stump": Art.stump(self)
@@ -77,23 +78,27 @@ func build() -> void:
 	var x := PAD
 	var y := PAD
 	var row_h := 0
-	for e in _list():
+	var list := _list()
+	list.sort_custom(func(p, q): return BOUNDS[p[0]].size.y * SCALE.get(p[0], S) > BOUNDS[q[0]].size.y * SCALE.get(q[0], S))
+	for e in list:
 		var b: Rect2 = BOUNDS[e[0]]
-		var w := int(ceil(b.size.x * S)) + PAD
-		var h := int(ceil(b.size.y * S)) + PAD
+		var s: float = SCALE.get(e[0], S)
+		var w := int(ceil(b.size.x * s)) + PAD
+		var h := int(ceil(b.size.y * s)) + PAD
 		if x + w > ATLAS_W:
 			x = PAD
 			y += row_h + PAD
 			row_h = 0
 		var k := key(e[0], e[1], e[2])
 		if not items.has(k):
-			jobs.append({"kind": e[0], "v": e[1], "a": e[2], "at": Vector2(x + PAD / 2.0, y + PAD / 2.0) - b.position * S})
-			items[k] = [Rect2(x + PAD / 2.0, y + PAD / 2.0, b.size.x * S, b.size.y * S), b]
+			jobs.append({"kind": e[0], "v": e[1], "a": e[2], "s": s, "at": Vector2(x + PAD / 2.0, y + PAD / 2.0) - b.position * s})
+			items[k] = [Rect2(x + PAD / 2.0, y + PAD / 2.0, b.size.x * s, b.size.y * s), b]
 			x += w
 			row_h = max(row_h, h)
 	var ah := 1
 	while ah < y + row_h + PAD:
 		ah *= 2
+	print("atlas %dx%d" % [ATLAS_W, ah])
 	var vp := SubViewport.new()
 	vp.size = Vector2i(ATLAS_W, ah)
 	vp.transparent_bg = true

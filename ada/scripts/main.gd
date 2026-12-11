@@ -32,9 +32,31 @@ const CAM_MAX := Vector2(4900, 7400)
 var deco_on := true
 var save_t := 20.0
 const SAVE := "user://ada_kayit.json"
+const BOOT := "user://acilis.txt"
+var safe_mode := false
+var boot_msg := ""
+var boot_ok_t := 15.0
+
+## Startup breadcrumbs: if the app dies while starting, the next start
+## knows where it stopped and starts without the sprite atlas.
+func boot(stage: String) -> void:
+	var f := FileAccess.open(BOOT, FileAccess.WRITE)
+	if f:
+		f.store_string(stage)
+		f.close()
 
 func _ready() -> void:
 	G.main = self
+	if FileAccess.file_exists(BOOT):
+		var prev := FileAccess.get_file_as_string(BOOT).strip_edges()
+		if prev != "ok" and prev != "":
+			safe_mode = true
+			if prev in ["atlas", "çizim"]:
+				FileAccess.open("user://atlas_kapali", FileAccess.WRITE).store_string("1")
+			boot_msg = "Oyun geçen sefer açılırken kapandı (aşama: %s).\nGüvenli modda açıldı." % prev
+	if FileAccess.file_exists("user://atlas_kapali"):
+		safe_mode = true
+	boot("zemin")
 	for a in OS.get_cmdline_user_args():
 		var kv := a.trim_prefix("--").split("=", true, 1)
 		args[kv[0]] = kv[1] if kv.size() > 1 else "1"
@@ -58,7 +80,9 @@ func _ready() -> void:
 	extra.bridges = G.info.bridges
 	extra.jail = jail_pos
 	add_child(extra)
+	boot("süs")
 	_build_deco()
+	boot("kar")
 	snow_layer = Sprite2D.new()
 	snow_layer.texture = load("res://data/snowmask.png")
 	snow_layer.centered = false
@@ -78,7 +102,9 @@ func _ready() -> void:
 	world.y_sort_enabled = true
 	add_child(world)
 	G.world = world
+	boot("nesneler")
 	_build_objects()
+	boot("arayüz")
 	tint = CanvasModulate.new()
 	add_child(tint)
 	cam = Camera2D.new()
@@ -92,10 +118,13 @@ func _ready() -> void:
 	ui = preload("res://scripts/ui.gd").new()
 	add_child(ui)
 	Spr.built.connect(_on_atlas)
-	if not args.has("noatlas"):
+	var use_atlas: bool = not args.has("noatlas") and not safe_mode
+	if use_atlas:
 		Spr.build()
+	boot("kayıt")
 	if args.has("new") or not FileAccess.file_exists(SAVE) or not load_game():
 		_start_new()
+	boot("atlas" if use_atlas else "oyun")
 	if args.has("speed"):
 		G.speed = float(args.speed)
 	if args.has("zoom"):
@@ -122,6 +151,9 @@ func _ready() -> void:
 	if args.has("shot"):
 		_shot()
 	get_tree().set_auto_accept_quit(false)
+	if boot_msg != "":
+		ui.hint(boot_msg)
+		get_tree().create_timer(9.0).timeout.connect(func(): ui.hint(""))
 
 func _start_new() -> void:
 	# first residents arrive by boat
@@ -130,6 +162,7 @@ func _start_new() -> void:
 		get_tree().create_timer(0.4 + i * 1.6).timeout.connect(func(): spawn_agent({}))
 
 func _on_atlas() -> void:
+	boot("çizim")
 	for c in world.get_children():
 		if c is WorldObj:
 			c.queue_redraw()
@@ -484,6 +517,10 @@ func _process(delta: float) -> void:
 		deco_on = want
 		for n in deco_nodes:
 			n.visible = want
+	if boot_ok_t > 0.0:
+		boot_ok_t -= delta
+		if boot_ok_t <= 0.0:
+			boot("ok")
 	save_t -= delta
 	if save_t <= 0.0:
 		save_t = 20.0

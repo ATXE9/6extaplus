@@ -138,6 +138,9 @@ func _top() -> void:
 	bar.add_child(h)
 	day_lbl = _lbl("Gün 1 · 07:30", 24)
 	day_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	day_lbl.clip_text = true
+	day_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	day_lbl.custom_minimum_size.x = 60
 	h.add_child(day_lbl)
 	pop_lbl = _lbl("0 kişi", 20, Color("#cfc6dc"))
 	h.add_child(pop_lbl)
