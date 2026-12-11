@@ -65,6 +65,7 @@ var sleepwalking := false
 var steal_cd := 0.0
 var snow_cd := 0.0
 var sick := 0.0
+var leave_goal := false
 var warned := false
 var cause := ""
 var fight_logged := false
@@ -242,6 +243,9 @@ func _emergency() -> void:
 func decide() -> void:
 	if jailed > 0.0:
 		begin("jail", null, G.main.jail_pos + Vector2(randf_range(-80, 80), randf_range(-40, 40)), "Hapiste")
+		return
+	if leave_goal and food > 20.0 and temp > 20.0 and health > 20.0:
+		_do_raft()
 		return
 	var night := G.is_night()
 	var opts := []
@@ -483,16 +487,17 @@ func start_fight(o) -> void:
 	fight_logged = false
 
 func _do_raft() -> void:
-	if wood < 20:
+	if wood < (12 if leave_goal else 20):
 		_do_gather("wood")
-		activity = "Sal için odun topluyor"
+		activity = "Tekne için odun topluyor" if leave_goal else "Sal için odun topluyor"
 		return
 	var best: Array = G.info.arrivals[0]
 	for a in G.info.arrivals:
 		if Vector2(a[0], a[1]).distance_to(position) < Vector2(best[0], best[1]).distance_to(position):
 			best = a
-	begin("raft", best, Vector2(best[0], best[1]), "Sal yapmaya gidiyor")
-	say(G.say_line("raft"))
+	begin("raft", best, Vector2(best[0], best[1]), "Tekne yapmaya gidiyor" if leave_goal else "Sal yapmaya gidiyor")
+	if not leave_goal:
+		say(G.say_line("raft"))
 
 func _do_wander() -> void:
 	begin("wander", null, G.random_land_near(position, 320.0), "Etrafı geziyor")
@@ -842,15 +847,20 @@ func _run(dt: float) -> void:
 		"raft":
 			if phase == "go":
 				if _move(dt):
-					phase = "act"; timer = 10.0; activity = "Sal yapıyor"
+					phase = "act"; timer = 10.0; activity = "Tekne yapıyor" if leave_goal else "Sal yapıyor"
 			else:
 				timer -= dt
 				walk_phase += dt * 10.0
 				if timer <= 0.0:
-					wood -= 20
 					var a: Array = tgt
-					G.log_event("%s sal yaptı ve adadan kaçtı!" % nick, Color("#ff9f43"))
-					G.main.send_away(self, Vector2(a[0], a[1]), Vector2(a[2], a[3]))
+					if leave_goal:
+						wood = max(0, wood - 12)
+						G.log_event("%s tekne yaptı ve adadan ayrıldı!" % nick, Color("#ff9f43"))
+						G.main.send_away(self, Vector2(a[0], a[1]), Vector2(a[2], a[3]), 1)
+					else:
+						wood -= 20
+						G.log_event("%s sal yaptı ve adadan kaçtı!" % nick, Color("#ff9f43"))
+						G.main.send_away(self, Vector2(a[0], a[1]), Vector2(a[2], a[3]))
 		"jail":
 			if _move(dt):
 				timer -= dt
@@ -989,6 +999,17 @@ func order(cmd: String, arg = null) -> void:
 		"talk": _do_talk()
 		"house":
 			_do_house()
+		"leave":
+			leave_goal = not leave_goal
+			if leave_goal:
+				say("Bu adadan gidiyorum!")
+				G.log_event("%s tekne yapıp adadan gitmeye karar verdi" % nick, Color("#ffcc80"))
+				_do_raft()
+			else:
+				say("Vazgeçtim, burada kalıyorum.")
+				finish()
+			ordered = false
+			return
 		"attack":
 			start_fight(arg)
 		"wood": _do_gather("wood")
@@ -1080,7 +1101,7 @@ func to_dict() -> Dictionary:
 		"skin": skin.to_html(), "hair": hair.to_html(), "hs": hair_style, "pers": pers, "team": team, "ship": ship,
 		"full": photo_full, "photo": ph, "health": health, "food": food, "energy": energy, "joy": joy,
 		"psych": psych, "temp": temp, "wood": wood, "stone": stone, "meat": meat, "house": hidx, "aff": af,
-		"x": position.x, "y": position.y, "jailed": jailed, "sick": sick}
+		"x": position.x, "y": position.y, "jailed": jailed, "sick": sick, "leave": leave_goal}
 
 func from_dict(d: Dictionary) -> void:
 	id = int(d.id); nick = d.nick; gender = d.get("g", "m"); beard = d.get("beard", false)
@@ -1091,7 +1112,7 @@ func from_dict(d: Dictionary) -> void:
 		if img.load_png_from_buffer(Marshalls.base64_to_raw(d.photo)) == OK:
 			photo = G.make_photo(img)
 	health = d.health; food = d.food; energy = d.energy; joy = d.joy; psych = d.psych; temp = d.temp
-	wood = int(d.wood); stone = int(d.stone); meat = int(d.meat); jailed = d.jailed; sick = float(d.get("sick", 0.0))
+	wood = int(d.wood); stone = int(d.stone); meat = int(d.meat); jailed = d.jailed; sick = float(d.get("sick", 0.0)); leave_goal = bool(d.get("leave", false))
 	for k in d.aff:
 		aff[int(k)] = d.aff[k]
 	position = Vector2(d.x, d.y)

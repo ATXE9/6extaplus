@@ -255,7 +255,7 @@ func _panel() -> void:
 	v.add_child(f)
 	var cmds := [["house", "Ev yap"], ["eat", "Ye"], ["hunt", "Avlan"], ["sleep", "Uyu"], ["swim", "Yüz"],
 		["talk", "Konuş"], ["attack", "Saldır"], ["wood", "Odun topla"], ["fire", "Ateş yak"], ["follow", "Takip et"],
-		["design", "Tasarım değiştir"], ["color", "Renk"], ["team", "Takım"], ["jail", "Tutukla"], ["kick", "Adadan çıkar"]]
+		["design", "Tasarım değiştir"], ["color", "Renk"], ["team", "Takım"], ["jail", "Tutukla"], ["leave", "Tekne yap, adadan git"], ["kick", "Adadan çıkar"]]
 	for c in cmds:
 		var b := _btn(c[1], _cmd.bind(c[0]))
 		b.add_theme_font_size_override("font_size", 21)
@@ -287,6 +287,7 @@ func _update_agent() -> void:
 	p_btns.jail.text = "Serbest bırak" if a.jailed > 0 else "Tutukla"
 	p_btns.team.text = "Takım: %s" % Agent.TEAMS[a.team]
 	p_btns.follow.text = "Takibi bırak" if G.main.follow == a else "Takip et"
+	p_btns.leave.text = "Gitmekten vazgeç" if a.leave_goal else "Tekne yap, adadan git"
 
 func _cmd(c: String) -> void:
 	var a: Agent = G.main.selected

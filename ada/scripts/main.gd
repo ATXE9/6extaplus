@@ -87,6 +87,8 @@ func _ready() -> void:
 		G.weather = args.weather
 		G.weather_t = 9999.0
 		G.snow = 1.0 if G.weather == "Karlı" else 0.0
+	if args.has("leave"):
+		get_tree().create_timer(20.0).timeout.connect(func(): if G.agents.size() > 0: G.agents[0].order("leave"))
 	if args.has("shot"):
 		_shot()
 	get_tree().set_auto_accept_quit(false)
@@ -314,9 +316,9 @@ func spawn_agent(d: Dictionary) -> Agent:
 	b.arrive(Vector2(arr[0], arr[1]), Vector2(arr[2], arr[3]), a)
 	return a
 
-func send_away(a: Agent, shore: Vector2, dir: Vector2) -> void:
+func send_away(a: Agent, shore: Vector2, dir: Vector2, kind := 0) -> void:
 	var b: Node2D = preload("res://scripts/boat.gd").new()
-	b.kind = 0
+	b.kind = kind
 	world.add_child(b)
 	var look := a.look()
 	look.mode = ""
