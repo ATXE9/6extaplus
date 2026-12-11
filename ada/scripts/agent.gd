@@ -66,6 +66,8 @@ var steal_cd := 0.0
 var snow_cd := 0.0
 var sick := 0.0
 var leave_goal := false
+var travel_goal := false
+var burnt := 0.0
 var warned := false
 var cause := ""
 var fight_logged := false
@@ -152,6 +154,10 @@ func _stats(dt: float) -> void:
 		target += G.temp_offset()
 		if G.rainy():
 			joy -= dt * 0.04
+	if G.region_at(position) == 1:
+		target += 6.0
+		if G.main.volcano and position.distance_to(G.main.volcano.position) < 700.0:
+			target += 8.0
 	if mode == "swim" or G.is_water(position):
 		target = 18.0 + minf(0.0, G.temp_offset())
 	if _near_fire(110.0) or (shel and house and house.done() and position.distance_to(house.position) < 80):
@@ -185,6 +191,13 @@ func _stats(dt: float) -> void:
 			G.log_event("%s hastalandı" % nick, Color("#c5e1a5"))
 	var dmg := 0.0
 	cause = ""
+	if G.is_lava(position):
+		dmg += 2.5
+		burnt = 2.0
+		if randf() < 0.02: say("Ayağım yanıyor!", 1.2)
+	if burnt > 0.0:
+		burnt -= dt
+		cause = "yanardağda yanarak öldü"
 	if food <= 0.0:
 		dmg += 0.6
 		cause = "açlıktan öldü"
@@ -247,6 +260,9 @@ func decide() -> void:
 	if leave_goal and food > 20.0 and temp > 20.0 and health > 20.0:
 		_do_raft()
 		return
+	if travel_goal and food > 20.0 and temp > 20.0 and health > 20.0:
+		_do_travel()
+		return
 	var night := G.is_night()
 	var opts := []
 	if food < 70.0:
@@ -274,6 +290,8 @@ func decide() -> void:
 		opts.append([0.95, "raft"])
 	opts.append([0.12 + 0.2 * randf(), "swim_fun"])
 	opts.append([0.3, "wander"])
+	if not night and food > 50.0 and energy > 50.0 and G.day >= 2 and randf() < 0.2:
+		opts.append([{"Deli": 0.6, "Avcı": 0.5, "Sosyal": 0.45}.get(pers, 0.35), "travel"])
 	if pers in ["Agresif", "Deli"] or food < 40.0:
 		opts.append([0.22, "hunt"])
 	if health < 35.0 or sick > 0.0:
@@ -313,6 +331,9 @@ func decide() -> void:
 		"talk": _do_talk()
 		"fight": start_fight(enemy)
 		"raft": _do_raft()
+		"travel":
+			travel_goal = true
+			_do_travel()
 		"hunt": _do_hunt()
 		"shelter":
 			begin("rest", null, house.position + Vector2(randf_range(-20, 20), 18), "Yağmurdan kaçıp evine gidiyor")
@@ -337,7 +358,7 @@ func _find_enemy():
 		if o == self or not o.landed or o.jailed > 0.0 or fight_cd > 0.0 or o.health < 25.0:
 			continue
 		var d: float = o.position.distance_to(position)
-		if d > 500.0:
+		if d > 500.0 or G.region_at(o.position) != G.region_at(position):
 			continue
 		var a: float = aff.get(o.id, 0.0)
 		if pers == "Deli" and d < 220.0 and randf() < 0.08:
@@ -348,6 +369,8 @@ func _find_enemy():
 	return best
 
 func begin(t: String, target, pos: Vector2, act: String) -> void:
+	if t != "jail" and G.region_at(pos) != G.region_at(position) and G.region_at(position) >= 0:
+		pos = G.random_land_near(position, 200.0)
 	task = t
 	tgt = target
 	phase = "go"
@@ -482,6 +505,9 @@ func can_chat() -> bool:
 func start_fight(o) -> void:
 	if o == null or not is_instance_valid(o):
 		finish(); return
+	if G.region_at(o.position) != G.region_at(position):
+		say("O başka adada!")
+		finish(); return
 	begin("fight", o, o.position, "%s ile kavga ediyor" % o.nick)
 	running = true
 	fight_logged = false
@@ -491,13 +517,28 @@ func _do_raft() -> void:
 		_do_gather("wood")
 		activity = "Tekne için odun topluyor" if leave_goal else "Sal için odun topluyor"
 		return
-	var best: Array = G.info.arrivals[0]
-	for a in G.info.arrivals:
-		if Vector2(a[0], a[1]).distance_to(position) < Vector2(best[0], best[1]).distance_to(position):
-			best = a
+	var best: Array = G.nearest_arrival(position)
 	begin("raft", best, Vector2(best[0], best[1]), "Tekne yapmaya gidiyor" if leave_goal else "Sal yapmaya gidiyor")
 	if not leave_goal:
 		say(G.say_line("raft"))
+
+## Sail to the other island.
+func _do_travel() -> void:
+	if wood < 8:
+		_do_gather("wood")
+		activity = "Yolculuk için odun topluyor"
+		return
+	var here := maxi(0, G.region_at(position))
+	var there := 1 - here
+	var c2: Vector2 = G.main.island_center(there)
+	var best: Array = G.arrivals_for(position)[0]
+	for a in G.arrivals_for(position):
+		if Vector2(a[0], a[1]).distance_to(c2) < Vector2(best[0], best[1]).distance_to(c2):
+			best = a
+	begin("travel", best, Vector2(best[0], best[1]), "Tekneye gidiyor (%s)" % G.regions[there].name)
+
+func dest_name() -> String:
+	return G.regions[1 - maxi(0, G.region_at(position))].name
 
 func _do_wander() -> void:
 	begin("wander", null, G.random_land_near(position, 320.0), "Etrafı geziyor")
@@ -861,6 +902,17 @@ func _run(dt: float) -> void:
 						wood -= 20
 						G.log_event("%s sal yaptı ve adadan kaçtı!" % nick, Color("#ff9f43"))
 						G.main.send_away(self, Vector2(a[0], a[1]), Vector2(a[2], a[3]))
+		"travel":
+			if phase == "go":
+				if _move(dt):
+					phase = "act"; timer = 6.0; activity = "Tekne yapıyor"
+			else:
+				timer -= dt
+				walk_phase += dt * 10.0
+				if timer <= 0.0:
+					wood = maxi(0, wood - 8)
+					travel_goal = false
+					G.main.voyage(self, tgt)
 		"jail":
 			if _move(dt):
 				timer -= dt
@@ -957,6 +1009,35 @@ func on_attacked(by, dmg: float) -> void:
 		timer = 6.0
 		say(G.say_line("flee"), 1.5)
 
+## Volcano erupting nearby: run away from it.
+func panic(from: Vector2) -> void:
+	if not landed or jailed > 0.0 or task == "knocked":
+		return
+	finish()
+	var away: Vector2 = (position - from).normalized()
+	begin("flee", null, G.random_land_near(position + away * 500.0, 150.0), "Yanardağdan kaçıyor")
+	running = true
+	timer = 8.0
+	say("Yanardağ patlıyor! Kaçın!", 2.5)
+
+func burn(d: float) -> void:
+	health -= d
+	burnt = 2.0
+	hit_t = 0.4
+	say("Ahh! Yanıyorum!", 1.5)
+
+## Arrive at the other island after a voyage.
+func arrive_travel(p: Vector2) -> void:
+	position = p
+	last_pos = p
+	visible = true
+	landed = true
+	set_process(true)
+	G.log_event("%s %s vardı" % [nick, G.dat(G.region_name(p))], Color("#9be7ff"))
+	say("Yeni bir ada!" if G.region_at(p) == 1 else "Eve döndüm!")
+	G.changed.emit()
+	finish()
+
 func die(reason: String) -> void:
 	G.log_event("%s %s" % [nick, reason], Color("#cfcfcf"))
 	var g: Structure = G.main.add_structure("grave", position, null)
@@ -999,6 +1080,21 @@ func order(cmd: String, arg = null) -> void:
 		"talk": _do_talk()
 		"house":
 			_do_house()
+		"travel":
+			travel_goal = not travel_goal
+			if travel_goal:
+				leave_goal = false
+				say("%s gidiyorum!" % G.dat(dest_name()))
+				_do_travel()
+			else:
+				say("Burada kalayım.")
+				finish()
+			ordered = travel_goal
+			return
+		"volcano":
+			if G.main.volcano and G.region_at(position) == 1:
+				G.main.volcano.throw_in(self)
+			return
 		"leave":
 			leave_goal = not leave_goal
 			if leave_goal:
@@ -1037,7 +1133,7 @@ func order(cmd: String, arg = null) -> void:
 
 func status_line() -> String:
 	var t: String = TEAMS[team] if team != 0 else "Yalnız"
-	return "%s · %s%s · %s" % [t, pers, " · HASTA" if sick > 0.0 else "", activity]
+	return "%s · %s · %s%s · %s" % [G.region_name(position), t, pers, " · HASTA" if sick > 0.0 else "", activity]
 
 # ------------------------------------------------------------------ drawing
 func _draw() -> void:
@@ -1101,7 +1197,7 @@ func to_dict() -> Dictionary:
 		"skin": skin.to_html(), "hair": hair.to_html(), "hs": hair_style, "pers": pers, "team": team, "ship": ship,
 		"full": photo_full, "photo": ph, "health": health, "food": food, "energy": energy, "joy": joy,
 		"psych": psych, "temp": temp, "wood": wood, "stone": stone, "meat": meat, "house": hidx, "aff": af,
-		"x": position.x, "y": position.y, "jailed": jailed, "sick": sick, "leave": leave_goal}
+		"x": position.x, "y": position.y, "jailed": jailed, "sick": sick, "leave": leave_goal, "travel": travel_goal}
 
 func from_dict(d: Dictionary) -> void:
 	id = int(d.id); nick = d.nick; gender = d.get("g", "m"); beard = d.get("beard", false)
@@ -1112,7 +1208,7 @@ func from_dict(d: Dictionary) -> void:
 		if img.load_png_from_buffer(Marshalls.base64_to_raw(d.photo)) == OK:
 			photo = G.make_photo(img)
 	health = d.health; food = d.food; energy = d.energy; joy = d.joy; psych = d.psych; temp = d.temp
-	wood = int(d.wood); stone = int(d.stone); meat = int(d.meat); jailed = d.jailed; sick = float(d.get("sick", 0.0)); leave_goal = bool(d.get("leave", false))
+	wood = int(d.wood); stone = int(d.stone); meat = int(d.meat); jailed = d.jailed; sick = float(d.get("sick", 0.0)); leave_goal = bool(d.get("leave", false)); travel_goal = bool(d.get("travel", false))
 	for k in d.aff:
 		aff[int(k)] = d.aff[k]
 	position = Vector2(d.x, d.y)

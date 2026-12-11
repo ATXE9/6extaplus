@@ -23,6 +23,12 @@ var pinch_z := 1.0
 var args := {}
 var deco_nodes: Array = []
 var snow_layer: Sprite2D
+var snow_layer2: Sprite2D
+var vground: Sprite2D
+var volcano: Node2D
+var shake := 0.0
+const CAM_MIN := Vector2(-2700, -100)
+const CAM_MAX := Vector2(4900, 7400)
 var deco_on := true
 var save_t := 20.0
 const SAVE := "user://ada_kayit.json"
@@ -39,6 +45,14 @@ func _ready() -> void:
 	ground.scale = Vector2.ONE * (G.WORLD / ground.texture.get_width())
 	ground.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	add_child(ground)
+	var voff := Vector2(G.vinfo.off[0], G.vinfo.off[1])
+	vground = Sprite2D.new()
+	vground.texture = load("res://data/v_ground.png")
+	vground.centered = false
+	vground.position = voff
+	vground.scale = Vector2.ONE * (float(G.vinfo.size) / vground.texture.get_width())
+	vground.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	add_child(vground)
 	jail_pos = Vector2(G.info.jail[0], G.info.jail[1])
 	extra = preload("res://scripts/ground_extra.gd").new()
 	extra.bridges = G.info.bridges
@@ -52,6 +66,14 @@ func _ready() -> void:
 	snow_layer.modulate = Color(0.96, 0.98, 1.0, 0.0)
 	snow_layer.visible = false
 	add_child(snow_layer)
+	snow_layer2 = Sprite2D.new()
+	snow_layer2.texture = load("res://data/v_snowmask.png")
+	snow_layer2.centered = false
+	snow_layer2.position = voff
+	snow_layer2.scale = Vector2.ONE * (float(G.vinfo.size) / snow_layer2.texture.get_width())
+	snow_layer2.modulate = Color(0.96, 0.98, 1.0, 0.0)
+	snow_layer2.visible = false
+	add_child(snow_layer2)
 	world = Node2D.new()
 	world.y_sort_enabled = true
 	add_child(world)
@@ -87,6 +109,14 @@ func _ready() -> void:
 		G.weather = args.weather
 		G.weather_t = 9999.0
 		G.snow = 1.0 if G.weather == "Karlı" else 0.0
+	if args.has("erupt"):
+		G.erupt_next = float(args.erupt)
+	if args.has("travel"):
+		get_tree().create_timer(float(args.travel)).timeout.connect(func():
+			for a in G.agents:
+				if a.landed:
+					a.order("travel")
+					break)
 	if args.has("leave"):
 		get_tree().create_timer(20.0).timeout.connect(func(): if G.agents.size() > 0: G.agents[0].order("leave"))
 	if args.has("shot"):
@@ -125,7 +155,7 @@ func save_game() -> void:
 	var hist := []
 	for h in G.history:
 		hist.append([h[0], h[1].to_html(), h[2], h[3]])
-	var d := {"v": 1, "weather": G.weather, "weather_t": G.weather_t, "snow": G.snow, "day": G.day, "hours": G.hours, "next_id": G.next_id, "st": st, "ag": ag, "res": res,
+	var d := {"v": 1, "weather": G.weather, "weather_t": G.weather_t, "snow": G.snow, "erupt": G.erupt_next, "day": G.day, "hours": G.hours, "next_id": G.next_id, "st": st, "ag": ag, "res": res,
 		"hist": hist, "cam": [cam.position.x, cam.position.y, cam.zoom.x]}
 	var f := FileAccess.open(SAVE + ".tmp", FileAccess.WRITE)
 	if f == null:
@@ -142,6 +172,7 @@ func load_game() -> bool:
 	G.weather = d.get("weather", "Güneşli")
 	G.weather_t = float(d.get("weather_t", 100.0))
 	G.snow = float(d.get("snow", 0.0))
+	G.erupt_next = float(d.get("erupt", 400.0))
 	G.hours = float(d.hours)
 	G.next_id = int(d.next_id)
 	var res: Array = d.res
@@ -193,6 +224,7 @@ func new_island() -> void:
 	G.weather = "Güneşli"
 	G.weather_t = 200.0
 	G.snow = 0.0
+	G.erupt_next = 400.0
 	G.history.clear()
 	G.next_id = 1
 	cam.position = jail_pos + Vector2(0, 260)
@@ -209,6 +241,18 @@ func _shot() -> void:
 					who = a
 		select(who)
 		cam.position = (who.house.position if args.has("house") and who.house else who.position) + Vector2(0, 150)
+	if args.has("vsel") and G.agents.size() > 0:
+		var w: Agent = G.agents[0]
+		w.position = G.random_land_near(volcano.position + Vector2(-250, 120), 60.0, [1, 2, 6])
+		w.finish()
+		select(w)
+		cam.position = w.position + Vector2(0, 150)
+		await get_tree().create_timer(0.5).timeout
+		if args.has("throw"):
+			cam.position = volcano.position + Vector2(-100, 0)
+			select(null)
+			w.order("volcano")
+			await get_tree().create_timer(float(args.throw)).timeout
 	if args.has("kill") and G.agents.size() > 1:
 		var v: Agent = G.agents[0]
 		cam.position = v.position + Vector2(0, -20)
@@ -231,13 +275,25 @@ func _shot() -> void:
 	print("PERF fps=%d draws=%d prims=%d objs=%d" % [Performance.get_monitor(Performance.TIME_FPS), Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME), Performance.get_monitor(Performance.OBJECT_COUNT)])
 	get_tree().quit()
 
-func island_center() -> Vector2:
+func island_center(idx := 0) -> Vector2:
+	if idx == 1:
+		return Vector2(G.vinfo.center[0], G.vinfo.center[1])
 	return Vector2(G.WORLD / 2, G.WORLD / 2)
+
+## Jump the camera to the other island.
+func jump_island() -> void:
+	follow = null
+	var cur := G.region_at(cam.position)
+	if cur == 1:
+		cam.position = jail_pos + Vector2(0, 260)
+	else:
+		cam.position = island_center(1) + Vector2(0, -100)
+	cam.zoom = Vector2.ONE * minf(cam.zoom.x, 0.6)
 
 func _build_deco() -> void:
 	var cs := 600.0
 	var chunks := {}
-	for d in G.info.deco:
+	for d in G.info.deco + G.vinfo.deco:
 		var k := Vector2i(int(d[1] / cs), int(d[2] / cs))
 		if not chunks.has(k):
 			chunks[k] = []
@@ -251,12 +307,17 @@ func _build_deco() -> void:
 		deco_nodes.append(n)
 
 func _build_objects() -> void:
-	for o in G.info.objects:
+	for o in G.info.objects + G.vinfo.objects:
+		if o[0] == "volcano":
+			volcano = preload("res://scripts/volcano.gd").new()
+			volcano.position = Vector2(o[1], o[2])
+			world.add_child(volcano)
+			continue
 		var w := WorldObj.new()
 		w.setup(o[0], int(o[3]) if o[0] != "mountain" else 0, float(o[3]) if o[0] == "mountain" else 1.0)
 		w.position = Vector2(o[1], o[2])
 		world.add_child(w)
-		if w.kind in ["pine", "tree", "fruit", "bush", "rock", "log"]:
+		if w.kind in ["pine", "tree", "fruit", "bush", "rock", "log", "palm", "deadtree", "obsidian"]:
 			G.resources.append(w)
 	var fs := preload("res://scripts/fence.gd")
 	for front in [false, true]:
@@ -269,6 +330,11 @@ func _build_objects() -> void:
 	for i in 22:
 		var r: Node2D = rs.new()
 		r.position = G.random_land_near(island_center(), G.WORLD * 0.35, [2, 3])
+		world.add_child(r)
+		G.rabbits.append(r)
+	for i in 8:
+		var r: Node2D = rs.new()
+		r.position = G.random_land_near(island_center(1), 900.0, [1, 2])
 		world.add_child(r)
 		G.rabbits.append(r)
 
@@ -309,7 +375,9 @@ func spawn_agent(d: Dictionary) -> Agent:
 	a.joy = randf_range(50, 80)
 	a.psych = randf_range(60, 90)
 	world.add_child(a)
-	var arr: Array = G.info.arrivals[randi() % G.info.arrivals.size()]
+	var isl: int = clampi(int(d.get("island", 0)), 0, G.regions.size() - 1)
+	var arrs: Array = G.regions[isl].info.arrivals
+	var arr: Array = arrs[randi() % arrs.size()]
 	var b: Node2D = preload("res://scripts/boat.gd").new()
 	b.kind = a.ship
 	world.add_child(b)
@@ -326,12 +394,36 @@ func send_away(a: Agent, shore: Vector2, dir: Vector2, kind := 0) -> void:
 	b.depart(shore, dir, look)
 	a.remove()
 
+## Take a person by boat to the other island.
+func voyage(a: Agent, from_arr: Array) -> void:
+	var there := 1 - maxi(0, G.region_at(a.position))
+	var fp := Vector2(from_arr[0], from_arr[1])
+	var dest: Array = G.regions[there].info.arrivals[0]
+	for r in G.regions[there].info.arrivals:
+		if Vector2(r[0], r[1]).distance_to(fp) < Vector2(dest[0], dest[1]).distance_to(fp):
+			dest = r
+	G.log_event("%s tekneyle %s yola çıktı" % [a.nick, G.dat(G.regions[there].name)], Color("#9be7ff"))
+	for o in G.agents:
+		if o != a and typeof(o.tgt) == TYPE_OBJECT and o.tgt == a:
+			o.finish()
+	var b: Node2D = preload("res://scripts/boat.gd").new()
+	b.kind = 1
+	world.add_child(b)
+	var look := a.look()
+	look.mode = ""
+	look.moving = false
+	a.landed = false
+	a.visible = false
+	a.set_process(false)
+	a.finish()
+	a.activity = "Denizde, %s gidiyor" % G.dat(G.regions[there].name)
+	var dp := Vector2(dest[0], dest[1])
+	a.position = dp
+	b.voyage(fp, Vector2(from_arr[2], from_arr[3]), dp, Vector2(dest[2], dest[3]), a, look)
+
 func kick(a: Agent) -> void:
 	G.log_event("%s adadan çıkarıldı" % a.nick, Color("#ff9f43"))
-	var best: Array = G.info.arrivals[0]
-	for r in G.info.arrivals:
-		if Vector2(r[0], r[1]).distance_to(a.position) < Vector2(best[0], best[1]).distance_to(a.position):
-			best = r
+	var best: Array = G.nearest_arrival(a.position)
 	var b: Node2D = preload("res://scripts/boat.gd").new()
 	b.kind = 1
 	world.add_child(b)
@@ -368,6 +460,8 @@ func _process(delta: float) -> void:
 		G.snow = maxf(0.0, G.snow - dt / (G.DAY_LEN * (0.12 if G.weather == "Güneşli" else 0.3)))
 	snow_layer.visible = G.snow > 0.01
 	snow_layer.modulate.a = G.snow * 0.8
+	snow_layer2.visible = snow_layer.visible
+	snow_layer2.modulate.a = G.snow * 0.8
 	var dim: float = {"Bulutlu": 0.9, "Yağmurlu": 0.78, "Fırtına": 0.66, "Karlı": 0.93}.get(G.weather, 1.0)
 	tint.color = _sky(G.hours) * Color(dim, dim, dim * (1.04 if G.weather == "Karlı" else 1.0), 1.0)
 	res_tick -= dt
@@ -379,7 +473,12 @@ func _process(delta: float) -> void:
 		cam.position = cam.position.lerp(follow.position + Vector2(0, -30), min(1.0, delta * 4.0))
 	elif follow:
 		follow = null
-	cam.position = cam.position.clamp(Vector2.ZERO, Vector2(G.WORLD, G.WORLD))
+	cam.position = cam.position.clamp(CAM_MIN, CAM_MAX)
+	if shake > 0.0:
+		shake = maxf(0.0, shake - delta * 8.0)
+		cam.offset = Vector2(randf_range(-1, 1), randf_range(-1, 1)) * shake / cam.zoom.x
+	elif cam.offset != Vector2.ZERO:
+		cam.offset = Vector2.ZERO
 	var want := cam.zoom.x > 0.45
 	if want != deco_on:
 		deco_on = want
@@ -453,6 +552,8 @@ func _tap(screen: Vector2) -> void:
 	var best: Agent = null
 	var bd: float = 46.0 / minf(cam.zoom.x, 1.0)
 	for a in G.agents:
+		if not a.visible:
+			continue
 		var d: float = (a.position + Vector2(0, -30)).distance_to(wp)
 		if d < bd:
 			bd = d

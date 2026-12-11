@@ -28,7 +28,8 @@ var next_id := 1
 var history: Array = []
 var weather := "Güneşli"
 var weather_t := 200.0
-var snow := 0.0          # 0..1 snow lying on the ground
+var snow := 0.0
+var erupt_next := 400.0
 
 const WEATHER := {"Güneşli": 0.38, "Bulutlu": 0.24, "Yağmurlu": 0.18, "Fırtına": 0.07, "Karlı": 0.13}
 const WEATHER_MSG := {"Güneşli": "Güneş açtı", "Bulutlu": "Hava bulutlandı", "Yağmurlu": "Yağmur başladı",
@@ -77,34 +78,98 @@ const SAY := {
 func _ready() -> void:
 	load_data()
 
+class Region:
+	var idx := 0
+	var name := ""
+	var off := Vector2.ZERO
+	var size := 0.0
+	var cell := 4.0
+	var n := 0
+	var an := 0
+	var terrain := PackedByteArray()
+	var astar := AStarGrid2D.new()
+	var info: Dictionary = {}
+
+var regions: Array = []
+var vinfo: Dictionary = {}
+
 func load_data() -> void:
-	var f := FileAccess.open("res://data/terrain.bin", FileAccess.READ)
-	terrain = f.get_buffer(f.get_length())
 	info = JSON.parse_string(FileAccess.get_file_as_string("res://data/island.json"))
 	WORLD = info.world
 	CELL = info.cell
 	N = int(info.n)
 	AN = int(WORLD / AC)
-	astar.region = Rect2i(0, 0, AN, AN)
-	astar.cell_size = Vector2(AC, AC)
-	astar.offset = Vector2(AC / 2, AC / 2)
-	astar.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
-	astar.default_compute_heuristic = AStarGrid2D.HEURISTIC_EUCLIDEAN
-	astar.update()
-	for j in AN:
-		for i in AN:
-			var t := tile(Vector2((i + 0.5) * AC, (j + 0.5) * AC))
+	var a := _region(0, "Ana Ada", "res://data/terrain.bin", info, Vector2.ZERO, WORLD, CELL, N)
+	terrain = a.terrain
+	astar = a.astar
+	vinfo = JSON.parse_string(FileAccess.get_file_as_string("res://data/v_island.json"))
+	_region(1, vinfo.name, "res://data/v_terrain.bin", vinfo, Vector2(vinfo.off[0], vinfo.off[1]), vinfo.size, vinfo.cell, int(vinfo.n))
+
+func _region(idx: int, nm: String, bin: String, inf: Dictionary, off: Vector2, size: float, cell: float, n: int) -> Region:
+	var r := Region.new()
+	r.idx = idx
+	r.name = nm
+	r.off = off
+	r.size = size
+	r.cell = cell
+	r.n = n
+	r.info = inf
+	var f := FileAccess.open(bin, FileAccess.READ)
+	r.terrain = f.get_buffer(f.get_length())
+	r.an = int(size / AC)
+	var st := r.astar
+	st.region = Rect2i(0, 0, r.an, r.an)
+	st.cell_size = Vector2(AC, AC)
+	st.offset = off + Vector2(AC / 2, AC / 2)
+	st.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
+	st.default_compute_heuristic = AStarGrid2D.HEURISTIC_EUCLIDEAN
+	st.update()
+	regions.append(r)
+	for j in r.an:
+		for i in r.an:
+			var t := _tile_in(r, off + Vector2((i + 0.5) * AC, (j + 0.5) * AC))
 			if t == 0 or t == 8:
-				astar.set_point_solid(Vector2i(i, j), true)
+				st.set_point_solid(Vector2i(i, j), true)
 			elif t == 4:
-				astar.set_point_weight_scale(Vector2i(i, j), 5.0)
+				st.set_point_weight_scale(Vector2i(i, j), 5.0)
+			elif t == 9:
+				st.set_point_weight_scale(Vector2i(i, j), 25.0)
+	return r
+
+func region_at(p: Vector2) -> int:
+	for r in regions:
+		if p.x >= r.off.x and p.y >= r.off.y and p.x < r.off.x + r.size and p.y < r.off.y + r.size:
+			return r.idx
+	return -1
+
+func region_name(p: Vector2) -> String:
+	var i := region_at(p)
+	return regions[i].name if i >= 0 else "Deniz"
+
+func arrivals_for(p: Vector2) -> Array:
+	var i := maxi(0, region_at(p))
+	return regions[i].info.arrivals
+
+func nearest_arrival(p: Vector2) -> Array:
+	var list := arrivals_for(p)
+	var best: Array = list[0]
+	for a in list:
+		if Vector2(a[0], a[1]).distance_to(p) < Vector2(best[0], best[1]).distance_to(p):
+			best = a
+	return best
+
+func _tile_in(r: Region, p: Vector2) -> int:
+	var i := int((p.x - r.off.x) / r.cell)
+	var j := int((p.y - r.off.y) / r.cell)
+	if i < 0 or j < 0 or i >= r.n or j >= r.n:
+		return 0
+	return r.terrain[j * r.n + i]
 
 func tile(p: Vector2) -> int:
-	var i := int(p.x / CELL)
-	var j := int(p.y / CELL)
-	if i < 0 or j < 0 or i >= N or j >= N:
+	var i := region_at(p)
+	if i < 0:
 		return 0
-	return terrain[j * N + i]
+	return _tile_in(regions[i], p)
 
 func walkable(p: Vector2) -> bool:
 	var t := tile(p)
@@ -113,24 +178,31 @@ func walkable(p: Vector2) -> bool:
 func is_water(p: Vector2) -> bool:
 	return tile(p) == 4
 
-func _free_cell(c: Vector2i) -> Vector2i:
-	c = c.clamp(Vector2i.ZERO, Vector2i(AN - 1, AN - 1))
-	if not astar.is_point_solid(c):
+func is_lava(p: Vector2) -> bool:
+	return tile(p) == 9
+
+func _free_cell(r: Region, c: Vector2i) -> Vector2i:
+	c = c.clamp(Vector2i.ZERO, Vector2i(r.an - 1, r.an - 1))
+	if not r.astar.is_point_solid(c):
 		return c
-	for r in range(1, 6):
-		for dy in range(-r, r + 1):
-			for dx in range(-r, r + 1):
+	for rr in range(1, 6):
+		for dy in range(-rr, rr + 1):
+			for dx in range(-rr, rr + 1):
 				var q := c + Vector2i(dx, dy)
-				if q.x >= 0 and q.y >= 0 and q.x < AN and q.y < AN and not astar.is_point_solid(q):
+				if q.x >= 0 and q.y >= 0 and q.x < r.an and q.y < r.an and not r.astar.is_point_solid(q):
 					return q
 	return c
 
 func find_path(from: Vector2, to: Vector2) -> PackedVector2Array:
 	if from.distance_to(to) < AC * 1.5:
 		return PackedVector2Array([to])
-	var a := _free_cell(Vector2i(from / AC))
-	var b := _free_cell(Vector2i(to / AC))
-	var p := astar.get_point_path(a, b)
+	var ri := region_at(from)
+	if ri < 0 or ri != region_at(to):
+		return PackedVector2Array([to])
+	var r: Region = regions[ri]
+	var a := _free_cell(r, Vector2i((from - r.off) / AC))
+	var b := _free_cell(r, Vector2i((to - r.off) / AC))
+	var p := r.astar.get_point_path(a, b)
 	if p.is_empty():
 		return PackedVector2Array([to])
 	if p.size() > 1:
@@ -179,7 +251,10 @@ func log_event(text: String, col := Color.WHITE) -> void:
 func random_land_near(p: Vector2, r: float, tiles := [1, 2, 3, 5, 6]) -> Vector2:
 	for i in 40:
 		var q := p + Vector2(randf_range(-r, r), randf_range(-r, r))
-		q = q.clamp(Vector2(50, 50), Vector2(WORLD - 50, WORLD - 50))
+		var ri := region_at(p)
+		if ri >= 0:
+			var rg: Region = regions[ri]
+			q = q.clamp(rg.off + Vector2(50, 50), rg.off + Vector2(rg.size - 50, rg.size - 50))
 		if tile(q) in tiles:
 			return q
 	return p
@@ -195,11 +270,12 @@ func water_near(p: Vector2, r: float) -> Vector2:
 func nearest(list: Array, p: Vector2, maxd: float, ok: Callable) -> Variant:
 	var best = null
 	var bd := maxd
+	var rp := region_at(p)
 	for o in list:
 		if not is_instance_valid(o):
 			continue
 		var d: float = o.position.distance_to(p)
-		if d < bd and ok.call(o):
+		if d < bd and region_at(o.position) == rp and ok.call(o):
 			bd = d
 			best = o
 	return best
@@ -252,6 +328,8 @@ func gen(name: String) -> String:
 
 ## Turkish dative suffix: Ali'ye, Mehmet'e, Can'a
 func dat(name: String) -> String:
+	if name.ends_with("sı") or name.ends_with("si"):
+		return name + "'na"
 	var vow := "aeıioöuüAEIİOÖUÜ"
 	var back := "aıouAIOU"
 	var last := ""

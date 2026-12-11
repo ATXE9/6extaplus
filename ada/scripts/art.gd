@@ -104,6 +104,51 @@ static func draw_obj(ci: CanvasItem, kind: String, v: int, sc: float, amount: in
 			ci.draw_rect(r, OL, false, 2.5)
 			circ_ol(ci, Vector2(-30, -7.5), 6.5, Color("#c99a63"), 2.0)
 			ci.draw_arc(Vector2(-30, -7.5), 3, 0, TAU, 12, Color("#8c5a33"), 1.2)
+		"palm":
+			var s := 0.95 + 0.1 * v
+			var lean := 10.0 if v == 0 else -10.0
+			shadow(ci, Vector2(lean * 0.6, 2), 30 * s, 8 * s)
+			var top := Vector2(lean, -86 * s) + sh
+			var trunk := PackedVector2Array()
+			for i in 9:
+				var tt := i / 8.0
+				trunk.append(Vector2(lean * tt * tt, -86 * s * tt) + sh * tt)
+			ci.draw_polyline(trunk, OL, 11.0)
+			ci.draw_polyline(trunk, Color("#9c6b3f"), 7.0)
+			for i in range(1, 8, 2):
+				ci.draw_circle(trunk[i], 2.2, Color("#7a4b2a"))
+			for a in [-2.7, -2.0, -1.2, -0.45, 0.25]:
+				var tip := top + Vector2(cos(a) * 40, sin(a) * 26 + 16) * s
+				var mid := (top + tip) / 2 + Vector2(0, -8)
+				var leaf := PackedVector2Array([top, mid + Vector2(0, -6), tip, mid + Vector2(0, 5)])
+				poly_ol(ci, leaf, Color("#3f9e47"), 2.0)
+				ci.draw_line(top, tip, Color("#2f7d3a"), 1.5)
+			var cs := [Vector2(-6, 4), Vector2(5, 5), Vector2(0, 9), Vector2(-10, 9)]
+			for i in min(amount, 4):
+				circ_ol(ci, top + cs[i] * s, 4.2, Color("#7a4b2a"), 1.5)
+		"deadtree":
+			if amount <= 0:
+				stump(ci); return
+			var s := 0.9 + 0.15 * v
+			shadow(ci, Vector2(0, 2), 20 * s, 6 * s)
+			var br := [[Vector2(0, 0), Vector2(0, -70)], [Vector2(0, -40), Vector2(-24, -66)], [Vector2(0, -52), Vector2(22, -78)],
+				[Vector2(-14, -55), Vector2(-26, -80)], [Vector2(0, -68), Vector2(-6, -88)], [Vector2(12, -66), Vector2(28, -70)]]
+			for b in br:
+				ci.draw_line(b[0] * s + sh, b[1] * s + sh, OL, 8.0 if b == br[0] else 5.5)
+			for b in br:
+				ci.draw_line(b[0] * s + sh, b[1] * s + sh, Color("#5b4636"), 5.0 if b == br[0] else 3.0)
+		"obsidian":
+			if amount <= 0:
+				shadow(ci, Vector2(0, 0), 10, 3)
+				circ_ol(ci, Vector2(0, -3), 4, Color("#2d2833"), 1.5)
+				return
+			var s := 0.8 + 0.2 * v
+			shadow(ci, Vector2(0, 1), 22 * s, 6 * s)
+			var pts := PackedVector2Array([Vector2(-20, 0), Vector2(-16, -14), Vector2(-4, -24), Vector2(8, -20), Vector2(19, -8), Vector2(16, 0)])
+			for i in pts.size():
+				pts[i] = pts[i] * s + sh
+			poly_ol(ci, pts, Color("#2d2833"))
+			ci.draw_colored_polygon(PackedVector2Array([Vector2(-4, -22) * s + sh, Vector2(6, -18) * s + sh, Vector2(-2, -10) * s + sh]), Color("#6d5a8a"))
 		"reed":
 			for i in 3:
 				var x := -5.0 + i * 5.0 + v

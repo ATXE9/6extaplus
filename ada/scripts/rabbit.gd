@@ -15,7 +15,7 @@ func _process(delta: float) -> void:
 		if dead_t <= 0:
 			alive = true
 			visible = true
-			position = G.random_land_near(Vector2(G.WORLD / 2, G.WORLD / 2), G.WORLD * 0.35, [2, 3])
+			position = G.random_land_near(G.main.island_center(1), 900.0, [1, 2]) if G.region_at(position) == 1 else G.random_land_near(Vector2(G.WORLD / 2, G.WORLD / 2), G.WORLD * 0.35, [2, 3])
 		return
 	check -= dt
 	if check <= 0:

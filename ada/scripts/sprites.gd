@@ -18,6 +18,7 @@ const BOUNDS := {
 	"log": Rect2(-40, -24, 80, 32), "stump": Rect2(-16, -16, 32, 22), "reed": Rect2(-16, -42, 32, 46),
 	"tuft": Rect2(-7, -14, 14, 16), "flower": Rect2(-10, -10, 20, 20), "mush": Rect2(-10, -16, 20, 18),
 	"pebble": Rect2(-8, -6, 16, 11), "lily": Rect2(-14, -12, 28, 24),
+	"palm": Rect2(-50, -128, 100, 140), "deadtree": Rect2(-38, -104, 76, 116), "obsidian": Rect2(-30, -34, 60, 44),
 }
 
 class Painter extends Node2D:
@@ -43,6 +44,12 @@ func _list() -> Array:
 	for v in 2:
 		for a in 5:
 			l.append(["bush", v, a])
+	for v in 2:
+		l.append(["deadtree", v, 3])
+		for a in 5:
+			l.append(["palm", v, a])
+	for v in 3:
+		l.append(["obsidian", v, 6])
 	l.append(["log", 0, 2]); l.append(["stump", 0, 0]); l.append(["rocke", 0, 0])
 	for v in 4:
 		l.append(["flower", v, 0]); l.append(["lily", v, 0])
@@ -51,8 +58,12 @@ func _list() -> Array:
 
 static func key(kind: String, v: int, a: int) -> String:
 	match kind:
-		"pine", "tree":
+		"pine", "tree", "deadtree":
 			return "stump" if a <= 0 else "%s:%d" % [kind, v]
+		"palm":
+			return "%s:%d:%d" % [kind, v, a]
+		"obsidian":
+			return "rocke" if a <= 0 else "obsidian:%d" % v
 		"rock":
 			return "rocke" if a <= 0 else "rock:%d" % v
 		"fruit", "bush":

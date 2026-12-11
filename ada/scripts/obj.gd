@@ -19,18 +19,21 @@ func setup(k: String, v: int, s := 1.0) -> void:
 		"fruit": max_amount = 6
 		"pine", "tree": max_amount = 3
 		"rock": max_amount = 5
+		"obsidian": max_amount = 6
+		"palm": max_amount = 4
+		"deadtree": max_amount = 3
 		"log": max_amount = 2
 	amount = max_amount
 	set_process(false)
 
 func is_food() -> bool:
-	return (kind == "bush" or kind == "fruit") and amount > 0
+	return (kind == "bush" or kind == "fruit" or kind == "palm") and amount > 0
 
 func is_wood() -> bool:
-	return (kind == "pine" or kind == "tree" or kind == "log") and amount > 0
+	return (kind == "pine" or kind == "tree" or kind == "log" or kind == "deadtree") and amount > 0
 
 func is_stone() -> bool:
-	return kind == "rock" and amount > 0
+	return (kind == "rock" or kind == "obsidian") and amount > 0
 
 func take() -> void:
 	amount = max(0, amount - 1)
@@ -41,10 +44,10 @@ func take() -> void:
 func tick(dt: float) -> void:
 	if amount >= max_amount:
 		return
-	if G.snow > 0.5 and (kind == "bush" or kind == "fruit"):
+	if G.snow > 0.5 and (kind == "bush" or kind == "fruit" or kind == "palm"):
 		return  # nothing grows under the snow
 	regrow += dt
-	var need := 70.0 if kind == "bush" or kind == "fruit" else 260.0
+	var need := 70.0 if kind == "bush" or kind == "fruit" or kind == "palm" else 260.0
 	if regrow > need:
 		regrow = 0.0
 		amount = max_amount if amount == 0 else amount + 1

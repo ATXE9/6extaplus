@@ -11,6 +11,8 @@ var dur := 7.0
 var phase := "in"
 var passenger = null    # Agent arriving
 var rider: Dictionary = {}
+var travel := false
+var pts: Array = []     # bezier control points for a voyage
 
 func arrive(p_shore: Vector2, p_dir: Vector2, agent) -> void:
 	shore = p_shore
@@ -32,16 +34,43 @@ func depart(p_shore: Vector2, p_dir: Vector2, look: Dictionary) -> void:
 	dur = 9.0
 	position = from
 
+func voyage(f_shore: Vector2, f_dir: Vector2, d_shore: Vector2, d_dir: Vector2, agent, look: Dictionary) -> void:
+	f_dir = f_dir.normalized()
+	d_dir = d_dir.normalized()
+	pts = [f_shore + f_dir * 40.0, f_shore + f_dir * 700.0, d_shore + d_dir * 700.0, d_shore + d_dir * 55.0]
+	shore = d_shore
+	out_dir = d_dir
+	passenger = agent
+	rider = look
+	travel = true
+	phase = "in"
+	dur = maxf(8.0, f_shore.distance_to(d_shore) / 260.0)
+	position = pts[0]
+
 func _process(delta: float) -> void:
 	t += delta * max(1.0, G.speed * 0.6)
 	var k := clampf(t / dur, 0.0, 1.0)
 	var e := 1.0 - pow(1.0 - k, 2.0) if phase == "in" else k * k
-	position = from.lerp(to, e)
+	if travel:
+		var u := 1.0 - k
+		position = pts[0] * u * u * u + pts[1] * 3.0 * u * u * k + pts[2] * 3.0 * u * k * k + pts[3] * k * k * k
+		var nx := k + 0.01
+		var un := 1.0 - nx
+		var ahead: Vector2 = pts[0] * un * un * un + pts[1] * 3.0 * un * un * nx + pts[2] * 3.0 * un * nx * nx + pts[3] * nx * nx * nx
+		if absf(ahead.x - position.x) > 0.5:
+			out_dir = Vector2(-signf(ahead.x - position.x), 0.0) if k < 0.9 else out_dir
+	else:
+		position = from.lerp(to, e)
 	if phase == "out" and rider.is_empty():
 		modulate.a = clampf(1.4 - k * 1.4, 0.0, 1.0)
 	if k >= 1.0:
 		if phase == "in":
-			if passenger and is_instance_valid(passenger):
+			if travel:
+				travel = false
+				out_dir = (pts[3] - shore).normalized()
+				if passenger and is_instance_valid(passenger):
+					passenger.arrive_travel(shore - out_dir * 12.0)
+			elif passenger and is_instance_valid(passenger):
 				passenger.land(shore - out_dir * 12.0)
 			passenger = null
 			rider = {}

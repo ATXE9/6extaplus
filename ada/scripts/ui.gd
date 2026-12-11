@@ -27,6 +27,7 @@ var c_mode: OptionButton
 var c_pers: OptionButton
 var c_ship: OptionButton
 var c_team: OptionButton
+var c_island: OptionButton
 var c_gender: OptionButton
 var asked_perm := false
 var c_status: Label
@@ -143,6 +144,7 @@ func _top() -> void:
 	speed_btn = _btn("1x", _speed)
 	h.add_child(speed_btn)
 	h.add_child(_btn("Olaylar", open_log))
+	h.add_child(_btn("Ada", func(): G.main.jump_island()))
 	h.add_child(_btn("+ Kişi", open_create, YEL))
 	feed = VBoxContainer.new()
 	feed.set_anchors_preset(Control.PRESET_TOP_WIDE)
@@ -255,7 +257,7 @@ func _panel() -> void:
 	v.add_child(f)
 	var cmds := [["house", "Ev yap"], ["eat", "Ye"], ["hunt", "Avlan"], ["sleep", "Uyu"], ["swim", "Yüz"],
 		["talk", "Konuş"], ["attack", "Saldır"], ["wood", "Odun topla"], ["fire", "Ateş yak"], ["follow", "Takip et"],
-		["design", "Tasarım değiştir"], ["color", "Renk"], ["team", "Takım"], ["jail", "Tutukla"], ["leave", "Tekne yap, adadan git"], ["kick", "Adadan çıkar"]]
+		["design", "Tasarım değiştir"], ["color", "Renk"], ["team", "Takım"], ["jail", "Tutukla"], ["travel", "Volkan Adası'na git"], ["leave", "Tekne yap, adadan git"], ["kick", "Adadan çıkar"]]
 	for c in cmds:
 		var b := _btn(c[1], _cmd.bind(c[0]))
 		b.add_theme_font_size_override("font_size", 21)
@@ -284,7 +286,13 @@ func _update_agent() -> void:
 	if a.house and is_instance_valid(a.house):
 		hp = "%%%d" % int(a.house.progress * 100)
 	p_inv.text = "Ev %s · Odun %d · Taş %d · Et %d" % [hp, a.wood, a.stone, a.meat]
-	p_btns.jail.text = "Serbest bırak" if a.jailed > 0 else "Tutukla"
+	var on_v := G.region_at(a.position) == 1
+	p_btns.jail.text = "Yanardağa at" if on_v and a.jailed <= 0 else ("Serbest bırak" if a.jailed > 0 else "Tutukla")
+	var vcol := Color("#c0392b") if on_v and a.jailed <= 0 else BTN
+	for st in ["normal", "hover"]:
+		p_btns.jail.add_theme_stylebox_override(st, _sb(vcol, 14, 14))
+	p_btns.travel.text = "Yolculuktan vazgeç" if a.travel_goal else ("%s git" % G.dat(a.dest_name()))
+	p_btns.travel.disabled = not a.landed
 	p_btns.team.text = "Takım: %s" % Agent.TEAMS[a.team]
 	p_btns.follow.text = "Takibi bırak" if G.main.follow == a else "Takip et"
 	p_btns.leave.text = "Gitmekten vazgeç" if a.leave_goal else "Tekne yap, adadan git"
@@ -310,6 +318,10 @@ func _cmd(c: String) -> void:
 					a.aff[o.id] = max(a.aff.get(o.id, 0.0), 40.0)
 					o.aff[a.id] = max(o.aff.get(a.id, 0.0), 40.0)
 		"jail":
+			if G.region_at(a.position) == 1 and a.jailed <= 0:
+				G.main.select(null)
+				a.order("volcano")
+				return
 			a.order("free" if a.jailed > 0 else "jail")
 		"kick":
 			G.main.kick(a)
@@ -412,7 +424,15 @@ func _create() -> void:
 	c_team = OptionButton.new()
 	for t in Agent.TEAMS:
 		c_team.add_item("Takım: " + t)
-	v.add_child(c_team)
+	var h3 := HBoxContainer.new()
+	v.add_child(h3)
+	c_team.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	h3.add_child(c_team)
+	c_island = OptionButton.new()
+	c_island.add_item("Ada: Ana Ada")
+	c_island.add_item("Ada: Volkan Adası")
+	c_island.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	h3.add_child(c_island)
 	c_send = _btn("Adaya gönder", _send, YEL)
 	c_send.custom_minimum_size = Vector2(0, 74)
 	c_send.add_theme_font_size_override("font_size", 28)
@@ -434,12 +454,14 @@ func open_create(target: Agent = null) -> void:
 		c_mode.selected = 1 if target.photo_full else 0
 		c_pers.selected = Agent.PERS.find(target.pers) + 1
 		c_team.selected = target.team
+		c_island.visible = false
 		c_gender.selected = 2 if target.gender == "f" else 1
 		c_send.text = "Tasarımı kaydet"
 		c_status.text = "%s için yeni tasarımı seç." % target.nick
 		panel.visible = false
 	else:
 		c_name.text = ""
+		c_island.visible = true
 		c_photo = null
 		c_random_shirt = true
 		c_shirt = Color.from_hsv(randf(), 0.6, 0.85)
@@ -469,7 +491,7 @@ func _send() -> void:
 	if nm == "":
 		c_status.text = "Önce bir isim yaz."
 		return
-	var d := {"name": nm, "photo": c_photo, "full": c_mode.selected == 1, "team": c_team.selected}
+	var d := {"name": nm, "photo": c_photo, "full": c_mode.selected == 1, "team": c_team.selected, "island": c_island.selected}
 	if c_gender.selected > 0:
 		d.g = "f" if c_gender.selected == 2 else "m"
 	d.shirt = c_shirt if not c_random_shirt else Color.from_hsv(randf(), 0.6, 0.85)
@@ -478,7 +500,7 @@ func _send() -> void:
 	if c_ship.selected > 0:
 		d.ship = c_ship.selected - 1
 	G.main.spawn_agent(d)
-	c_status.text = "%s gemiyle adaya doğru yola çıktı!" % nm
+	c_status.text = "%s gemiyle %s doğru yola çıktı!" % [nm, G.dat(["Ana Ada", "Volkan Adası"][c_island.selected])]
 	c_name.text = ""
 	c_photo = null
 	c_preview.queue_redraw()
