@@ -94,6 +94,7 @@ var regions: Array = []
 var vinfo: Dictionary = {}
 
 func load_data() -> void:
+	var t0 := Time.get_ticks_msec()
 	info = JSON.parse_string(FileAccess.get_file_as_string("res://data/island.json"))
 	WORLD = info.world
 	CELL = info.cell
@@ -104,6 +105,7 @@ func load_data() -> void:
 	astar = a.astar
 	vinfo = JSON.parse_string(FileAccess.get_file_as_string("res://data/v_island.json"))
 	_region(1, vinfo.name, "res://data/v_terrain.bin", vinfo, Vector2(vinfo.off[0], vinfo.off[1]), vinfo.size, vinfo.cell, int(vinfo.n))
+	if OS.is_debug_build(): print("load_data %d ms (at %d)" % [Time.get_ticks_msec() - t0, Time.get_ticks_msec()])
 
 func _region(idx: int, nm: String, bin: String, inf: Dictionary, off: Vector2, size: float, cell: float, n: int) -> Region:
 	var r := Region.new()

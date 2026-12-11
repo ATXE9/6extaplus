@@ -33,13 +33,16 @@ var deco_on := true
 var save_t := 20.0
 const SAVE := "user://ada_kayit.json"
 const BOOT := "user://acilis.txt"
+const AFAIL := "user://atlas_hata.txt"   # atlas crashes in a row; 2+ = draw without atlas
 var safe_mode := false
 var boot_msg := ""
-var boot_ok_t := 15.0
+var boot_ok_t := 8.0
 
 ## Startup breadcrumbs: if the app dies while starting, the next start
 ## knows where it stopped and starts without the sprite atlas.
 func boot(stage: String) -> void:
+	if OS.is_debug_build() or args.has("prof"):
+		print("BOOT %s %d ms" % [stage, Time.get_ticks_msec()])
 	var f := FileAccess.open(BOOT, FileAccess.WRITE)
 	if f:
 		f.store_string(stage)
@@ -52,9 +55,12 @@ func _ready() -> void:
 		if prev != "ok" and prev != "":
 			safe_mode = true
 			if prev in ["atlas", "çizim"]:
-				FileAccess.open("user://atlas_kapali", FileAccess.WRITE).store_string("1")
+				var n := 0
+				if FileAccess.file_exists(AFAIL):
+					n = int(FileAccess.get_file_as_string(AFAIL))
+				FileAccess.open(AFAIL, FileAccess.WRITE).store_string(str(n + 1))
 			boot_msg = "Oyun geçen sefer açılırken kapandı (aşama: %s).\nGüvenli modda açıldı." % prev
-	if FileAccess.file_exists("user://atlas_kapali"):
+	if FileAccess.file_exists(AFAIL) and int(FileAccess.get_file_as_string(AFAIL)) >= 2:
 		safe_mode = true
 	boot("zemin")
 	for a in OS.get_cmdline_user_args():
@@ -521,6 +527,8 @@ func _process(delta: float) -> void:
 		boot_ok_t -= delta
 		if boot_ok_t <= 0.0:
 			boot("ok")
+			if Spr.ok and FileAccess.file_exists(AFAIL):
+				DirAccess.remove_absolute(AFAIL)
 	save_t -= delta
 	if save_t <= 0.0:
 		save_t = 20.0
@@ -537,6 +545,10 @@ func _sky(h: float) -> Color:
 
 # ------------------------------------------------------------------ input
 func _notification(what: int) -> void:
+	if what in [NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_WM_CLOSE_REQUEST, NOTIFICATION_WM_GO_BACK_REQUEST, NOTIFICATION_EXIT_TREE]:
+		if boot_ok_t > 0.0 and Spr.ok == (not safe_mode and not args.has("noatlas")):
+			boot_ok_t = 0.0
+			boot("ok")
 	if what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_APPLICATION_FOCUS_OUT:
 		if is_node_ready():
 			save_game()
