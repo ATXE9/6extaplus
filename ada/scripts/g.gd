@@ -30,6 +30,8 @@ var weather := "Güneşli"
 var weather_t := 200.0
 var snow := 0.0
 var erupt_next := 400.0
+var off: Array = []      # Volkan Adası parts turned off after a crash while drawing them
+var drawn := {}          # first-draw breadcrumbs already written this run
 var prev_boot := ""     # where the previous start stopped ("ok" = fine)
 
 const WEATHER := {"Güneşli": 0.38, "Bulutlu": 0.24, "Yağmurlu": 0.18, "Fırtına": 0.07, "Karlı": 0.13}
@@ -93,6 +95,14 @@ class Region:
 
 var regions: Array = []
 var vinfo: Dictionary = {}
+
+## Breadcrumb at the start (and end) of the first draw of a new kind of thing.
+func first_draw(what: String, done := false) -> void:
+	var k := what + ("+" if done else "")
+	if drawn.has(k) or main == null or main.boot_ok_t <= 0.0:
+		return
+	drawn[k] = true
+	main.boot("çiz:%s%s" % [what, " tamam" if done else ""])
 
 func load_data() -> void:
 	if not regions.is_empty():

@@ -61,6 +61,14 @@ func _process(delta: float) -> void:
 	queue_redraw()
 
 func _draw() -> void:
+	var vk := kind == "palm" or kind == "deadtree" or kind == "obsidian"
+	if vk:
+		G.first_draw("vnesne")
+	_draw_obj()
+	if vk:
+		G.first_draw("vnesne", true)
+
+func _draw_obj() -> void:
 	if kind != "mountain":
 		var sh := Vector2(sin(shake * 60.0) * 3.0 * shake, 0)
 		if Spr.blit(self, Spr.key(kind, variant, amount), sh):

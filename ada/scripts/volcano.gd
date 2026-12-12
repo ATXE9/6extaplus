@@ -91,6 +91,7 @@ func _land_bomb(p: Vector2) -> void:
 			a.burn(28.0)
 
 func _draw() -> void:
+	G.first_draw("yanardağ")
 	Art.shadow(self, Vector2(0, 6), W * 1.05, 40)
 	var top := H
 	var l := PackedVector2Array([Vector2(-W, 0), Vector2(-70, -top), Vector2(70, -top), Vector2(W, 0)])
@@ -138,3 +139,4 @@ func _draw() -> void:
 			var a2 := t * 5.0 + i
 			draw_line(crater, crater + Vector2(cos(a2) * 40, -60 - absf(sin(a2 * 1.7)) * 120), Color(1, 0.5, 0.1, 0.8), 6.0)
 	Art.pill(self, Vector2(0, -top - 40), "YANARDAĞ", 16, Color("#3a3442"), Color("#ff8a3d"))
+	G.first_draw("yanardağ", true)

@@ -3,6 +3,14 @@ extends Node2D
 var items: Array = []
 
 func _draw() -> void:
+	var v: bool = get_meta("v", false)
+	if v:
+		G.first_draw("vsüs")
+	_draw_items()
+	if v:
+		G.first_draw("vsüs", true)
+
+func _draw_items() -> void:
 	if Spr.ok:
 		for it in items:
 			Spr.blit(self, Spr.key(it[0], int(it[3]), 0), Vector2(it[1], it[2]) - position)

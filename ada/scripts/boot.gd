@@ -11,7 +11,6 @@ var started := false
 var stage := 0
 var report := false
 var choice := ""          # "", "devam", "yeni"
-var ready_scene: PackedScene = null
 var btns: VBoxContainer
 const SAVE := "user://ada_kayit.json"
 
@@ -64,6 +63,8 @@ func _ready() -> void:
 			_button("Kaydı kopyala (bana yapıştır)", _copy_save)
 	_mark("başlangıç")
 	for arg in OS.get_cmdline_user_args():
+		if arg == "--devam":
+			choice = "devam"
 		if arg.begins_with("--bootshot="):
 			_bootshot(arg.split("=")[1])
 	print("BOOT başlangıç ", OS.get_name(), " ", OS.get_model_name(), " ", RenderingServer.get_video_adapter_name(), " ", RenderingServer.get_video_adapter_api_version())
@@ -118,36 +119,37 @@ func _prev_log() -> String:
 
 func _process(delta: float) -> void:
 	t += delta
-	lbl.text = "Ada Hayatı" if report else "Ada Hayatı\nYükleniyor" + ".".repeat(1 + int(t * 3.0) % 3)
-	# give the screen a few frames to appear before the heavy work starts
 	stage += 1
+	if not report or choice != "":
+		lbl.text = "Ada Hayatı\nYükleniyor" + ".".repeat(1 + int(t * 3.0) % 3)
 	if stage == 3:
 		_mark("veri")
 		print("BOOT veri")
 		G.load_data()
-		_mark("sahne")
-		print("BOOT sahne")
-		ResourceLoader.load_threaded_request("res://main.tscn")
+		_mark("hazır")
+		print("BOOT hazır")
+	if stage < 4 or (report and choice == ""):
+		return
+	if not started:
+		# show "Yükleniyor..." for two frames, then load on the main thread
 		started = true
-	elif started:
-		var st := ResourceLoader.load_threaded_get_status("res://main.tscn")
-		if st == ResourceLoader.THREAD_LOAD_LOADED:
-			started = false
-			_mark("ana")
-			print("BOOT ana")
-			ready_scene = ResourceLoader.load_threaded_get("res://main.tscn")
-		elif st == ResourceLoader.THREAD_LOAD_FAILED or st == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
-			started = false
-			info.text = "Yükleme hatası: %d\n%s" % [st, info.text]
-	if ready_scene and (not report or choice != ""):
-		if choice == "yeni":
-			var bak := "user://ada_kayit_yedek_%d.json" % int(Time.get_unix_time_from_system())
-			DirAccess.rename_absolute(SAVE, bak)
-			print("BOOT kayıt yedeklendi ", bak)
-		var ps := ready_scene
-		ready_scene = null
-		set_process(false)
-		get_tree().change_scene_to_packed(ps)
+		if btns:
+			btns.visible = false
+		stage = 100
+		return
+	if stage < 103:
+		return
+	set_process(false)
+	if choice == "yeni" and FileAccess.file_exists(SAVE):
+		var bak := "user://ada_kayit_yedek_%d.json" % int(Time.get_unix_time_from_system())
+		DirAccess.rename_absolute(SAVE, bak)
+		print("BOOT kayıt yedeklendi ", bak)
+	_mark("ana")
+	print("BOOT ana")
+	var err := get_tree().change_scene_to_file("res://main.tscn")
+	if err != OK:
+		info.text = "Sahne açılamadı (hata %d)\n\n%s" % [err, info.text]
+		print("BOOT sahne hatası ", err)
 
 func _bootshot(path: String) -> void:
 	await get_tree().create_timer(1.5).timeout

@@ -33,6 +33,8 @@ var deco_on := true
 var save_t := 20.0
 const SAVE := "user://ada_kayit.json"
 const BOOT := "user://acilis.txt"
+const OFF := "user://kapali.txt"         # Volkan Adası parts that crashed the first draw
+const OFF_ORDER := ["vzemin", "yanardağ", "vnesne", "vsüs"]
 const AFAIL := "user://atlas_hata.txt"   # atlas crashes in a row; 2+ = draw without atlas
 var safe_mode := false
 var boot_msg := ""
@@ -48,6 +50,12 @@ func boot(stage: String) -> void:
 		f.store_string(stage)
 		f.close()
 
+func _read_off() -> Array:
+	if not FileAccess.file_exists(OFF):
+		return []
+	var t := FileAccess.get_file_as_string(OFF).strip_edges()
+	return [] if t == "" else Array(t.split(","))
+
 func _ready() -> void:
 	G.main = self
 	G.load_data()
@@ -61,6 +69,25 @@ func _ready() -> void:
 					n = int(FileAccess.get_file_as_string(AFAIL))
 				FileAccess.open(AFAIL, FileAccess.WRITE).store_string(str(n + 1))
 			boot_msg = "Oyun geçen sefer açılırken kapandı (aşama: %s).\nGüvenli modda açıldı." % prev
+			# a crash while drawing: turn off the Volkan Adası part that was being drawn,
+			# or the next one in OFF_ORDER if the culprit is unknown
+			var offl: Array = _read_off()
+			var culprit := ""
+			if prev.begins_with("çiz:") and not prev.ends_with(" tamam") and prev != "çiz:gpu":
+				culprit = prev.trim_prefix("çiz:")
+			if culprit == "" or not OFF_ORDER.has(culprit) or offl.has(culprit):
+				culprit = ""
+				if prev == "oyun" or prev == "ana" or prev.begins_with("çiz:"):
+					for o in OFF_ORDER:
+						if not offl.has(o):
+							culprit = o
+							break
+			if culprit != "":
+				offl.append(culprit)
+				FileAccess.open(OFF, FileAccess.WRITE).store_string(",".join(PackedStringArray(offl)))
+	G.off = _read_off()
+	if not G.off.is_empty():
+		print("BOOT kapalı: ", G.off)
 	if FileAccess.file_exists(AFAIL) and int(FileAccess.get_file_as_string(AFAIL)) >= 2:
 		safe_mode = true
 	boot("zemin")
@@ -76,11 +103,15 @@ func _ready() -> void:
 	add_child(ground)
 	var voff := Vector2(G.vinfo.off[0], G.vinfo.off[1])
 	vground = Sprite2D.new()
-	vground.texture = load("res://data/v_ground.png")
+	if G.off.has("vzemin"):
+		vground.texture = _coarse_vground()
+		vground.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	else:
+		vground.texture = load("res://data/v_ground.png")
+		vground.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	vground.centered = false
 	vground.position = voff
 	vground.scale = Vector2.ONE * (float(G.vinfo.size) / vground.texture.get_width())
-	vground.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	add_child(vground)
 	jail_pos = Vector2(G.info.jail[0], G.info.jail[1])
 	extra = preload("res://scripts/ground_extra.gd").new()
@@ -98,10 +129,12 @@ func _ready() -> void:
 	snow_layer.visible = false
 	add_child(snow_layer)
 	snow_layer2 = Sprite2D.new()
-	snow_layer2.texture = load("res://data/v_snowmask.png")
+	if not G.off.has("vzemin"):
+		snow_layer2.texture = load("res://data/v_snowmask.png")
 	snow_layer2.centered = false
 	snow_layer2.position = voff
-	snow_layer2.scale = Vector2.ONE * (float(G.vinfo.size) / snow_layer2.texture.get_width())
+	if snow_layer2.texture:
+		snow_layer2.scale = Vector2.ONE * (float(G.vinfo.size) / snow_layer2.texture.get_width())
 	snow_layer2.modulate = Color(0.96, 0.98, 1.0, 0.0)
 	snow_layer2.visible = false
 	add_child(snow_layer2)
@@ -158,6 +191,10 @@ func _ready() -> void:
 	if args.has("shot"):
 		_shot()
 	get_tree().set_auto_accept_quit(false)
+	RenderingServer.frame_pre_draw.connect(func(): boot("çiz:gpu"), CONNECT_ONE_SHOT)
+	RenderingServer.frame_post_draw.connect(func(): boot("çiz:bitti"), CONNECT_ONE_SHOT)
+	if not G.off.is_empty():
+		boot_msg += "\nKapalı: " + ", ".join(PackedStringArray(G.off))
 	if boot_msg != "":
 		ui.hint(boot_msg)
 		get_tree().create_timer(9.0).timeout.connect(func(): ui.hint(""))
@@ -173,6 +210,22 @@ func _log_state() -> void:
 	print("BOOT durum gün=%d saat=%.1f hava=%s kişi=%d yapı=%d" % [G.day, G.hours, G.weather, G.agents.size(), G.structures.size()])
 	for a in G.agents:
 		print("  %s %s %s (%d,%d) %s hp=%d" % [a.nick, a.pers, G.region_name(a.position), int(a.position.x), int(a.position.y), a.task, int(a.health)])
+
+## Low-detail Volkan Adası ground made from the terrain grid (used if the
+## real ground picture crashed the phone's graphics driver).
+func _coarse_vground() -> ImageTexture:
+	var r = G.regions[1]
+	var n := 256
+	var img := Image.create(n, n, false, Image.FORMAT_RGBA8)
+	var cols := {0: Color("#3f9ee6"), 1: Color("#3b3638"), 2: Color("#6cbf4e"), 3: Color("#4a9a3c"), 4: Color("#5fb6e8"),
+		5: Color("#c9b48a"), 6: Color("#8a8580"), 7: Color("#b5773f"), 8: Color("#5d524d"), 9: Color("#ff7a1a")}
+	for j in n:
+		for i in n:
+			var ci := int(i * r.n / float(n))
+			var cj := int(j * r.n / float(n))
+			var t: int = r.terrain[cj * r.n + ci]
+			img.set_pixel(i, j, cols.get(t, Color.MAGENTA))
+	return ImageTexture.create_from_image(img)
 
 func _on_atlas() -> void:
 	boot("çizim")
@@ -339,22 +392,28 @@ func jump_island() -> void:
 func _build_deco() -> void:
 	var cs := 600.0
 	var chunks := {}
-	for d in G.info.deco + G.vinfo.deco:
+	var vdeco := {}
+	for d in (G.info.deco + ([] if G.off.has("vsüs") else G.vinfo.deco)):
 		var k := Vector2i(int(d[1] / cs), int(d[2] / cs))
 		if not chunks.has(k):
 			chunks[k] = []
 		chunks[k].append(d)
+		if G.region_at(Vector2(d[1], d[2])) == 1:
+			vdeco[k] = true
 	var script := preload("res://scripts/deco.gd")
 	for k in chunks:
 		var n: Node2D = script.new()
 		n.position = Vector2(k) * cs
 		n.items = chunks[k]
+		n.set_meta("v", vdeco.has(k))
 		add_child(n)
 		deco_nodes.append(n)
 
 func _build_objects() -> void:
-	for o in G.info.objects + G.vinfo.objects:
+	for o in G.info.objects + ([] if G.off.has("vnesne") else G.vinfo.objects):
 		if o[0] == "volcano":
+			if G.off.has("yanardağ"):
+				continue
 			volcano = preload("res://scripts/volcano.gd").new()
 			volcano.position = Vector2(o[1], o[2])
 			world.add_child(volcano)
