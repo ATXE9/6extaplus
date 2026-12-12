@@ -61,6 +61,8 @@ func _process(delta: float) -> void:
 	queue_redraw()
 
 func _draw() -> void:
+	if Spr.pending:
+		return
 	var vk := kind == "palm" or kind == "deadtree" or kind == "obsidian"
 	if vk:
 		G.first_draw("vnesne")

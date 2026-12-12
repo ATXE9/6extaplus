@@ -34,8 +34,11 @@ var save_t := 20.0
 const SAVE := "user://ada_kayit.json"
 const BOOT := "user://acilis.txt"
 const OFF := "user://kapali.txt"         # Volkan Adası parts that crashed the first draw
+const SUC := "user://suclu.txt"          # parts found to crash the phone
+const TEST := "user://deneme.txt"        # part turned back on for this start
+const PART_NAME := {"vzemin": "Volkan Adası zemini", "yanardağ": "yanardağ", "vnesne": "palmiye/ağaç/taşlar", "vsüs": "çiçek/süsler"}
 const OFF_ORDER := ["vzemin", "yanardağ", "vnesne", "vsüs"]
-const AFAIL := "user://atlas_hata.txt"   # atlas crashes in a row; 2+ = draw without atlas
+const AFAIL := "user://atlas_hata2.txt"   # atlas crashes in a row; 2+ = draw without atlas
 var safe_mode := false
 var boot_msg := ""
 var boot_ok_t := 8.0
@@ -56,35 +59,51 @@ func _read_off() -> Array:
 	var t := FileAccess.get_file_as_string(OFF).strip_edges()
 	return [] if t == "" else Array(t.split(","))
 
+func _wr(path: String, v: String) -> void:
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	if f:
+		f.store_string(v)
+		f.close()
+
+func _rd(path: String) -> String:
+	return FileAccess.get_file_as_string(path).strip_edges() if FileAccess.file_exists(path) else ""
+
+## After a crash on start: turn off every Volkan Adası part at once so the game
+## opens. Then on each good start turn one part back on to test it; if that
+## start crashes, that part is the culprit and stays off.
+func _crash_recovery(prev: String) -> void:
+	var crashed := prev != "ok" and prev != ""
+	var offl: Array = _read_off()
+	var suc: Array = Array(_rd(SUC).split(",", false))
+	var test := _rd(TEST)
+	if crashed:
+		boot_msg = "Oyun geçen sefer açılırken kapandı (aşama: %s)." % prev
+		if prev in ["atlas", "çizim"]:
+			_wr(AFAIL, str(int("0" + _rd(AFAIL)) + 1))
+		if test != "":
+			suc.append(test)
+			offl.append(test)
+			boot_msg += "\nSorunlu parça bulundu: " + PART_NAME.get(test, test)
+		else:
+			for o in OFF_ORDER:
+				if not offl.has(o):
+					offl.append(o)
+		test = ""
+	else:
+		test = ""      # the part tested last time worked
+		var cand := offl.filter(func(o): return not suc.has(o))
+		if not cand.is_empty():
+			test = cand[0]
+			offl.erase(test)
+			boot_msg = "Deneniyor: " + PART_NAME.get(test, test)
+	_wr(OFF, ",".join(PackedStringArray(offl)))
+	_wr(SUC, ",".join(PackedStringArray(suc)))
+	_wr(TEST, test)
+
 func _ready() -> void:
 	G.main = self
 	G.load_data()
-	if true:
-		var prev: String = G.prev_boot
-		if prev != "ok" and prev != "":
-			safe_mode = true
-			if prev in ["atlas", "çizim"]:
-				var n := 0
-				if FileAccess.file_exists(AFAIL):
-					n = int(FileAccess.get_file_as_string(AFAIL))
-				FileAccess.open(AFAIL, FileAccess.WRITE).store_string(str(n + 1))
-			boot_msg = "Oyun geçen sefer açılırken kapandı (aşama: %s).\nGüvenli modda açıldı." % prev
-			# a crash while drawing: turn off the Volkan Adası part that was being drawn,
-			# or the next one in OFF_ORDER if the culprit is unknown
-			var offl: Array = _read_off()
-			var culprit := ""
-			if prev.begins_with("çiz:") and not prev.ends_with(" tamam") and prev != "çiz:gpu":
-				culprit = prev.trim_prefix("çiz:")
-			if culprit == "" or not OFF_ORDER.has(culprit) or offl.has(culprit):
-				culprit = ""
-				if prev == "oyun" or prev == "ana" or prev.begins_with("çiz:"):
-					for o in OFF_ORDER:
-						if not offl.has(o):
-							culprit = o
-							break
-			if culprit != "":
-				offl.append(culprit)
-				FileAccess.open(OFF, FileAccess.WRITE).store_string(",".join(PackedStringArray(offl)))
+	_crash_recovery(G.prev_boot)
 	G.off = _read_off()
 	if not G.off.is_empty():
 		print("BOOT kapalı: ", G.off)
@@ -194,7 +213,7 @@ func _ready() -> void:
 	RenderingServer.frame_pre_draw.connect(func(): boot("çiz:gpu"), CONNECT_ONE_SHOT)
 	RenderingServer.frame_post_draw.connect(func(): boot("çiz:bitti"), CONNECT_ONE_SHOT)
 	if not G.off.is_empty():
-		boot_msg += "\nKapalı: " + ", ".join(PackedStringArray(G.off))
+		boot_msg += "\nKapalı: " + ", ".join(PackedStringArray(G.off.map(func(o): return PART_NAME.get(o, o))))
 	if boot_msg != "":
 		ui.hint(boot_msg)
 		get_tree().create_timer(9.0).timeout.connect(func(): ui.hint(""))

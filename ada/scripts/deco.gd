@@ -3,6 +3,8 @@ extends Node2D
 var items: Array = []
 
 func _draw() -> void:
+	if Spr.pending:
+		return
 	var v: bool = get_meta("v", false)
 	if v:
 		G.first_draw("vsüs")

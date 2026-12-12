@@ -10,6 +10,7 @@ const SCALE := {"palm": 1.25, "deadtree": 1.25}   # keeps the atlas at 2048x1024
 
 signal built
 var ok := false
+var pending := false   # atlas being built: draw nothing yet (saves the GPU a huge first frame)
 var atlas: Texture2D
 var items := {}      # key -> [Rect2 region px, Rect2 world rect relative to origin]
 
@@ -74,6 +75,7 @@ static func key(kind: String, v: int, a: int) -> String:
 	return kind
 
 func build() -> void:
+	pending = true
 	var jobs := []
 	var x := PAD
 	var y := PAD
@@ -116,6 +118,7 @@ func build() -> void:
 	atlas = ImageTexture.create_from_image(img)
 	vp.queue_free()
 	ok = true
+	pending = false
 	built.emit()
 
 ## Draws a cached sprite with its origin at `at`. Returns false if not available.
