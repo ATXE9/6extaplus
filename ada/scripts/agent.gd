@@ -290,7 +290,7 @@ func decide() -> void:
 		opts.append([0.95, "raft"])
 	opts.append([0.12 + 0.2 * randf(), "swim_fun"])
 	opts.append([0.3, "wander"])
-	if not night and food > 50.0 and energy > 50.0 and G.day >= 2 and randf() < 0.2:
+	if not night and food > 50.0 and energy > 50.0 and G.day >= 2 and randf() < 0.04:
 		opts.append([{"Deli": 0.6, "Avcı": 0.5, "Sosyal": 0.45}.get(pers, 0.35), "travel"])
 	if pers in ["Agresif", "Deli"] or food < 40.0:
 		opts.append([0.22, "hunt"])

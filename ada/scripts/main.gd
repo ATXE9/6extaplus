@@ -489,9 +489,10 @@ func select(a: Agent) -> void:
 
 # ------------------------------------------------------------------ time
 func _process(delta: float) -> void:
-	if frames < 4:
+	if boot_ok_t > 0.0:
 		frames += 1
-		boot("kare %d" % frames)
+		if frames <= 5 or frames % 30 == 0:
+			boot("kare %d (%.1f sn)" % [frames, 8.0 - boot_ok_t])
 		if frames == 1:
 			_log_state()
 	var dt := delta * G.speed

@@ -124,7 +124,7 @@ open(f"{OUT}/v_terrain.bin", "wb").write(T.tobytes())
 
 # snow can lie on land that is not lava/cone
 snow = np.isin(T, [1, 2, 6]).astype(np.uint8) * 255
-a = Image.fromarray(snow, "L").resize((375, 375), Image.BILINEAR).filter(ImageFilter.GaussianBlur(1.2))
+a = Image.fromarray(snow, "L").resize((384, 384), Image.BILINEAR).filter(ImageFilter.GaussianBlur(1.2))
 Image.merge("LA", (Image.new("L", a.size, 255), a)).save(f"{OUT}/v_snowmask.png", optimize=True)
 
 def W(x, y):
