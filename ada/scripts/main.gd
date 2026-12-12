@@ -37,6 +37,7 @@ const AFAIL := "user://atlas_hata.txt"   # atlas crashes in a row; 2+ = draw wit
 var safe_mode := false
 var boot_msg := ""
 var boot_ok_t := 8.0
+var frames := 0
 
 ## Startup breadcrumbs: if the app dies while starting, the next start
 ## knows where it stopped and starts without the sprite atlas.
@@ -166,6 +167,12 @@ func _start_new() -> void:
 	var n := int(args.get("people", "7"))
 	for i in n:
 		get_tree().create_timer(0.4 + i * 1.6).timeout.connect(func(): spawn_agent({}))
+
+## One line per person into the log, so a crash report shows the state.
+func _log_state() -> void:
+	print("BOOT durum gün=%d saat=%.1f hava=%s kişi=%d yapı=%d" % [G.day, G.hours, G.weather, G.agents.size(), G.structures.size()])
+	for a in G.agents:
+		print("  %s %s %s (%d,%d) %s hp=%d" % [a.nick, a.pers, G.region_name(a.position), int(a.position.x), int(a.position.y), a.task, int(a.health)])
 
 func _on_atlas() -> void:
 	boot("çizim")
@@ -482,6 +489,11 @@ func select(a: Agent) -> void:
 
 # ------------------------------------------------------------------ time
 func _process(delta: float) -> void:
+	if frames < 4:
+		frames += 1
+		boot("kare %d" % frames)
+		if frames == 1:
+			_log_state()
 	var dt := delta * G.speed
 	G.hours += dt * 24.0 / G.DAY_LEN
 	if G.hours >= 24.0:
