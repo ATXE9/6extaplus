@@ -4,7 +4,7 @@ AnersM Chrome eklentisinin (v3.8.0) tasarımını ve söz motorunu, **YouTube Mu
 
 - Android'in "Üzerinde göster" izniyle diğer uygulamaların üstüne çizer.
 - **Bildirim erişimi kullanılmaz** (Play Koruma engellemesin diye). Şarkı, YouTube Music'te **⋮ → Paylaş → AnersM** ile gelir: AnersM bağlantıdan şarkı adını bulur (YouTube oEmbed), sözleri getirir ve paylaştığın andan itibaren kendi saatiyle akıtır. Kayarsa ⏮ / ⏭ 5 sn geri / ileri alır. Şarkı değişince yeniden paylaşılır.
-- Sözleri LRCLIB'den bulur, **kelime kelime** karaoke olarak gösterir; isteğe bağlı Türkçe çeviri ekler (Google Çeviri).
+- Sözleri sırayla **LRCLIB**, **NetEase Cloud Music** (zamanlı) ve **lyrics.ovh** (düz metin) kaynaklarında arar; zamanlı sözleri karaoke olarak gösterir. İsteğe bağlı Türkçe çeviri (Google Çeviri) hem zamanlı hem düz sözlerde çalışır.
 - Kapaktan akan arka plan (Akış / Aurora / Kapak / Sade), Aners paleti, Lora + Inter yazı tipleri eklentidekiyle aynı koddur.
 - Üç görünüm: **Çubuk** (tek satır), **Kart** (kapak + söz + kumanda), **Tam ekran** (eklentinin AnersM ekranı).
 - İstediğin an kapatırsın: kartın ✕ düğmesi, uygulamadaki **Durdur**, bildirimdeki **Kapat**, ya da hızlı ayarlar panelindeki **AnersM** düğmesi.

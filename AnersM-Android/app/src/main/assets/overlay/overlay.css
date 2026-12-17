@@ -276,3 +276,7 @@ body.m-pill #toast{display:none}
 .lyrics.free .lyr-line:hover{opacity:.78}
 .c-lines .lv-cur.long{font-size:.84em}
 .c-lines .lv-cur.xl{font-size:.72em}
+
+/* düz sözler: satır satır, çeviri altında */
+.lyrics-plain .pl{display:block}
+.lyrics-plain .ptr{display:block;font-family:var(--font);font-size:.62em;font-weight:500;letter-spacing:0;color:var(--gold-2);opacity:.85;margin:.12em 0 .5em}

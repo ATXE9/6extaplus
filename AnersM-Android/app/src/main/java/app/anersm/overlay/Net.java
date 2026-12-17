@@ -32,7 +32,8 @@ final class Net {
     private static boolean allowed(Uri u) {
         if (!"https".equals(u.getScheme())) return false;
         String h = u.getHost();
-        return "lrclib.net".equals(h) || "translate.googleapis.com".equals(h) || "www.youtube.com".equals(h);
+        return "lrclib.net".equals(h) || "translate.googleapis.com".equals(h) || "www.youtube.com".equals(h)
+                || "music.163.com".equals(h) || "api.lyrics.ovh".equals(h);
     }
 
     static void get(final Context ctx, final String url, final int ttlSec, final Done cb) {
@@ -62,6 +63,7 @@ final class Net {
                     c.setRequestProperty("Accept", "application/json");
                     c.setRequestProperty("User-Agent", "AnersM-Android/1.0");
                     if ("lrclib.net".equals(u.getHost())) c.setRequestProperty("Lrclib-Client", "AnersM Android v1.0.0");
+                    if ("music.163.com".equals(u.getHost())) c.setRequestProperty("Referer", "https://music.163.com/");
                     int code = c.getResponseCode();
                     if (code == 404) {
                         if (cache != null) writeCache(cache, 404, "", 0);

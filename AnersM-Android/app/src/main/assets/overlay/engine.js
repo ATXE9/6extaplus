@@ -143,7 +143,57 @@ function readings(title, artist) {
   return out.filter(([x, y]) => { const k = norm(x) + '|' + norm(y); if (!y || seen.has(k)) return false; seen.add(k); return true; });
 }
 
+/**
+ * Sözler sırayla şu kaynaklardan aranır; zamanlı (karaoke) sözler her zaman düz metinden önce gelir:
+ * 1) LRCLIB (zamanlı/düz)  2) NetEase Cloud Music (zamanlı)  3) lyrics.ovh (düz)
+ */
 async function findLyrics({ title, artist, album, duration }) {
+  const res = await findLrclib({ title, artist, album, duration });
+  if (res.kind === 'synced' || res.kind === 'instrumental') return res;
+  const ne = await findNetease({ title, artist, duration }).catch(() => null);
+  if (ne) return ne;
+  if (res.kind === 'plain') return res;
+  const ovh = await findOvh({ title, artist }).catch(() => null);
+  if (ovh) return ovh;
+  return res;
+}
+
+const NETEASE = 'https://music.163.com/api';
+const NE_CREDIT = /^\[[^\]]*\]\s*(作词|作曲|编曲|制作|監製|监制|混音|和声|吉他|贝斯|鼓|录音|母带|出品|发行|OP|SP|Lyricist|Composer|Arranger|Producer)\s*[:：]/i;
+
+/** NetEase Cloud Music: arama → en iyi eşleşen şarkı → zamanlı LRC. */
+async function findNetease({ title, artist, duration }) {
+  const dur = Math.round(Number(duration) || 0);
+  for (const [a, t] of readings(title, artist)) {
+    const sr = await getJSON(NETEASE + '/search/get', { s: `${a} ${t}`.trim(), type: 1, limit: 10, offset: 0 });
+    const songs = (sr.data && sr.data.result && sr.data.result.songs) || [];
+    const best = songs
+      .map(s => ({ id: s.id, trackName: s.name || '', artistName: (s.artists || []).map(x => x.name).join(', '), duration: (s.duration || 0) / 1000, syncedLyrics: true }))
+      .map(r => [score(r, t, a, dur), r]).filter(x => x[0] > 0).sort((x, y) => y[0] - x[0])[0];
+    if (!best) continue;
+    const ly = await getJSON(NETEASE + '/song/lyric', { id: best[1].id, lv: 1, kv: 1, tv: -1 });
+    const raw = (ly.data && ly.data.lrc && ly.data.lrc.lyric) || '';
+    const lrc = raw.split('\n').filter(l => !NE_CREDIT.test(l)).join('\n');
+    if (/\[\d{1,3}:\d{1,2}/.test(lrc) && LyricParser.parseLRC(lrc).filter(e => e.text).length >= 4) {
+      return { kind: 'synced', lrc, plain: '', source: 'NetEase', duration: best[1].duration };
+    }
+  }
+  return null;
+}
+
+/** lyrics.ovh: ücretsiz, açık söz servisi (düz metin). */
+async function findOvh({ title, artist }) {
+  for (const [a, t] of readings(title, artist)) {
+    if (!a || !t) continue;
+    const r = await getJSON(`https://api.lyrics.ovh/v1/${encodeURIComponent(a)}/${encodeURIComponent(t)}`, {});
+    let txt = (r.data && r.data.lyrics) || '';
+    txt = txt.replace(/\r\n/g, '\n').replace(/^Paroles de la chanson[^\n]*\n/i, '').trim();
+    if (txt) return { kind: 'plain', plain: txt, source: 'lyrics.ovh' };
+  }
+  return null;
+}
+
+async function findLrclib({ title, artist, album, duration }) {
   const dur = Math.round(Number(duration) || 0);
   let result = null, networkOk = false;
   for (const [a, t] of readings(title, artist)) {
@@ -435,12 +485,13 @@ const settings = { mode: 'card', size: 'm', bg: 'flow', font: 'serif', scale: 1,
 /* ---------- ağ: istekler Java üzerinden gider (CORS yok, disk önbelleği var) ---------- */
 const Net = {
   n: 0, wait: new Map(),
-  get(url, ttl = 0, ms = 25000) {
+  get(url, ttl = 0, ms = 25000) { return this.call(id => Native.http(id, url, ttl), ms); },
+  call(send, ms) {
     return new Promise((resolve, reject) => {
       const id = ++this.n;
       const t = setTimeout(() => { this.wait.delete(id); reject(new Error('zaman aşımı')); }, ms);
       this.wait.set(id, { resolve, t });
-      try { Native.http(id, url, ttl); } catch (e) { clearTimeout(t); this.wait.delete(id); reject(e); }
+      try { send(id); } catch (e) { clearTimeout(t); this.wait.delete(id); reject(e); }
     });
   },
   result(e) {
@@ -719,7 +770,7 @@ const Lyrics = {
         }).join(cjk ? '' : ' ');
         return `<div class="lyr-line${ln.bg ? ' bg' : ''}" data-i="${i}" style="--i:${Math.min(i, 16)}">${words}</div>`;
       }).join('');
-      el.innerHTML = `<div class="lyr-track">${html}<span class="lyr-credit">Sözler: LRCLIB · topluluk katkısı</span></div>`;
+      el.innerHTML = `<div class="lyr-track">${html}<span class="lyr-credit">Sözler: ${this.data && this.data.source === 'NetEase' ? 'NetEase Cloud Music' : 'LRCLIB · topluluk katkısı'}</span></div>`;
       $$('.lyr-line, .lyr-dots', el).forEach(n => { const ln = this.lines[+n.dataset.i]; ln.el = n; if (ln.type === 'line') ln.wEls = $$('.w', n); });
       this.free = false; this.freeShift = null;
       el.classList.add('instant', 'enter');
@@ -730,8 +781,14 @@ const Lyrics = {
       this.attachTr();
     } else if (this.state === 'plain') {
       const txt = (this.data && this.data.plain) || '';
-      const paras = txt.split(/\n\s*\n/).map(p => `<p>${esc(p.trim())}</p>`).join('');
-      el.innerHTML = `<div class="lyrics-plain"><div class="plain-cta"><b>Bu sözler zamanlanmamış.</b><span>Satırlar şarkıyla birlikte akmaz; yine de buradan okuyabilirsin.</span></div>${paras}<span class="lyr-credit">Senkronize olmayan sözler · LRCLIB</span></div>`;
+      const map = settings.translate ? this.trMap : null;
+      const line = s => {
+        const tx = map && map.get(s.trim());
+        const show = tx && tx.trim().toLowerCase() !== s.trim().toLowerCase();
+        return `<span class="pl">${esc(s)}</span>` + (show ? `<span class="ptr">${esc(tx)}</span>` : '');
+      };
+      const paras = txt.split(/\n\s*\n/).map(p => `<p>${p.trim().split('\n').map(line).join('')}</p>`).join('');
+      el.innerHTML = `<div class="lyrics-plain"><div class="plain-cta"><b>Bu sözler zamanlanmamış.</b><span>Satırlar şarkıyla birlikte akmaz; yine de buradan okuyabilirsin.</span></div>${paras}<span class="lyr-credit">Senkronize olmayan sözler · ${esc((this.data && this.data.source) || 'LRCLIB')}</span></div>`;
     } else if (this.state === 'loading') {
       el.innerHTML = '<div class="lyr-loading" aria-label="Sözler yükleniyor"><div class="sk" style="width:72%"></div><div class="sk" style="width:54%"></div><div class="sk" style="width:80%"></div><div class="sk" style="width:46%"></div></div>';
     } else if (this.state === 'instrumental') {
@@ -750,6 +807,7 @@ const Lyrics = {
     return { loading: 'Sözler yükleniyor…', plain: 'Sözler zamanlanmamış — tam ekranda oku.', instrumental: '♪ Enstrümantal', none: 'Bu şarkı için senkron söz bulunamadı.', error: 'Sözlere ulaşılamadı.', idle: 'AnersM hazır — bir şarkı başlat.' }[this.state] || '♪';
   },
   attachTr() {
+    if (this.el && this.state === 'plain') { this.render(); return; }   // düz sözler: çeviriyle yeniden yaz
     if (!this.el || !this.isSynced()) return;
     const map = this.trMap;
     $$('.lyr-line .tr', this.el).forEach(n => n.remove());
@@ -1037,19 +1095,22 @@ const Translate = {
   },
   async apply() {
     if (!settings.translate) { if (Lyrics.trMap) this.strip(); return; }
-    if (!Lyrics.isSynced()) return;
+    const plain = Lyrics.state === 'plain' && Lyrics.data && Lyrics.data.plain;
+    if (!Lyrics.isSynced() && !plain) return;
     const req = ++this.reqId;
     const track = Lyrics.track;
-    const lines = Lyrics.lines.filter(l => l.type === 'line' && l.text.trim());
-    const sample = lines.map(l => l.text).join('\n').slice(0, 2000);
+    const texts = plain
+      ? Lyrics.data.plain.split('\n').map(s => s.trim()).filter(Boolean)
+      : Lyrics.lines.filter(l => l.type === 'line' && l.text.trim()).map(l => l.text);
+    const sample = texts.join('\n').slice(0, 2000);
     const lang = this.heuristicLang(sample);
     if (lang === 'tr') { this.setState('Sözler zaten Türkçe'); return; }
     const seen = new Set(), todo = [];
-    for (const l of lines) {
-      if (seen.has(l.text)) continue;
-      seen.add(l.text);
-      if (this.onlyInterjections(l.text)) continue;
-      todo.push(l.text);
+    for (const t of texts) {
+      if (seen.has(t)) continue;
+      seen.add(t);
+      if (this.onlyInterjections(t)) continue;
+      todo.push(t);
     }
     if (!todo.length) { this.setState('Çevrilecek bir şey yok'); return; }
     this.setState('Çevriliyor…');
