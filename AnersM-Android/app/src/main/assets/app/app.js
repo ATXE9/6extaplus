@@ -24,7 +24,7 @@ function paintSettings() {
   for (const id of ['mode', 'size', 'bg', 'font']) {
     $$('#' + id + ' button').forEach(b => { const on = b.dataset.v === s[id]; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); });
   }
-  for (const id of ['translate', 'anySource', 'lock']) $('#' + id).checked = !!s[id];
+  for (const id of ['translate', 'anySource']) $('#' + id).checked = !!s[id];
   for (const id of ['scale', 'blur', 'opacity']) {
     const r = $('#' + id);
     if (document.activeElement !== r) r.value = s[id];
@@ -76,7 +76,7 @@ document.addEventListener('click', e => {
 $('#main').addEventListener('click', () => { if (st && st.running) act('stop'); else act('start'); setTimeout(refresh, 600); setTimeout(refresh, 1500); });
 $('#demo').addEventListener('click', () => { act('demo'); setTimeout(refresh, 800); });
 $('#ytm').addEventListener('click', () => act('ytm'));
-for (const id of ['translate', 'anySource', 'lock']) $('#' + id).addEventListener('change', e => setSetting(id, e.target.checked));
+for (const id of ['translate', 'anySource']) $('#' + id).addEventListener('change', e => setSetting(id, e.target.checked));
 for (const id of ['scale', 'blur', 'opacity']) {
   const r = $('#' + id);
   const send = () => setSetting(id, parseFloat(r.value));

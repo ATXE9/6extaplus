@@ -22,7 +22,7 @@ APK debug anahtarıyla imzalanır; doğrudan telefona kurulabilir ("bilinmeyen k
 ## İlk kurulum (telefonda)
 
 1. **Üzerinde göster** → AnersM'e izin ver.
-2. **Bildirimler** (Android 13+) → izin ver (Kapat/Gizle/Kilitle düğmeleri için).
+2. **Bildirimler** (Android 13+) → izin ver (Kapat/Gizle düğmeleri için).
 3. YouTube Music'te şarkıyı çalarken **⋮ → Paylaş → AnersM**. Görünüme bakmak için **Önizleme**.
 
 Pil kısıtlaması çok sıkı olan telefonlarda (bazı Xiaomi/Huawei/Samsung ayarları) AnersM'i pil optimizasyonundan hariç tut; yoksa sistem arka plandaki servisi kapatabilir.

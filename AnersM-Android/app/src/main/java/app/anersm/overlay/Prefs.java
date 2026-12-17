@@ -25,7 +25,6 @@ final class Prefs {
             o.put("translate", false);   // satır altında Türkçe çeviri
             o.put("opacity", 1.0);       // pencere saydamlığı
             o.put("anySource", false);   // YouTube Music dışındaki müzik uygulamaları da
-            o.put("lock", false);        // dokunuşları alttaki uygulamaya geçir
         } catch (JSONException ignored) { }
         return o;
     }
@@ -42,6 +41,7 @@ final class Prefs {
                     out.put(k, saved.get(k));
                 }
             }
+            out.remove("lock"); // kilit özelliği kaldırıldı; eskiden açık kaldıysa yok say
         } catch (JSONException ignored) { }
         return out;
     }

@@ -31,7 +31,6 @@ function applySettings(s) {
   Object.assign(settings, s || {});
   body.classList.toggle('serif', settings.font !== 'sans');
   body.classList.toggle('sans', settings.font === 'sans');
-  body.classList.toggle('locked', !!settings.lock);
   Lyrics.applyScale();
   Fluid.setStyle(settings.bg);
   E.cTr.classList.toggle('on', !!settings.translate);
@@ -248,10 +247,7 @@ document.addEventListener('click', e => {
   else if (a === 'close') Native.close();
   else if (a === 'open') Native.openApp();
   else if (a === 'tr') patch({ translate: !settings.translate });
-  else if (a === 'lock') {
-    toast('Kilitlendi · açmak için bildirimdeki “Kilidi aç”a dokun', 2400);
-    setTimeout(() => patch({ lock: true }), 1700);
-  } else if (a === 'off-') Lyrics.nudge(-0.25);
+  else if (a === 'off-') Lyrics.nudge(-0.25);
   else if (a === 'off+') Lyrics.nudge(0.25);
 });
 on('offset', v => { E.offVal.textContent = (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(2) + ' sn'; });

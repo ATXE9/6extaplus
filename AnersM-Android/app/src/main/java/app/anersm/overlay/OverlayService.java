@@ -57,7 +57,6 @@ public class OverlayService extends Service {
     private static final String TAG = "AnersM.Overlay";
     static final String ACTION_STOP = "app.anersm.overlay.STOP";
     static final String ACTION_HIDE = "app.anersm.overlay.HIDE";
-    static final String ACTION_LOCK = "app.anersm.overlay.LOCK";
     static final String ACTION_SHARE = "app.anersm.overlay.SHARE";
     private static final String CHANNEL = "anersm_overlay";
     private static final int NOTIF_ID = 7;
@@ -140,13 +139,6 @@ public class OverlayService extends Service {
             hiddenByUser = !hiddenByUser;
             updateVisibility();
             refreshNotification();
-        } else if (ACTION_LOCK.equals(a)) {
-            try {
-                JSONObject p = new JSONObject();
-                p.put("lock", !settings.optBoolean("lock", false));
-                Prefs.patch(this, p);
-            } catch (JSONException ignored) { }
-            applySettings();
         }
         return START_NOT_STICKY;
     }
@@ -358,16 +350,9 @@ public class OverlayService extends Service {
 
     private void applyLockFlags() {
         if (lp == null) return;
-        boolean lock = settings.optBoolean("lock", false) && !"full".equals(mode);
         float op = (float) Math.max(0.3, Math.min(1.0, settings.optDouble("opacity", 1.0)));
-        if (lock) {
-            lp.flags |= WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE;
-            // Android 12+: 0.8'den opak bir pencere altına dokunuş geçirmez
-            lp.alpha = Math.min(op, 0.8f);
-        } else {
-            lp.flags &= ~WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE;
-            lp.alpha = op;
-        }
+        lp.flags &= ~WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE; // kilit kaldırıldı: pencere her zaman dokunulabilir
+        lp.alpha = op;
     }
 
     private void moveBy(int dx, int dy) {
@@ -890,7 +875,6 @@ public class OverlayService extends Service {
         else text = "YouTube Music → ⋮ → Paylaş → AnersM";
         PendingIntent open = PendingIntent.getActivity(this, 0, new Intent(this, MainActivity.class), PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
         Icon ic = Icon.createWithResource(this, R.drawable.ic_stat);
-        boolean lock = settings.optBoolean("lock", false);
         return new Notification.Builder(this, CHANNEL)
                 .setSmallIcon(R.drawable.ic_stat)
                 .setContentTitle(hiddenByUser ? "AnersM · gizli" : "AnersM")
@@ -899,7 +883,6 @@ public class OverlayService extends Service {
                 .setShowWhen(false)
                 .setContentIntent(open)
                 .addAction(new Notification.Action.Builder(ic, hiddenByUser ? "Göster" : "Gizle", action(ACTION_HIDE, 1)).build())
-                .addAction(new Notification.Action.Builder(ic, lock ? "Kilidi aç" : "Kilitle", action(ACTION_LOCK, 2)).build())
                 .addAction(new Notification.Action.Builder(ic, "Kapat", action(ACTION_STOP, 3)).build())
                 .build();
     }
