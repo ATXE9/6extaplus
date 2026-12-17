@@ -259,12 +259,12 @@ func _panel() -> void:
 	var f := HFlowContainer.new()
 	v.add_child(f)
 	var cmds := [["house", "Ev yap"], ["eat", "Ye"], ["hunt", "Avlan"], ["sleep", "Uyu"], ["swim", "Yüz"],
-		["talk", "Konuş"], ["attack", "Saldır"], ["wood", "Odun topla"], ["fire", "Ateş yak"], ["follow", "Takip et"],
+		["talk", "Konuş"], ["attack", "Saldır"], ["kill", "Öldür"], ["wood", "Odun topla"], ["fire", "Ateş yak"], ["follow", "Takip et"],
 		["design", "Tasarım değiştir"], ["color", "Renk"], ["team", "Takım"], ["jail", "Tutukla"], ["travel", "Volkan Adası'na git"], ["leave", "Tekne yap, adadan git"], ["kick", "Adadan çıkar"]]
 	for c in cmds:
 		var b := _btn(c[1], _cmd.bind(c[0]))
 		b.add_theme_font_size_override("font_size", 21)
-		if c[0] == "kick":
+		if c[0] in ["kick", "kill"]:
 			b.add_theme_stylebox_override("normal", _sb(Color("#7a2f2f"), 14, 14))
 		f.add_child(b)
 		p_btns[c[0]] = b
@@ -305,9 +305,10 @@ func _cmd(c: String) -> void:
 	if a == null or not is_instance_valid(a):
 		return
 	match c:
-		"attack":
+		"attack", "kill":
 			G.main.pick_attacker = a
-			hint("%s kime saldırsın?\nBir kişiye dokun" % a.nick)
+			G.main.pick_kill = c == "kill"
+			hint(("%s kimi öldürsün?" if c == "kill" else "%s kime saldırsın?") % a.nick + "\nBir kişiye dokun")
 		"follow":
 			G.main.follow = null if G.main.follow == a else a
 		"design":

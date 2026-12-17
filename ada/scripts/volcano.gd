@@ -30,9 +30,9 @@ func _process(delta: float) -> void:
 		if erupting <= 0.0:
 			G.log_event("Yanardağ sakinleşti", Color("#ffcc80"))
 	# smoke
-	var rate := 0.12 if erupting > 0.0 else 0.45
+	var rate := 0.3 if erupting > 0.0 else 0.45
 	if randf() < delta / rate:
-		puffs.append([crater + Vector2(randf_range(-30, 30), 0), 0.0, randf_range(18, 30) * (1.6 if erupting > 0.0 else 1.0)])
+		puffs.append([crater + Vector2(randf_range(-30, 30), 0), 0.0, randf_range(18, 30) * (1.3 if erupting > 0.0 else 1.0)])
 	for p in puffs:
 		p[1] += delta
 		p[0] += Vector2(14.0 + sin(t + p[2]) * 6.0, -38.0 * (1.8 if erupting > 0.0 else 1.0)) * delta
@@ -83,9 +83,13 @@ func _fell_in(a) -> void:
 	a.die("yanardağa atıldı")
 
 func _land_bomb(p: Vector2) -> void:
-	if G.tile(p) in [1, 2, 6]:
-		var f: Structure = G.main.add_structure("fire", p, null)
-		f.fuel = 40.0
+	var lava := 0
+	for s in G.structures:
+		if is_instance_valid(s) and s.kind == "fire" and not s.lit:
+			lava += 1
+	if G.tile(p) in [1, 2, 6] and lava < 6:
+		var f: Structure = G.main.add_structure("fire", p, null, false)
+		f.fuel = 30.0
 	for a in G.agents:
 		if a.landed and a.position.distance_to(p) < 70.0:
 			a.burn(28.0)

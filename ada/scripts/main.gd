@@ -11,6 +11,7 @@ var jail_pos := Vector2.ZERO
 var selected: Agent = null
 var follow: Agent = null
 var pick_attacker: Agent = null
+var pick_kill := false
 var res_tick := 0.0
 
 var touches := {}
@@ -462,9 +463,10 @@ func _build_objects() -> void:
 		world.add_child(r)
 		G.rabbits.append(r)
 
-func add_structure(kind: String, pos: Vector2, owner) -> Structure:
+func add_structure(kind: String, pos: Vector2, owner, lit := true) -> Structure:
 	var s := Structure.new()
 	s.kind = kind
+	s.lit = lit
 	s.position = pos
 	if owner:
 		s.owner_agent = owner
@@ -700,8 +702,11 @@ func _tap(screen: Vector2) -> void:
 			best = a
 	if pick_attacker:
 		if best and best != pick_attacker and is_instance_valid(pick_attacker):
-			pick_attacker.order("attack", best)
-			G.log_event("%s, %s saldırmaya gidiyor" % [pick_attacker.nick, G.dat(best.nick)], Color("#ff6b6b"))
+			pick_attacker.order("kill" if pick_kill else "attack", best)
+			if pick_kill:
+				G.log_event("%s, %s öldürmeye gidiyor!" % [pick_attacker.nick, G.acc(best.nick)], Color("#ff4d4d"))
+			else:
+				G.log_event("%s, %s saldırmaya gidiyor" % [pick_attacker.nick, G.dat(best.nick)], Color("#ff6b6b"))
 		pick_attacker = null
 		ui.hint("")
 		return

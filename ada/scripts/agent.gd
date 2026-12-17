@@ -71,6 +71,8 @@ var burnt := 0.0
 var warned := false
 var cause := ""
 var fight_logged := false
+var dead := false
+var kill_mode := false   # this fight goes on until the other one is dead
 
 func _ready() -> void:
 	visible = false
@@ -124,6 +126,8 @@ func land(p: Vector2) -> void:
 
 # ------------------------------------------------------------------ main loop
 func _process(delta: float) -> void:
+	if dead:
+		return
 	var dt := delta * G.speed
 	_stats(dt)
 	speech_t -= dt
@@ -511,6 +515,7 @@ func start_fight(o) -> void:
 	begin("fight", o, o.position, "%s ile kavga ediyor" % o.nick)
 	running = true
 	fight_logged = false
+	kill_mode = false
 
 func _do_raft() -> void:
 	if wood < (12 if leave_goal else 20):
@@ -781,8 +786,13 @@ func _run(dt: float) -> void:
 					phase = "go"; timer = 0.0; return
 				if tick <= 0.0:
 					tick = 0.7
-					tgt.on_attacked(self, randf_range(4, 8))
+					tgt.on_attacked(self, randf_range(4, 8) * (1.6 if kill_mode and tgt.task == "knocked" else 1.0))
 				if not is_instance_valid(tgt) or task != "fight":
+					return
+				if kill_mode:
+					if timer < -25.0:
+						kill_mode = false
+						finish()
 					return
 				if timer <= 0.0 or tgt.mode == "sleep":
 					fight_cd = randf_range(60, 120)
@@ -960,7 +970,28 @@ func _end_chat() -> void:
 	finish()
 
 func on_attacked(by, dmg: float) -> void:
+	if dead:
+		return
 	health -= dmg
+	if by.kill_mode:
+		if health <= 0.0:
+			_killed_by(by)
+			return
+		if health < 14.0 and task != "knocked":
+			_knock_out()
+		if task == "knocked":
+			hit_t = 0.25
+			return
+	elif health < 14.0 and task != "knocked" and _wants_kill(by):
+		# the attacker decides to finish the job
+		by.kill_mode = true
+		by.timer = 0.0
+		G.log_event("%s, yerdeki %s vurmaya devam ediyor!" % [by.nick, G.acc(nick)], Color("#ff4d4d"))
+		by.say("Bitti senin işin!", 2.0)
+		_knock_out()
+		say("Yardım edin!", 2.0)
+		_call_help(by)
+		return
 	if health < 14.0:
 		health = 14.0
 		if task != "knocked":
@@ -1038,11 +1069,61 @@ func arrive_travel(p: Vector2) -> void:
 	G.changed.emit()
 	finish()
 
-func die(reason: String) -> void:
-	G.log_event("%s %s" % [nick, reason], Color("#cfcfcf"))
+## Would this attacker go on hitting someone who is already down?
+func _wants_kill(by) -> bool:
+	var a: float = by.aff.get(id, 0.0)
+	var p := 0.0
+	if by.pers in ["Agresif", "Deli"]:
+		p = 0.18 + (0.25 if a < -60.0 else 0.0)
+	elif a < -80.0:
+		p = 0.06
+	if by.ordered:
+		p = 0.0       # a player "Saldır" only beats people up; "Öldür" kills
+	return randf() < p
+
+func _knock_out() -> void:
+	health = maxf(health, 1.0)
+	if task == "chat" and is_instance_valid(tgt):
+		tgt.finish()
+	task = ""
+	begin("knocked", null, position, "Baygın yatıyor")
+	phase = "act"
+	mode = "sleep"
+	timer = 14.0
+	fight_cd = 180.0
+
+## Friends and team-mates nearby rush in to stop a killing.
+func _call_help(by) -> void:
+	for w in G.agents:
+		if w == self or w == by or not w.landed or w.position.distance_to(position) > 450.0:
+			continue
+		w.aff[by.id] = w.aff.get(by.id, 0.0) - 20.0
+		var friend: bool = w.aff.get(id, 0.0) > 40.0 or (w.team != 0 and w.team == team)
+		if friend and w.pers != "Korkak" and w.can_chat() and randf() < 0.7:
+			w.start_fight(by)
+			w.say("Bırak onu!", 1.6)
+
+func _killed_by(by) -> void:
+	by.kill_mode = false
+	by.fight_cd = 200.0
+	by.say("...", 1.5)
+	by.psych -= 15.0
+	for w in G.agents:
+		if w != self and w != by:
+			w.aff[by.id] = w.aff.get(by.id, 0.0) - (60.0 if w.aff.get(id, 0.0) > 30.0 else 25.0)
+			if w.position.distance_to(position) < 500.0:
+				w.psych -= 12.0
+	by.finish()
+	die("öldürüldü", "Gün %d · %s tarafından öldürüldü" % [G.day, by.nick], "%s, %s öldürdü!" % [by.nick, G.acc(nick)])
+
+func die(reason: String, note := "", log_text := "") -> void:
+	if dead:
+		return
+	dead = true
+	G.log_event(log_text if log_text != "" else "%s %s" % [nick, reason], Color("#cfcfcf") if log_text == "" else Color("#ff4d4d"))
 	var g: Structure = G.main.add_structure("grave", position, null)
 	g.owner_name = nick
-	g.note = "Gün %d · %s" % [G.day, reason.replace(" öldü", "").replace("hayatını kaybetti", "vefat")]
+	g.note = note if note != "" else "Gün %d · %s" % [G.day, reason.replace(" öldü", "").replace("hayatını kaybetti", "vefat")]
 	for o in G.agents:
 		if o != self and o.aff.get(id, 0.0) > 30.0:
 			o.joy -= 25.0
@@ -1108,6 +1189,11 @@ func order(cmd: String, arg = null) -> void:
 			return
 		"attack":
 			start_fight(arg)
+		"kill":
+			start_fight(arg)
+			kill_mode = task == "fight"
+			if kill_mode:
+				say("Seni öldüreceğim!", 2.0)
 		"wood": _do_gather("wood")
 		"fire":
 			if wood >= 2:

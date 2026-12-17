@@ -11,9 +11,10 @@ var fuel := 0.0
 var t := 0.0
 var roof := Color("#c0503f")
 var light: PointLight2D
+var lit := true      # lava fires from the volcano have no light (lights are heavy on phones)
 
 func _ready() -> void:
-	if kind == "fire":
+	if kind == "fire" and lit:
 		light = PointLight2D.new()
 		var g := GradientTexture2D.new()
 		g.fill = GradientTexture2D.FILL_RADIAL
