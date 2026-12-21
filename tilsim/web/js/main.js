@@ -11,6 +11,7 @@ const store = { get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? 
 const found = new Set(store.get('found', []).filter(i => SPELLS[i]));
 const G = { P: new Particles(), W: 0, H: 0, waves: [], ink: [], now: 0, shake: 0, video: false, play };
 let facing = 'user', stream = null, detector = null, running = false, wanted = false, busy = null, task = null, lastVid = -1, lastDetect = 0, dpr = 1, nameT = 0;
+let still = 0, unseen = 0;
 const live = new Map(); // etkin sürekli büyüler
 
 function resize() {
@@ -23,41 +24,72 @@ function view() {
   const vw = cam.videoWidth || 640, vh = cam.videoHeight || 480, k = Math.max(G.W / vw, G.H / vh);
   return { w: vw * k, h: vh * k, x: (G.W - vw * k) / 2, y: (G.H - vh * k) / 2 };
 }
-function toScreen(lm, v) {
+function toScreen(lm, v, r) {
   const m = facing === 'user';
-  return lm.map(p => ({ x: v.x + (m ? 1 - p.x : p.x) * v.w, y: v.y + p.y * v.h }));
+  return lm.map(p => { const x = r.x + p.x * r.w, y = r.y + p.y * r.h; return { x: v.x + (m ? 1 - x : x) * v.w, y: v.y + y * v.h }; });
+}
+// Algılayıcıya giden kare: ekranda görünen bölüm (el daha büyük görünür) ve karanlıkta parlatılmış hâli
+const feed = document.createElement('canvas'), fx = feed.getContext('2d'), probe = document.createElement('canvas'), px = probe.getContext('2d', { willReadFrequently: true });
+probe.width = probe.height = 16;
+let gain = 1, gainAt = 0;
+function grab(ts, v) {
+  const vw = cam.videoWidth, vh = cam.videoHeight, pad = .08, x0 = Math.max(0, -v.x / v.w - pad), x1 = Math.min(1, (G.W - v.x) / v.w + pad), y0 = Math.max(0, -v.y / v.h - pad), y1 = Math.min(1, (G.H - v.y) / v.h + pad);
+  const r = { x: x0, y: y0, w: x1 - x0, h: y1 - y0 }, k = Math.min(1, 640 / Math.max(r.w * vw, r.h * vh)), w = Math.round(r.w * vw * k), h = Math.round(r.h * vh * k);
+  if (feed.width !== w || feed.height !== h) { feed.width = w; feed.height = h; }
+  if (ts - gainAt > 400) {
+    gainAt = ts; px.drawImage(cam, r.x * vw, r.y * vh, r.w * vw, r.h * vh, 0, 0, 16, 16);
+    const d = px.getImageData(0, 0, 16, 16).data; let sum = 0; for (let i = 0; i < d.length; i += 4) sum += d[i] * .3 + d[i + 1] * .59 + d[i + 2] * .11;
+    const want = Math.max(1, Math.min(4, 105 / (sum / 256 + 1))); gain += (want - gain) * .6; if (gain < 1.12) gain = 1;
+  }
+  fx.filter = gain > 1 ? `brightness(${gain.toFixed(2)})` : 'none';
+  fx.drawImage(cam, r.x * vw, r.y * vh, r.w * vw, r.h * vh, 0, 0, w, h);
+  return r;
 }
 G.drawVideo = (x, dx, dy) => { const v = view(); x.save(); x.translate(dx, dy); if (facing === 'user') { x.translate(G.W, 0); x.scale(-1, 1); } x.drawImage(cam, v.x, v.y, v.w, v.h); x.restore(); };
 
 const tracker = new Tracker((ev, id, h) => {
   const S = SPELLS[id]; if (!S) return;
+  window.__log?.push(`${ev}:${id}`);
   const key = S.two ? id : id + (h ? h.id : '');
-  if (ev === 'once') { cast(id); S.once(h, G); }
+  if (ev === 'once') { still = .7; cast(id); S.once(h, G); }
   else if (ev === 'start') { live.set(key, { id, h, t: 0, st: {}, cast: false }); }
   else { const L = live.get(key); if (L) { if (L.cast) S.end?.(L.st, G); live.delete(key); } }
 });
 
 function cast(id) {
   const S = SPELLS[id]; play(S.s);
-  $('name').textContent = S.n; $('name').style.color = S.c; $('name').classList.add('on'); nameT = 1.6; $('hint').hidden = true;
+  $('name').textContent = S.n; $('name').style.color = S.c; $('name').classList.add('on'); nameT = 1.6;
   if (!found.has(id)) { found.add(id); store.set('found', [...found]); count(); }
   if (task && task.id === id) { task.combo++; task.score += 100 + Math.min(task.combo - 1, 10) * 20; setTimeout(() => play('good'), 120); nextTarget(); }
 }
 const count = () => { $('count').textContent = `${found.size}/${IDS.length} büyü`; };
 
+// Algılama yavaşsa GPU/CPU'nun hızlı olanını bir kez dene ve seç
+const speed = { n: 0, sum: 0, gpu: 0, done: false };
+function pace(ms) {
+  if (speed.done || ++speed.n <= 4) return; // ilk kareler ısınma
+  speed.sum += ms; if (speed.n < 14) return;
+  const avg = speed.sum / 10, was = detector; speed.n = speed.sum = 0;
+  const to = was.gpu && !speed.gpu && avg > 70 ? 'CPU' : !was.gpu && speed.gpu && avg > speed.gpu ? 'GPU' : null;
+  if (was.gpu) speed.gpu = avg;
+  if (!to) { speed.done = true; return; }
+  if (to === 'GPU') speed.done = true;
+  makeDetector(to).then(() => setTimeout(() => was.close(), 0)).catch(e => { console.warn(e); detector = was; speed.done = true; });
+}
+
 function frame(ts) {
   if (!running) return;
   requestAnimationFrame(frame);
   const dt = Math.min(.05, (ts - G.now) / 1000 || .016); G.now = ts;
-  if (detector && cam.readyState >= 2 && cam.currentTime !== lastVid && ts - lastDetect > 30) {
+  if (detector && cam.readyState >= 2 && cam.currentTime !== lastVid && ts - lastDetect > 24) {
     lastVid = cam.currentTime; lastDetect = ts;
     try {
-      const r = detector.detectForVideo(cam, ts), v = view();
+      const v = view(), area = grab(ts, v), t0 = performance.now(), r = detector.detectForVideo(feed, ts); pace(performance.now() - t0);
       G.video = true;
-      tracker.update(r.landmarks.map((l, i) => ({ p: toScreen(l, v), w: r.worldLandmarks[i] })), ts, G.W);
+      tracker.update(r.landmarks.map((l, i) => ({ p: toScreen(l, v, area), w: r.worldLandmarks[i] })), ts);
     } catch (e) { console.error(e); if (detector.gpu) { detector = null; makeDetector('CPU').catch(fail); } else fail(e); }
   }
-  draw(dt); quality(dt); tickTask(dt);
+  draw(dt); hint(dt); quality(dt); tickTask(dt);
   if (nameT > 0 && !live.size) { nameT -= dt; if (nameT <= 0) $('name').classList.remove('on'); }
 }
 
@@ -65,13 +97,17 @@ function draw(dt) {
   c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, G.W, G.H);
   if (G.shake > 0) { G.shake -= dt; const k = G.shake * 26; c.translate((Math.random() - .5) * k, (Math.random() - .5) * k); }
   const pair = tracker.pair;
-  drawInk(c, G);
+  if (still > 0) still -= dt;
+  drawHands(c); drawInk(c, G);
   for (const L of live.values()) {
     const S = SPELLS[L.id];
     if (pair && !S.two) continue; // iki el büyüsü tek el büyülerini bastırır
+    // Savurma sürerken poz büyüsü araya girmesin
+    if (!L.cast && !S.two && (still > 0 || (L.id !== 'point' && Math.hypot(L.h.vx, L.h.vy) * 1000 > L.h.s * 3))) continue;
+    if (!L.cast && S.two && still > 0) continue;
     L.t += dt;
     // Tek el büyüsü, iki el büyüsüne geçişte yanlışlıkla sayılmasın diye biraz bekler.
-    if (!L.cast) { if (!S.two && L.t < (tracker.hands.length > 1 ? .28 : .06)) continue; L.cast = true; cast(L.id); }
+    if (!L.cast) { if (!S.two && L.t < (tracker.hands.length > 1 ? .3 : L.id === 'point' ? 0 : .12)) continue; L.cast = true; cast(L.id); }
     c.save();
     if (S.two) { const [a, b] = tracker.pairHands; if (a && b) S.tick2(c, a, b, L.t, dt, G, L.st); } else S.tick(c, L.h, L.t, dt, G, L.st);
     c.restore();
@@ -81,6 +117,23 @@ function draw(dt) {
   // Çizim sırasında eklenen dalgaları koru
   G.waves.length = n;
   G.P.step(dt); G.P.draw(c);
+}
+
+// Oyuncu elinin görüldüğünü anlasın: eklemlerde küçük ışıklar ve gerektiğinde ipucu
+const BONES = [[0, 1, 2, 3, 4], [0, 5, 6, 7, 8], [5, 9, 10, 11, 12], [9, 13, 14, 15, 16], [13, 17, 18, 19, 20], [0, 17]];
+function drawHands(c) {
+  c.strokeStyle = '#fff3d0'; c.fillStyle = '#fff3d0'; c.lineWidth = 1.5;
+  for (const h of tracker.hands) {
+    if (h.ghost) continue;
+    c.globalAlpha = .35; for (const b of BONES) { c.beginPath(); for (const i of b) c.lineTo(h.p[i].x, h.p[i].y); c.stroke(); }
+    c.globalAlpha = .9; for (const i of [4, 8, 12, 16, 20]) { c.beginPath(); c.arc(h.p[i].x, h.p[i].y, 3, 0, 7); c.fill(); }
+  }
+  c.globalAlpha = 1;
+}
+function hint(dt) {
+  const hs = tracker.hands, big = hs.some(h => h.s > Math.min(G.W, G.H) * .42); unseen = hs.length ? 0 : unseen + dt;
+  const msg = unseen > 1.2 ? 'Elini kameraya göster. Işık yüzüne ve ellerine vursun' : big ? 'Elin çok yakın, biraz uzaklaştır' : '';
+  if (msg !== $('hint').textContent) $('hint').textContent = msg; $('hint').hidden = !msg || nameT > 0;
 }
 
 // Yavaş telefonda çözünürlüğü ve parçacık sayısını düşür
@@ -110,7 +163,7 @@ function tickTask(dt) {
 // --- Kamera ve algılayıcı ---
 async function makeDetector(delegate) {
   const files = { wasmLoaderPath: new URL('lib/vision_wasm_internal.js', document.baseURI).href, wasmBinaryPath: new URL('lib/vision_wasm_internal.wasm', document.baseURI).href };
-  const d = await HandLandmarker.createFromOptions(files, { baseOptions: { modelAssetPath: 'lib/hand_landmarker.task', delegate }, runningMode: 'VIDEO', numHands: 2, minHandDetectionConfidence: .55, minTrackingConfidence: .5 });
+  const d = await HandLandmarker.createFromOptions(files, { baseOptions: { modelAssetPath: 'lib/hand_landmarker.task', delegate }, runningMode: 'VIDEO', numHands: 2, minHandDetectionConfidence: .4, minHandPresenceConfidence: .4, minTrackingConfidence: .4 });
   d.gpu = delegate === 'GPU'; detector = d; return d;
 }
 async function openCam() {
@@ -122,7 +175,7 @@ async function startCam() {
   if (document.hidden) { s.getTracks().forEach(t => t.stop()); throw new DOMException('hidden', 'AbortError'); }
   stream = s; cam.srcObject = s; cam.classList.toggle('mir', facing === 'user'); await cam.play();
 }
-function closeCam() { stream?.getTracks().forEach(t => t.stop()); stream = null; G.video = false; }
+function closeCam() { stream?.getTracks().forEach(t => t.stop()); stream = null; G.video = false; tracker.reset(); live.clear(); }
 function begin() {
   return busy ||= (async () => {
     const go = $('go'); go.disabled = true; go.textContent = 'Kamera açılıyor…'; $('msg').hidden = $('settings').hidden = true;
@@ -149,8 +202,8 @@ $('bClose').onclick = () => { $('book').hidden = true; };
 $('bBook').onclick = () => {
   const L = $('list'); L.textContent = '';
   const add = (title, ids) => { const h = document.createElement('h3'); h.textContent = title; L.append(h); for (const id of ids) { const S = SPELLS[id], d = document.createElement('div'); d.className = 'sp'; d.innerHTML = `<canvas width="144" height="144"></canvas><div><b>${S.n}</b><p>${S.how}</p></div>${found.has(id) ? '<i>Yapıldı</i>' : ''}`; L.append(d); drawPose(d.firstChild, id, S.c); } };
-  const mov = IDS.filter(i => SPELLS[i].once), two = IDS.filter(i => SPELLS[i].two);
-  add('Tek el', IDS.filter(i => !SPELLS[i].once && !SPELLS[i].two)); add('Hareketli', mov); add('İki el', two); $('book').hidden = false; $('book').scrollTop = 0;
+  const duo = i => SPELLS[i].two || SPELLS[i].duo, mov = IDS.filter(i => SPELLS[i].once && !duo(i)), two = IDS.filter(duo);
+  add('Tek el', IDS.filter(i => !SPELLS[i].once && !duo(i))); add('Tek elle hareket', mov); add('İki el', two); $('book').hidden = false; $('book').scrollTop = 0;
 };
 window.onBack = () => { for (const i of ['book', 'over']) if (!$(i).hidden) { $(i).hidden = true; return true; } if (task) { setTask(false); return true; } return false; };
 document.addEventListener('visibilitychange', () => {

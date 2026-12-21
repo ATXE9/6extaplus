@@ -1,159 +1,222 @@
-// El noktalarından büyü hareketi tanıma. Ekrandan bağımsızdır; test edilebilir.
+// El noktalarından büyü hareketi tanıma. Bütün süreler milisaniyedir; kare hızına bağlı değildir.
 const d3 = (a, b) => Math.hypot(a.x - b.x, a.y - b.y, (a.z || 0) - (b.z || 0));
 const d2 = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
-const straight = (a, b, c) => { // 1: düz, -1: katlanmış
+const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
+const bendOf = (a, b, c) => { // 1: düz, -1: katlanmış
   const u = [b.x - a.x, b.y - a.y, b.z - a.z], v = [c.x - b.x, c.y - b.y, c.z - b.z];
   return (u[0] * v[0] + u[1] * v[1] + u[2] * v[2]) / (Math.hypot(...u) * Math.hypot(...v) || 1);
 };
 
-// w: gerçek ölçekli 3B noktalar, p: ekran pikselindeki noktalar
-export function fingers(w) {
-  const palm = d3(w[0], w[9]);
-  const ext = [5, 9, 13, 17].map(m =>
-    straight(w[m], w[m + 1], w[m + 3]) > .6 && d3(w[m + 3], w[0]) > d3(w[m + 1], w[0]) * 1.08);
-  const thumb = straight(w[2], w[3], w[4]) > .7 && d3(w[4], w[5]) > palm * .55 &&
-    d3(w[4], w[17]) > d3(w[2], w[17]) * 1.1;
-  const pinch = d3(w[4], w[8]) < palm * .36 && d3(w[8], w[0]) > palm * 1.12;
-  return { f: [thumb, ...ext], pinch, palm };
+// Her parmağın açıklığı 0..1. Başparmağa bilerek bakılmaz: en çok yanıltan parmak odur.
+export function measure(w) {
+  const palm = d3(w[0], w[9]) || 1;
+  const open = [5, 9, 13, 17].map(m => {
+    const bend = clamp((bendOf(w[m], w[m + 1], w[m + 3]) + .1) / .9);
+    const reach = clamp((d3(w[m + 3], w[0]) / (d3(w[m + 1], w[0]) || 1) - .88) / .34);
+    return (bend + reach) / 2;
+  });
+  return { open, gap: d3(w[4], w[8]) / palm, reach: d3(w[8], w[0]) / palm };
 }
 
-export function classify(w, p) {
-  const { f, pinch } = fingers(w);
-  const [t, i, m, r, k] = f, n = f.slice(1).filter(Boolean).length;
-  if (pinch) { if (m && r && k) return 'ok'; if (!m && !r && !k) return 'pinch'; }
-  if (n === 4) return t ? 'open' : 'four';
-  if (i && m && r) return 'three';
-  if (i && m && !r && !k) return t ? 'three' : 'victory';
-  if (i && !m && !r && k) return t ? 'ily' : 'rock';
-  if (i && !m && !r && !k) return t ? 'gun' : 'point';
-  if (!i && !m && !r && k) return t ? 'call' : 'pinky';
-  if (n === 0) {
-    if (t) {
-      const dy = (p[4].y - p[2].y) / (d2(p[4], p[2]) || 1);
-      if (dy < -.6) return 'up';
-      if (dy > .6) return 'down';
-    }
-    return 'fist';
+const SHAPES = { open: [1, 1, 1, 1], fist: [0, 0, 0, 0], point: [1, 0, 0, 0], two: [1, 1, 0, 0], three: [1, 1, 1, 0], horns: [1, 0, 0, 1] };
+// cur: şu anki poz; sınırda titremesin diye ona küçük bir öncelik verilir.
+export function classify(m, cur = null) {
+  const pinched = m.gap < (cur === 'pinch' ? .52 : .38) && m.reach > 1.08 && m.open[0] < .97;
+  if (pinched) return 'pinch';
+  let best = null, bd = 9, second = 9;
+  for (const [id, t] of Object.entries(SHAPES)) {
+    let d = 0; for (let i = 0; i < 4; i++) d += Math.abs(m.open[i] - t[i]);
+    if (id === cur) d -= .3;
+    if (d < bd) { second = bd; bd = d; best = id; } else if (d < second) second = d;
   }
-  return null;
+  return bd < 1.35 && second - bd > .12 ? best : null;
 }
 
 export function palmOf(p) {
   const ids = [0, 5, 9, 13, 17];
   return { x: ids.reduce((a, j) => a + p[j].x, 0) / 5, y: ids.reduce((a, j) => a + p[j].y, 0) / 5 };
 }
-// El çevrilince küçülmesin diye iki ölçünün büyüğü alınır.
-const sizeOf = p => Math.max(d2(p[0], p[9]), d2(p[5], p[17]) * 1.45);
+const sizeOf = p => Math.max(d2(p[0], p[9]), d2(p[5], p[17]) * 1.45) || 1;
+// Avuç içi / el sırtı: işaret değişirse el dönmüştür.
+const faceOf = (p, s) => ((p[5].x - p[0].x) * (p[17].y - p[0].y) - (p[5].y - p[0].y) * (p[17].x - p[0].x)) / (s * s);
 
-const HOLD = 3, LOSE = 5;
+const T = { hold: 90, lose: 260, ghost: 420, pairHold: 110, pairLose: 380 };
+const FLAT = ['open', 'three', 'two'];
+
 export class Tracker {
-  constructor(emit) { this.emit = emit; this.hands = []; this.next = 1; this.pair = null; this.pairN = 0; this.pairMiss = 0; this.pairCand = null; this.near = null; }
+  constructor(emit) { this.emit = emit; this.reset(); }
+  reset() { this.hands = []; this.next = 1; this.pair = null; this.pairHands = null; this.pairCand = null; this.pairAt = 0; this.pairSeen = 0; this.near = null; this.link = []; this.queue = []; this.quiet = 0; this.cool = {}; }
 
-  // list: [{w, p}], now: ms, W: ekran genişliği
-  update(list, now, W) {
-    const free = new Set(this.hands), out = [];
-    for (const { w, p } of list) {
-      const palm = palmOf(p), s = sizeOf(p);
-      let best = null, bd = Math.max(s * 3, W * .3);
-      for (const h of free) { const d = d2(h.palm, palm); if (d < bd) { bd = d; best = h; } }
-      if (best) free.delete(best);
-      const h = best || { id: this.next++, hist: [], trail: [], g: null, cand: null, n: 0, miss: 0, cool: {}, lastFist: -1e9 };
-      Object.assign(h, { w, p, palm, s, seen: now, dir: Math.atan2(p[9].y - p[0].y, p[9].x - p[0].x) });
-      out.push(h);
-    }
-    for (const h of free) { // kısa süreli kayıpları affet
-      if (now - h.seen < 180) { h.ghost = true; out.push(h); }
+  update(list, now) {
+    const old = this.hands, out = [], used = new Set(), taken = new Set();
+    const obs = list.map(({ w, p }) => ({ w, p, palm: palmOf(p), s: sizeOf(p) }));
+    // Aynı el iki kez görülürse birini at
+    const uniq = obs.filter((o, i) => !obs.slice(0, i).some(q => d2(q.palm, o.palm) < Math.min(q.s, o.s) * .25));
+    // Elin gideceği yeri tahmin ederek en yakın eşleştirme
+    const cost = [];
+    uniq.forEach((o, i) => old.forEach((h, j) => {
+      const dt = Math.min(200, now - h.seen), px = { x: h.palm.x + h.vx * dt, y: h.palm.y + h.vy * dt };
+      cost.push([Math.min(d2(px, o.palm), d2(h.palm, o.palm)), i, j]);
+    }));
+    cost.sort((a, b) => a[0] - b[0]);
+    const match = [];
+    for (const [d, i, j] of cost) if (!used.has(i) && !taken.has(j) && d < Math.max(uniq[i].s, old[j].s) * 4.5) { match[i] = old[j]; used.add(i); taken.add(j); }
+    uniq.forEach((o, i) => {
+      const h = match[i] || { id: this.next++, hist: [], trail: [], open: null, g: null, cand: null, candAt: now, ok: now, vx: 0, vy: 0, seen: now, lastFist: -1e9, born: now };
+      const dt = now - h.seen;
+      if (h.palm && dt > 0) { h.vx = (o.palm.x - h.palm.x) / dt; h.vy = (o.palm.y - h.palm.y) / dt; }
+      Object.assign(h, o, { seen: now, ghost: false, dir: Math.atan2(o.p[9].y - o.p[0].y, o.p[9].x - o.p[0].x), face: faceOf(o.p, o.s) });
+      this.shape(h, dt, now); out.push(h);
+    });
+    old.forEach((h, j) => {
+      if (taken.has(j)) return;
+      if (now - h.seen < T.ghost) { h.ghost = true; out.push(h); this.settle(h, now, true); }
       else if (h.g) this.emit('end', h.g, h);
-    }
-    for (const h of out) {
-      if (h.seen !== now) continue;
-      h.ghost = false;
-      const raw = classify(h.w, h.p); h.raw = raw;
-      if (raw === h.g) { h.miss = 0; h.cand = null; h.n = 0; }
-      else {
-        if (raw && raw === h.cand) h.n++; else { h.cand = raw; h.n = 1; }
-        h.miss++;
-        if (raw && h.n >= HOLD) this.set(h, raw, now);
-        else if (h.miss >= LOSE && h.g) this.set(h, null, now);
-      }
-      this.motion(h, now, W);
-    }
+    });
     this.hands = out;
-    this.two(out.filter(h => !h.ghost), now);
+    const vis = out.filter(h => !h.ghost);
+    for (const h of vis) this.motion(h, now);
+    this.two(vis, now); this.flush(now);
   }
 
+  shape(h, dt, now) {
+    const m = measure(h.w), k = h.open ? 1 - Math.exp(-dt / 45) : 1; // hafif yumuşatma
+    h.open = m.open.map((v, i) => h.open ? h.open[i] + (v - h.open[i]) * k : v);
+    h.gap = h.gap === undefined ? m.gap : h.gap + (m.gap - h.gap) * k;
+    const raw = classify({ open: h.open, gap: h.gap, reach: m.reach }, h.g); h.raw = raw;
+    if (raw === 'fist') h.lastFist = now;
+    if (raw === h.g) { h.ok = now; h.cand = null; return; }
+    if (raw !== h.cand) { h.cand = raw; h.candAt = now; }
+    if (raw && now - h.candAt >= T.hold) this.set(h, raw, now);
+    else if (now - h.ok > T.lose && h.g && !raw) this.set(h, null, now);
+  }
   set(h, g, now) {
     if (h.g) this.emit('end', h.g, h);
-    if (h.g === 'fist') h.lastFist = now;
-    h.g = g; h.n = 0; h.miss = 0; h.cand = null;
+    h.g = g; h.ok = now; h.cand = null; h.since = now;
     if (g) this.emit('start', g, h);
-    if (g === 'open' && now - h.lastFist < 500) this.fire(h, 'burst', now, 700);
+    if (g === 'open' && now - h.lastFist < 650 && now - h.born > 250) this.fire('burst', h, now);
   }
-  fire(h, g, now, cool) {
-    if (now - (h.cool[g] || -1e9) < cool) return;
-    h.cool[g] = now; this.emit('once', g, h);
+  // Hareket büyüsü: kısa süre içinde tek bir tanesi çalışır.
+  fire(g, h, now, extra) {
+    if (now < this.quiet || now - (this.cool[g] ?? -1e9) < 1100) return false;
+    this.cool[g] = now; this.quiet = now + 650; this.queue.length = 0;
+    for (const q of this.hands) { q.hist.length = q.trail.length = 0; q.stroke = null; }
+    this.link.length = 0; if (h && extra) Object.assign(h, extra);
+    this.emit('once', g, h); return true;
   }
 
-  motion(h, now, W) {
-    const H = h.hist;
-    H.push({ x: h.palm.x, y: h.palm.y, s: h.s, t: now, open: h.raw === 'open' || h.raw === 'four' });
-    while (H.length && now - H[0].t > 450) H.shift();
-    const a = H[0], dt = now - a.t, dx = h.palm.x - a.x, dy = h.palm.y - a.y;
-    const allOpen = H.length > 3 && H.filter(q => q.open).length >= H.length * .7;
-    if (allOpen && Math.abs(dx) > Math.max(h.s * 1.9, W * .28) && Math.abs(dx) > Math.abs(dy) * 1.8) {
-      h.sweep = Math.sign(dx); this.fire(h, 'swipe', now, 900); H.length = 0;
-    } else if (allOpen && dt > 120 && h.s > a.s * 1.4 && Math.hypot(dx, dy) < h.s * .9) {
-      this.fire(h, 'push', now, 1000); H.length = 0;
+  motion(h, now) {
+    const H = h.hist, s = h.s;
+    H.push({ x: h.palm.x, y: h.palm.y, s, t: now, dir: h.dir, face: h.face });
+    while (H.length && now - H[0].t > 850) H.shift();
+    this.circle(h, now);
+    if (H.length < 3 || h.raw === 'fist' || h.g === 'fist') { h.stroke = null; return; }
+    const flat = FLAT.includes(h.raw) || FLAT.includes(h.g);
+    // İtme: el yerinde kalırken hızla büyür
+    const small = H.reduce((a, q) => q.s < a.s ? q : a);
+    if (flat && h.g !== 'two' && s > small.s * 1.32 && now - small.t > 90 && d2(h.palm, small) < s * .95) return void this.fire('push', h, now);
+    // Bilek bükme: el yana yatar ya da avuç içi dışına döner
+    if (flat) for (const q of H) {
+      if (d2(h.palm, q) > s * 1.25) continue;
+      const roll = Math.abs(wrap(h.dir - q.dir)) > .95, flip = q.face * h.face < 0 && Math.abs(q.face) > .24 && Math.abs(h.face) > .24;
+      if (roll || flip) return void this.fire('twist', h, now);
     }
-    // Havada çember: yolun toplam dönüşü bir tura yaklaşınca
-    const T = h.trail, tip = h.p[8];
-    if (h.g !== 'point' && h.raw !== 'point') { T.length = 0; return; }
-    if (!T.length || d2(T[T.length - 1], tip) > h.s * .1) T.push({ x: tip.x, y: tip.y, t: now });
-    while (T.length && now - T[0].t > 2200) T.shift();
-    if (T.length < 9) return;
-    let turn = 0, i = T.length - 1;
+    this.stroke(h, now);
+  }
+
+  // Savurma: düz ve hızlı yol; el yavaşlayınca ya da kadrajdan çıkınca kesinleşir (çemberle karışmasın)
+  stroke(h, now) {
+    const H = h.hist.filter(q => now - q.t < 520), a = H[0], s = h.s;
+    if (h.stroke) return this.settle(h, now, false);
+    if (h.raw === 'point' || h.g === 'point' || h.raw === 'pinch' || H.length < 3) return;
+    let len = 0; for (let i = 1; i < H.length; i++) len += d2(H[i], H[i - 1]);
+    const dx = h.palm.x - a.x, dy = h.palm.y - a.y, net = Math.hypot(dx, dy);
+    if (net < s * 1.45 || net / len < .93) return;
+    const g = Math.abs(dx) > Math.abs(dy) * 1.5 ? 'swipe' : Math.abs(dy) > Math.abs(dx) * 1.5 ? (dy < 0 ? 'up' : 'down') : null;
+    if (g) h.stroke = { g, ux: dx / net, uy: dy / net, peak: Math.hypot(h.vx, h.vy), t: now };
+  }
+  settle(h, now, lost) {
+    const k = h.stroke; if (!k) return;
+    const v = Math.hypot(h.vx, h.vy); k.peak = Math.max(k.peak, v);
+    if (!lost && v > k.peak * .5) {
+      if ((h.vx * k.ux + h.vy * k.uy) / (v || 1) < .75 || now - k.t > 700) h.stroke = null;
+      return;
+    }
+    h.stroke = null; h.sweep = Math.sign(k.ux) || 1;
+    this.queue.push({ g: k.g, h, sx: k.ux, t: now });
+  }
+  // İki el birlikte hareket ediyorsa tek el savurması sayma
+  flush(now) {
+    const both = this.hands.filter(h => now - h.seen < 300).length > 1;
+    const ups = this.queue.filter(q => q.g === 'up');
+    if (ups.length > 1 && ups[0].h !== ups[1].h) return void this.fire('rise', ups[0].h, now);
+    for (const q of this.queue) if (now - q.t >= (both ? 260 : 0)) { this.queue.length = 0; this.fire(q.g, q.h, now); return; }
+  }
+
+  // Çember: parmak ucunun yolu aynı yöne doğru bir tura yakın dönerse. Yumruk dışında her pozla olur.
+  circle(h, now) {
+    const Q = h.trail, tip = { x: (h.p[8].x + h.p[12].x) / 2, y: (h.p[8].y + h.p[12].y) / 2 }, src = h.raw === 'point' || h.g === 'point' ? h.p[8] : tip;
+    if (h.raw === 'fist' || h.g === 'fist') { Q.length = 0; return; }
+    // Poz değişince nokta sıçramasın: yolu avuca göre kaymayla birlikte sürdür
+    const mode = src === tip ? 1 : 0;
+    if (Q.length && h.mode !== mode) { const l = Q[Q.length - 1], ox = src.x - l.x, oy = src.y - l.y; for (const q of Q) { q.x += ox; q.y += oy; } }
+    h.mode = mode;
+    if (!Q.length || d2(Q[Q.length - 1], src) > h.s * .3) Q.push({ x: src.x, y: src.y, t: now });
+    while (Q.length && now - Q[0].t > 2800) Q.shift();
+    if (Q.length < 7) return;
+    let sum = 0, abs = 0, i = Q.length - 1;
     for (; i >= 2; i--) {
-      const a1 = Math.atan2(T[i].y - T[i - 1].y, T[i].x - T[i - 1].x), a0 = Math.atan2(T[i - 1].y - T[i - 2].y, T[i - 1].x - T[i - 2].x);
-      turn += Math.atan2(Math.sin(a1 - a0), Math.cos(a1 - a0));
-      if (Math.abs(turn) > 5.3) break;
+      const a = wrap(Math.atan2(Q[i].y - Q[i - 1].y, Q[i].x - Q[i - 1].x) - Math.atan2(Q[i - 1].y - Q[i - 2].y, Q[i - 1].x - Q[i - 2].x));
+      sum += a; abs += Math.abs(a); if (Math.abs(sum) > 4.9) break;
     }
-    if (Math.abs(turn) <= 5.3) return;
-    const seg = T.slice(Math.max(0, i - 2)), xs = seg.map(q => q.x), ys = seg.map(q => q.y);
-    const w = Math.max(...xs) - Math.min(...xs), hh = Math.max(...ys) - Math.min(...ys);
-    if (Math.min(w, hh) > h.s * .7 && Math.min(w, hh) / Math.max(w, hh) > .4 && d2(seg[0], tip) < Math.max(w, hh) * .7) {
-      h.ring = { x: (Math.max(...xs) + Math.min(...xs)) / 2, y: (Math.max(...ys) + Math.min(...ys)) / 2, r: (w + hh) / 4, dir: Math.sign(turn) };
-      this.fire(h, 'circle', now, 1200); T.length = 0;
-    }
+    if (Math.abs(sum) <= 4.9 || Math.abs(sum) < abs * .72) return;
+    const seg = Q.slice(i - 2 < 0 ? 0 : i - 2), xs = seg.map(q => q.x), ys = seg.map(q => q.y);
+    const w = Math.max(...xs) - Math.min(...xs), hh = Math.max(...ys) - Math.min(...ys), lo = Math.min(w, hh), hi = Math.max(w, hh);
+    if (lo > h.s * .6 && lo / hi > .35 && d2(seg[0], src) < hi * .85) this.fire('circle', h, now, { ring: { x: (Math.max(...xs) + Math.min(...xs)) / 2, y: (Math.max(...ys) + Math.min(...ys)) / 2, r: (w + hh) / 4, dir: Math.sign(sum) } });
   }
 
   static pairOf(a, b) {
-    const s = (a.s + b.s) / 2, d = d2(a.palm, b.palm);
-    const spread = h => ['open', 'four'].includes(h.raw) || ['open', 'four'].includes(h.g);
-    const it = d2(a.p[8], b.p[8]), tt = d2(a.p[4], b.p[4]);
-    const midI = (a.p[8].y + b.p[8].y) / 2, midT = (a.p[4].y + b.p[4].y) / 2;
-    if (it < s * .55 && tt < s * .55 && midT - midI > s * .4 && d > s * .8) return 'heart';
-    if (spread(a) && spread(b)) return d < s * 1.05 ? 'prayer' : d > s * 1.5 ? 'bridge' : null;
-    if (a.g === 'fist' && b.g === 'fist') return 'fists';
-    if (a.g === 'gun' && b.g === 'gun') return 'frame';
+    const s = (a.s + b.s) / 2, d = d2(a.palm, b.palm), fist = h => h.g === 'fist' || h.raw === 'fist', flat = h => FLAT.includes(h.raw) || FLAT.includes(h.g);
+    // Çapraz: önkol+el doğruları X yapar
+    const line = h => [{ x: h.p[0].x * 2.6 - h.p[9].x * 1.6, y: h.p[0].y * 2.6 - h.p[9].y * 1.6 }, h.p[9]];
+    const [a0, a1] = line(a), [b0, b1] = line(b), side = (p, q, r) => (q.x - p.x) * (r.y - p.y) - (q.y - p.y) * (r.x - p.x);
+    if (d < s * 2.6 && Math.abs(wrap(a.dir - b.dir)) > .7 && side(a0, a1, b0) * side(a0, a1, b1) < 0 && side(b0, b1, a0) * side(b0, b1, a1) < 0) return 'cross';
+    if (fist(a) && fist(b)) return 'fists';
+    if (flat(a) && flat(b)) return d < s * 1.1 ? 'prayer' : d > s * 1.7 ? 'bridge' : null;
     return null;
   }
 
   two(hs, now) {
-    let g = null;
+    let g = null, ab = null; const L = this.link;
     if (hs.length === 2) {
-      g = Tracker.pairOf(hs[0], hs[1]);
-      this.near = d2(hs[0].palm, hs[1].palm) < (hs[0].s + hs[1].s) * .95 && hs.every(h => ['open', 'four'].includes(h.raw)) ? now : null;
-    } else if (hs.length === 1 && this.near && ['open', 'four', null].includes(hs[0].raw)) {
-      // Eller birleşince kamera çoğu zaman tek el görür: yakınlaşma sonrası tek el = birleşik avuç
-      if (this.pair === 'prayer' || now - this.near < 500) g = 'prayer';
-    } else if (hs.length === 1) this.near = null;
-    const ab = hs.length === 2 ? hs : hs.length === 1 && g ? [hs[0], hs[0]] : null;
-    if (g === this.pair) { this.pairMiss = 0; this.pairN = 0; if (g) this.pairHands = ab; return; }
-    if (g && g === this.pairCand) this.pairN++; else { this.pairCand = g; this.pairN = 1; }
-    this.pairMiss++;
-    if ((g && this.pairN >= HOLD) || (!g && this.pairMiss >= LOSE)) {
+      const [a, b] = hs.slice().sort((x, y) => x.id - y.id); ab = [a, b]; g = Tracker.pairOf(a, b);
+      const s = (a.s + b.s) / 2, d = d2(a.palm, b.palm) / s, ang = Math.atan2(b.palm.y - a.palm.y, b.palm.x - a.palm.x), last = L[L.length - 1];
+      const key = a.id + ':' + b.id; if (last && last.key !== key && last.d > 1.6) L.length = 0;
+      const closing = L.some(q => q.key === key && now - q.t < 350 && q.d - d > .35);
+      if ((d < 1.3 || (d < 2.1 && closing)) && Math.max(a.born, b.born) < now - 230 && a.raw !== 'fist' && b.raw !== 'fist') this.near = now;
+      L.push({ t: now, d, key, pa: a.palm, pb: b.palm, ang: last && last.key === key ? last.ang + wrap(ang - last.ang) : ang });
+      while (L.length && now - L[0].t > 1500) L.shift();
+      const cur = L[L.length - 1], recent = L.filter(q => now - q.t < 1000), min = recent.reduce((m, q) => q.d < m.d ? q : m, cur);
+      const free = a.raw !== 'fist' && b.raw !== 'fist';
+      const start = this.near && now - this.near < 900 ? Math.min(min.d, 1.3) : min.d;
+      // Bir el dururken öteki geziniyorsa bu, iki el hareketi değildir
+      const moved = (q, n) => q.key !== key || Math.min(d2(q.pa, a.palm), d2(q.pb, b.palm)) > s * n;
+      if (free && moved(min, .35) && start < 2 && d > 2.7 && d - start > 1.2) this.fire('tear', { a, b, palm: { x: (a.palm.x + b.palm.x) / 2, y: (a.palm.y + b.palm.y) / 2 }, s }, now);
+      else if (free && L.length > 3) {
+        const same = L.filter(q => q.key === key && q.d > 1.25);
+        if (same.length > 3 && Math.abs(cur.ang - same[0].ang) > 1.05 && moved(same[0], .6)) this.fire('wheel', { a, b, palm: { x: (a.palm.x + b.palm.x) / 2, y: (a.palm.y + b.palm.y) / 2 }, s, spin: Math.sign(cur.ang - same[0].ang) }, now);
+      }
+    } else if (hs.length === 1 && this.near && hs[0].raw !== 'fist') {
+      // Avuçlar birleşince kamera çoğu zaman tek el görür
+      if (this.pair === 'prayer' || now - this.near < 600) { g = 'prayer'; ab = [hs[0], hs[0]]; }
+    }
+    if (g !== 'prayer' && this.near && now - this.near > 1200) this.near = null;
+    if (g && g === this.pair) { this.pairSeen = now; this.pairHands = ab; this.pairCand = null; return; }
+    if (g !== this.pairCand) { this.pairCand = g; this.pairAt = now; }
+    if (g ? now - this.pairAt >= T.pairHold : this.pair && now - this.pairSeen > T.pairLose) {
       if (this.pair) this.emit('end', this.pair, null);
-      this.pair = g; this.pairN = this.pairMiss = 0; this.pairHands = ab || this.pairHands;
+      this.pair = g; this.pairSeen = now; this.pairHands = ab;
       if (g) this.emit('start', g, null);
     }
   }

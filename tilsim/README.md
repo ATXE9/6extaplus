@@ -1,6 +1,6 @@
 # Tılsım Eli
 
-Kamerayla el hareketlerini tanıyıp ekranda büyü efektleri çıkaran özgün Android oyunu (24 büyü).
+Kamerayla el hareketlerini tanıyıp ekranda büyü efektleri çıkaran özgün Android oyunu (21 büyü).
 El algılama telefonda çalışır; görüntü hiçbir yere gönderilmez.
 
 - `web/`: oyun (hareket tanıma `js/gestures.js`, büyüler `js/spells.js`)
