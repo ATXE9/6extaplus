@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Tılsım Eli</title><link rel="stylesheet" href="style.css"></head><body>
+<video id="cam" playsinline muted autoplay></video>
+<canvas id="fx"></canvas>
+<div id="hud" hidden>
+  <div id="top"><div id="count"></div><div id="score" hidden></div><button id="flip">Kamerayı çevir</button></div>
+  <div id="target" hidden><canvas width="152" height="152"></canvas><div><b></b><span></span></div></div>
+  <div id="name" aria-live="polite"></div>
+  <p id="hint">Elini kameraya göster</p>
+  <div id="bar"><button id="bBook">Büyü kitabı</button><button id="bTask">Görev</button><button id="bSound">Ses açık</button></div>
+</div>
+<section id="book" hidden><header><h2>Büyü kitabı</h2><button id="bClose">Kapat</button></header><div id="list"></div></section>
+<section id="over" hidden><p id="oText"></p><strong id="oScore"></strong><p id="oBest"></p><button class="main" id="oAgain">Tekrar oyna</button><button id="oFree">Serbest büyü</button></section>
+<section id="start"><canvas id="logo" width="640" height="560"></canvas><h1>Tılsım Eli</h1>
+  <p>Elini oynat, büyün ekranda belirsin. 24 büyü var. Görüntün telefonundan çıkmaz.</p>
+  <p id="msg" role="status" hidden></p>
+  <button class="main" id="go">Kamerayı aç ve başla</button><button id="settings" hidden>Uygulama ayarlarını aç</button></section>
+<script type="module" src="js/main.js"></script></body></html>
