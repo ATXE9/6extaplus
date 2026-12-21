@@ -73,6 +73,8 @@ var cause := ""
 var fight_logged := false
 var dead := false
 var kill_mode := false   # this fight goes on until the other one is dead
+var murder_arrest := false
+var wanted := false     # murder found out while at sea
 
 func _ready() -> void:
 	visible = false
@@ -923,6 +925,21 @@ func _run(dt: float) -> void:
 					wood = maxi(0, wood - 8)
 					travel_goal = false
 					G.main.voyage(self, tgt)
+		"bury":
+			if not is_instance_valid(tgt) or tgt.kind != "secret":
+				finish(); return
+			if phase == "go":
+				if _move(dt):
+					phase = "act"; timer = 8.0
+			else:
+				timer -= dt
+				walk_phase += dt * 8.0
+				tgt.progress = clampf(1.0 - timer / 8.0, 0.0, 1.0)
+				tgt.queue_redraw()
+				if timer <= 0.0:
+					tgt.progress = 1.0
+					say("Kimse görmedi...", 2.0)
+					finish()
 		"jail":
 			if _move(dt):
 				timer -= dt
@@ -1065,6 +1082,8 @@ func arrive_travel(p: Vector2) -> void:
 	landed = true
 	set_process(true)
 	G.log_event("%s %s vardı" % [nick, G.dat(G.region_name(p))], Color("#9be7ff"))
+	if wanted:
+		arrest_for_murder.call_deferred()
 	say("Yeni bir ada!" if G.region_at(p) == 1 else "Eve döndüm!")
 	G.changed.emit()
 	finish()
@@ -1114,7 +1133,76 @@ func _killed_by(by) -> void:
 			if w.position.distance_to(position) < 500.0:
 				w.psych -= 12.0
 	by.finish()
+	# nobody around to see it? the killer may hide the body
+	var seen := false
+	for w in G.agents:
+		if w != self and w != by and w.landed and w.mode != "sleep" and w.position.distance_to(position) < 350.0:
+			seen = true
+	if not seen and randf() < 0.6 and G.tile(position) not in [0, 4, 9]:
+		_hidden_by(by)
+		return
 	die("öldürüldü", "Gün %d · %s tarafından öldürüldü" % [G.day, by.nick], "%s, %s öldürdü!" % [by.nick, G.acc(nick)])
+
+## The body is left where it fell and the killer buries it in secret.
+func _hidden_by(by) -> void:
+	dead = true
+	var s: Structure = G.main.add_structure("secret", position, null)
+	s.owner_name = nick
+	s.note = by.nick
+	s.fuel = float(id)
+	s.progress = 0.0
+	var lk := look()
+	lk.mode = ""
+	lk.moving = false
+	s.set_meta("look", lk)
+	G.log_event("%s, %s öldürdü ve cesedi gizlice gömüyor..." % [by.nick, G.acc(nick)], Color("#b388ff"))
+	by.begin("bury", s, position + Vector2(18, 0), "Bir şeyler kazıyor")
+	by.timer = 8.0
+	remove()
+
+## A hidden body was found: turn it into a grave and arrest the killer.
+static func reveal(s: Structure, finder) -> void:
+	var victim := s.owner_name
+	var killer_name := s.note
+	var vid := int(s.fuel)
+	s.kind = "grave"
+	s.note = "Gün %d · %s tarafından öldürüldü" % [G.day, killer_name]
+	s.set_process(false)
+	s.queue_redraw()
+	G.log_event("%s gizli bir mezar buldu: %s öldürülmüş!" % [finder.nick, victim], Color("#ff4d4d"))
+	finder.say("Burada bir ceset var!", 2.5)
+	for o in G.agents:
+		if o.aff.get(vid, 0.0) > 30.0:
+			o.joy -= 20.0
+			o.psych -= 12.0
+	var k = null
+	for o in G.agents:
+		if o.nick == killer_name:
+			k = o
+	if k == null:
+		G.log_event("Katil %s artık adada değil" % killer_name, Color("#cfcfcf"))
+		return
+	for o in G.agents:
+		if o != k:
+			o.aff[k.id] = o.aff.get(k.id, 0.0) - 40.0
+	if not k.landed:
+		k.wanted = true
+		G.log_event("Katil %s! Karaya çıkınca yakalanacak" % killer_name, Color("#ffd54a"))
+		return
+	k.arrest_for_murder()
+
+func arrest_for_murder() -> void:
+	wanted = false
+	kill_mode = false
+	if task == "bury" and is_instance_valid(tgt):
+		tgt.progress = 1.0
+	finish()
+	murder_arrest = true
+	order("jail")
+	murder_arrest = false
+	jailed = JAIL_TIME * 2.0
+	G.log_event("%s cinayetten tutuklandı!" % nick, Color("#ffd54a"))
+	say("Ben yapmadım!", 2.5)
 
 func die(reason: String, note := "", log_text := "") -> void:
 	if dead:
@@ -1203,7 +1291,8 @@ func order(cmd: String, arg = null) -> void:
 		"jail":
 			jailed = JAIL_TIME
 			position = G.main.jail_pos + Vector2(randf_range(-50, 50), randf_range(-20, 20))
-			G.log_event("%s tutuklandı!" % nick, Color("#ffd54a"))
+			if not murder_arrest:
+				G.log_event("%s tutuklandı!" % nick, Color("#ffd54a"))
 			say(G.say_line("jail"))
 			begin("jail", null, position, "Hapiste")
 			timer = 3.0

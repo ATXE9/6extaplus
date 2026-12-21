@@ -32,7 +32,7 @@ func _ready() -> void:
 		light.energy = 1.1
 		light.position = Vector2(0, -10)
 		add_child(light)
-	set_process(kind == "fire" or kind == "snowman")
+	set_process(kind == "fire" or kind == "snowman" or kind == "secret")
 
 func burning() -> bool:
 	return kind == "fire" and fuel > 0
@@ -40,7 +40,11 @@ func burning() -> bool:
 func done() -> bool:
 	return progress >= 1.0
 
+var check := 1.0
 func _process(delta: float) -> void:
+	if kind == "secret":
+		_search(delta)
+		return
 	if kind == "snowman":
 		if G.snow < 0.15:
 			progress -= delta * G.speed / 60.0
@@ -67,6 +71,7 @@ func _draw() -> void:
 		"fire": _fire()
 		"grave": _grave()
 		"snowman": _snowman()
+		"secret": _secret()
 
 func _house() -> void:
 	var w := 74.0
@@ -121,6 +126,41 @@ func _snowman() -> void:
 	draw_circle(Vector2(0, -32), 1.5, Art.OL)
 	Art.rect_ol(self, Rect2(-7, -72, 14, 10), Color("#2b2b2b"), 2.0)
 	draw_rect(Rect2(-10, -63, 20, 3), Color("#2b2b2b"))
+
+## Someone walking by may notice a hidden body (easy while not yet buried).
+func _search(delta: float) -> void:
+	check -= delta * G.speed
+	if check > 0.0:
+		return
+	check = 1.0
+	for a in G.agents:
+		if not a.landed or a.nick == note or a.mode == "sleep" or a.jailed > 0.0:
+			continue
+		var d: float = a.position.distance_to(position)
+		var p := 0.0
+		if progress < 1.0:
+			p = 0.6 if d < 160.0 else 0.0
+		elif d < 70.0:
+			p = {"Avcı": 0.12, "Doktor": 0.1, "Korkak": 0.02}.get(a.pers, 0.05)
+		if p > 0.0 and randf() < p:
+			Agent.reveal(self, a)
+			return
+
+func _secret() -> void:
+	if progress < 1.0:
+		# the body still lies on the ground, half covered with earth
+		if has_meta("look"):
+			draw_set_transform(Vector2(0, -4), -PI / 2, Vector2.ONE)
+			Art.person(self, get_meta("look"))
+			draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
+		else:
+			Art.ellipse(self, Vector2(0, -4), 26, 9, Color("#8a7a68"))
+		Art.ellipse(self, Vector2(6, 0), 30 * progress, 10 * progress, Color("#6b4f33"))
+		return
+	# buried: only a small patch of fresh earth
+	Art.ellipse(self, Vector2(0, 0), 22, 7, Color(0.42, 0.31, 0.2, 0.55))
+	draw_circle(Vector2(-8, -1), 2.0, Color(0.3, 0.22, 0.15, 0.6))
+	draw_circle(Vector2(7, 1), 1.6, Color(0.3, 0.22, 0.15, 0.6))
 
 func _grave() -> void:
 	Art.shadow(self, Vector2(0, 2), 16, 5)

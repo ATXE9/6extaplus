@@ -372,6 +372,19 @@ func _shot() -> void:
 			select(null)
 			w.order("volcano")
 			await get_tree().create_timer(float(args.throw)).timeout
+	if args.has("murder") and G.agents.size() > 2:
+		var k: Agent = G.agents[0]
+		var v: Agent = G.agents[1]
+		v.position = k.position + Vector2(40, 0)
+		cam.position = v.position + Vector2(0, 60)
+		v._hidden_by(k)
+		if args.murder == "find":
+			await get_tree().create_timer(4.0).timeout
+			var f: Agent = G.agents[1]
+			f.position = k.position + Vector2(80, 20)
+			await get_tree().create_timer(3.0).timeout
+		else:
+			await get_tree().create_timer(float(args.murder)).timeout
 	if args.has("kill") and G.agents.size() > 1:
 		var v: Agent = G.agents[0]
 		cam.position = v.position + Vector2(0, -20)
