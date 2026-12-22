@@ -29,6 +29,13 @@ var history: Array = []
 var weather := "Güneşli"
 var weather_t := 200.0
 var snow := 0.0
+var town := Vector2.INF   # centre of the city on Ana Ada (chosen when the first building goes up)
+const CITY_COST := 5      # wood for one city building
+const CITY_ORDER := ["belediye", "cesme", "dukkan", "firin", "pazar", "lamba", "dukkan", "kule", "pazar", "lamba", "firin", "dukkan",
+	"cesme", "lamba", "kule", "dukkan", "pazar", "firin", "lamba", "dukkan", "kule", "pazar", "lamba", "dukkan"]
+const CITY_NAMES := {"belediye": "belediye binası", "cesme": "çeşme", "dukkan": "dükkan", "firin": "fırın", "pazar": "pazar tezgahı", "lamba": "sokak lambası", "kule": "saat kulesi"}
+var war_t := 0.0        # seconds of team war left (0 = peace)
+var war_logged := false
 var auto_arrive := true   # newcomers wash up on their own each day
 var erupt_next := 400.0
 var off: Array = []      # Volkan Adası parts turned off after a crash while drawing them
@@ -163,8 +170,192 @@ func _region(idx: int, nm: String, bin: String, inf: Dictionary, off: Vector2, s
 func renew_resources() -> void:
 	for r in resources:
 		if is_instance_valid(r):
+			r.visible = true
+			if r.has_meta("cleared"): r.remove_meta("cleared")
 			r.renew()
-	log_event("Ada yenilendi: ağaçlar, çalılar ve taşlar geri geldi!", Color("#b9fbc0"))
+	var n := 0
+	for s in structures.duplicate():
+		if is_instance_valid(s) and s.kind == "city":
+			structures.erase(s)
+			s.queue_free()
+			n += 1
+	town = Vector2.INF
+	log_event("Ada yenilendi: ağaçlar, çalılar ve taşlar geri geldi!" + (" Şehir kaldırıldı." if n > 0 else ""), Color("#b9fbc0"))
+
+# ------------------------------------------------------------------ teams
+func chief_of(team: int):
+	for a in agents:
+		if a.team == team and a.chief:
+			return a
+	return null
+
+## Every team with members has exactly one president.
+func fix_chiefs() -> void:
+	for tm in [1, 2]:
+		var found = null
+		for a in agents:
+			if a.team != tm:
+				continue
+			if a.chief:
+				if found: a.chief = false
+				else: found = a
+		if found == null:
+			var best = null
+			for a in agents:
+				if a.team == tm and a.jailed <= 0.0 and (best == null or a.psych + a.health > best.psych + best.health):
+					best = a
+			if best:
+				best.chief = true
+				log_event("%s, %s takımın başkanı oldu" % [best.nick, Agent.TEAMS[tm]], Agent.TEAM_COL[tm] if tm == 1 else Color("#eeeeee"))
+				best.queue_redraw()
+	for a in agents:
+		if a.team == 0:
+			a.chief = false
+
+func team_size(tm: int, able := false) -> int:
+	var n := 0
+	for a in agents:
+		if a.team == tm and a.landed and a.jailed <= 0.0 and (not able or (a.health > 30.0 and a.task != "knocked")):
+			n += 1
+	return n
+
+func start_war(by) -> bool:
+	if war_t > 0.0:
+		return false
+	if team_size(1) == 0 or team_size(2) == 0:
+		log_event("Savaş için iki takımda da kişi olmalı", Color("#ff8a80"))
+		return false
+	war_t = 150.0
+	var other: String = Agent.TEAMS[2 if by.team == 1 else 1]
+	log_event("SAVAŞ! %s takımın başkanı %s, %s takıma savaş açtı!" % [Agent.TEAMS[by.team], by.nick, other], Color("#ff5252"))
+	by.say("Savaş başlasın! Saldırın!", 3.0)
+	for a in agents:
+		if a.team != 0 and a.landed and a.jailed <= 0.0 and not a.task in ["knocked", "jail"]:
+			a.ordered = false
+			a.finish()
+			a.decide()
+		elif a.team == 0 and randf() < 0.5:
+			a.say(["Ben karışmam!", "Takımsızım, beni bırakın!", "Yine mi savaş..."][randi() % 3])
+	return true
+
+func end_war(reason := "") -> void:
+	if war_t <= 0.0:
+		return
+	war_t = 0.0
+	var s1: int = team_size(1, true)
+	var s2: int = team_size(2, true)
+	var txt := "Savaş bitti! "
+	var win := 0
+	if s1 > s2: win = 1
+	elif s2 > s1: win = 2
+	if reason != "":
+		txt += reason + " "
+	txt += ("Berabere!" if win == 0 else "%s takım kazandı! (%d - %d ayakta)" % [Agent.TEAMS[win], maxi(s1, s2), mini(s1, s2)])
+	log_event(txt, Color("#ffd54a"))
+	for a in agents:
+		if a.team == 0:
+			continue
+		if a.task == "fight" and is_instance_valid(a.tgt) and a.tgt.team != 0 and a.tgt.team != a.team:
+			a.finish()
+		if win == a.team:
+			a.joy += 20.0
+			a.psych += 8.0
+			if a.chief: a.say("Zafer bizim!", 3.0)
+		elif win != 0:
+			a.joy -= 15.0
+			a.psych -= 8.0
+
+func war_tick(dt: float) -> void:
+	if war_t <= 0.0:
+		return
+	war_t -= dt
+	if team_size(1, true) == 0 or team_size(2, true) == 0:
+		end_war("Bir takımda ayakta kimse kalmadı.")
+	elif war_t <= 0.0:
+		war_t = 0.01
+		end_war()
+
+# ------------------------------------------------------------------ city
+const PLOT := Vector2(150, 140)
+
+## Trees and bushes standing where a city building goes are cut down.
+func clear_plot(q: Vector2) -> void:
+	for r in resources:
+		if not is_instance_valid(r):
+			continue
+		var d: Vector2 = r.position - q
+		if absf(d.x) < 75.0 and d.y > -55.0 and d.y < 115.0:
+			r.amount = 0
+			r.visible = false
+			r.set_meta("cleared", true)
+
+func _plot_free(q: Vector2, _occ := {}) -> bool:
+	if region_at(q) != 0:
+		return false
+	for d in [Vector2.ZERO, Vector2(-55, -20), Vector2(55, -20), Vector2(-55, 30), Vector2(55, 30)]:
+		if not tile(q + d) in [1, 2, 3, 5]:
+			return false
+	if q.distance_to(main.jail_pos) < 280.0:
+		return false
+	for s in structures:
+		if is_instance_valid(s) and s.position.distance_to(q) < 100.0:
+			return false
+	return true
+
+func _occupancy() -> Dictionary:
+	return {}
+
+## Plot spots around the town centre, nearest first.
+func _plots(c: Vector2) -> Array:
+	var out := []
+	for j in range(-4, 5):
+		for i in range(-4, 5):
+			out.append(c + Vector2(i * PLOT.x, j * PLOT.y))
+	out.sort_custom(func(a, b): return a.distance_squared_to(c) < b.distance_squared_to(c))
+	return out
+
+func _choose_town(occ: Dictionary) -> void:
+	var r: Region = regions[0]
+	var best := Vector2.INF
+	var bs := -1
+	var tried := 0
+	for k in 1500:
+		if tried >= 40:
+			break
+		var c := r.off + Vector2(randf_range(500, r.size - 500), randf_range(500, r.size - 500))
+		if not tile(c) in [1, 2, 5] or not _plot_free(c, occ):
+			continue
+		tried += 1
+		var n := 0
+		for q in _plots(c):
+			if _plot_free(q, occ): n += 1
+		if n > bs:
+			bs = n
+			best = c
+	town = best
+
+## Where the next city building goes (INF if the city is full or no room).
+func next_city_plot() -> Vector2:
+	var occ := _occupancy()
+	if town == Vector2.INF:
+		_choose_town(occ)
+		if town == Vector2.INF:
+			return town
+	for q in _plots(town):
+		for d in [Vector2.ZERO, Vector2(40, 0), Vector2(-40, 0), Vector2(0, 35), Vector2(0, -35)]:
+			if _plot_free(q + d, occ):
+				return q + d
+	return Vector2.INF
+
+func city_count() -> int:
+	var n := 0
+	for s in structures:
+		if is_instance_valid(s) and s.kind == "city":
+			n += 1
+	return n
+
+func next_city_type() -> String:
+	return CITY_ORDER[city_count() % CITY_ORDER.size()]
 
 ## Each new day the island wears out a little: some trees dry up, some bushes run empty.
 func wear_resources() -> void:
@@ -180,7 +371,7 @@ func wear_resources() -> void:
 func resource_counts() -> Dictionary:
 	var c := {"wood": [0, 0], "stone": [0, 0], "food": [0, 0]}
 	for r in resources:
-		if not is_instance_valid(r):
+		if not is_instance_valid(r) or r.has_meta("cleared"):
 			continue
 		var k := "food" if r.is_food_kind() else ("stone" if r.kind in ["rock", "obsidian"] else "wood")
 		c[k][0] += r.amount
@@ -199,6 +390,13 @@ func nearest_water(p: Vector2) -> Vector2:
 		if d < bd:
 			bd = d
 			best = q
+	for s in structures:   # city fountains count as water
+		if is_instance_valid(s) and s.kind == "city" and s.note == "cesme" and s.done() and region_at(s.position) == ri:
+			var q: Vector2 = s.position + Vector2(0, 30)
+			var d: float = q.distance_squared_to(p)
+			if d < bd:
+				bd = d
+				best = q
 	return best
 
 func region_at(p: Vector2) -> int:

@@ -211,6 +211,9 @@ func _process(delta: float) -> void:
 		return
 	upd = 0.25
 	day_lbl.text = "Gün %d · %s · %s%s" % [G.day, G.clock(), G.weather, " · Gece" if G.is_night() else ""]
+	if G.war_t > 0.0:
+		day_lbl.text = "SAVAŞ! " + day_lbl.text
+	day_lbl.modulate = Color(1, 0.55, 0.5) if G.war_t > 0.0 else Color(1, 1, 1)
 	_refresh_top()
 	speed_btn.text = "%dx" % int(G.speed)
 	if panel.visible:
@@ -260,9 +263,9 @@ func _panel() -> void:
 	v.add_child(p_inv)
 	var f := HFlowContainer.new()
 	v.add_child(f)
-	var cmds := [["house", "Ev yap"], ["eat", "Ye"], ["drink", "Su iç"], ["hunt", "Avlan"], ["sleep", "Uyu"], ["swim", "Yüz"],
+	var cmds := [["house", "Ev yap"], ["city", "Şehre bina yap"], ["eat", "Ye"], ["drink", "Su iç"], ["hunt", "Avlan"], ["sleep", "Uyu"], ["swim", "Yüz"],
 		["talk", "Konuş"], ["attack", "Saldır"], ["kill", "Öldür"], ["wood", "Odun topla"], ["fire", "Ateş yak"], ["follow", "Takip et"],
-		["design", "Tasarım değiştir"], ["color", "Renk"], ["team", "Takım"], ["jail", "Tutukla"], ["travel", "Volkan Adası'na git"], ["leave", "Tekne yap, adadan git"], ["kick", "Adadan çıkar"]]
+		["design", "Tasarım değiştir"], ["color", "Renk"], ["team", "Takım"], ["chief", "Başkan yap"], ["war", "Savaş başlat"], ["jail", "Tutukla"], ["travel", "Volkan Adası'na git"], ["leave", "Tekne yap, adadan git"], ["kick", "Adadan çıkar"]]
 	for c in cmds:
 		var b := _btn(c[1], _cmd.bind(c[0]))
 		b.add_theme_font_size_override("font_size", 21)
@@ -298,7 +301,12 @@ func _update_agent() -> void:
 		p_btns.jail.add_theme_stylebox_override(st, _sb(vcol, 14, 14))
 	p_btns.travel.text = "Yolculuktan vazgeç" if a.travel_goal else ("%s git" % G.dat(a.dest_name()))
 	p_btns.travel.disabled = not a.landed
-	p_btns.team.text = "Takım: %s" % Agent.TEAMS[a.team]
+	p_btns.team.text = "Takım: %s%s" % [Agent.TEAMS[a.team], " (Başkan)" if a.chief else ""]
+	p_btns.chief.visible = a.team != 0 and not a.chief
+	p_btns.war.visible = a.chief
+	p_btns.war.text = "Savaşı bitir" if G.war_t > 0.0 else "Savaş başlat"
+	for st in ["normal", "hover"]:
+		p_btns.war.add_theme_stylebox_override(st, _sb(Color("#c0392b"), 14, 14))
 	p_btns.follow.text = "Takibi bırak" if G.main.follow == a else "Takip et"
 	p_btns.leave.text = "Gitmekten vazgeç" if a.leave_goal else "Tekne yap, adadan git"
 
@@ -317,8 +325,21 @@ func _cmd(c: String) -> void:
 			open_create(a)
 		"color":
 			a.shirt = Color(SWATCH[randi() % SWATCH.size()])
+		"chief":
+			for o in G.agents:
+				if o.team == a.team: o.chief = false
+			a.chief = true
+			G.log_event("%s, %s takımın yeni başkanı oldu" % [a.nick, Agent.TEAMS[a.team]], Color("#ffd54a"))
+			a.say("Başkanınız benim!", 2.0)
+		"war":
+			if G.war_t > 0.0:
+				G.end_war("%s barış istedi." % a.nick)
+			else:
+				G.start_war(a)
 		"team":
 			a.team = (a.team + 1) % Agent.TEAMS.size()
+			a.chief = false
+			G.fix_chiefs()
 			for o in G.agents:
 				if o != a and o.team == a.team and a.team != 0:
 					a.aff[o.id] = max(a.aff.get(o.id, 0.0), 40.0)

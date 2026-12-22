@@ -44,7 +44,7 @@ func take() -> void:
 func tick(dt: float) -> void:
 	if amount >= max_amount:
 		return
-	if not is_food_kind():
+	if not is_food_kind() or has_meta("cleared"):
 		return  # cut trees and broken rocks do not come back (use "Malzemeleri yenile")
 	if G.snow > 0.5:
 		return  # nothing grows under the snow

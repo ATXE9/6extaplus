@@ -208,6 +208,32 @@ func _ready() -> void:
 					break)
 	if args.has("leave"):
 		get_tree().create_timer(20.0).timeout.connect(func(): if G.agents.size() > 0: G.agents[0].order("leave"))
+	if args.has("teams"):
+		get_tree().create_timer(12.0).timeout.connect(func():
+			for i in G.agents.size():
+				G.agents[i].team = 1 + i % 2
+			if G.agents.size() > 0: G.agents[0].chief = true
+			G.fix_chiefs())
+	if args.has("war"):
+		get_tree().create_timer(float(args.war)).timeout.connect(func():
+			var c = G.chief_of(1)
+			if c: G.start_war(c))
+	if args.has("city"):
+		get_tree().create_timer(10.0).timeout.connect(func():
+			for i in int(args.city):
+				var p := G.next_city_plot()
+				if p == Vector2.INF: break
+				var typ := G.next_city_type()
+				var b := add_structure("city", p, null)
+				b.note = typ
+				G.clear_plot(p)
+				b.progress = 1.0 if i < int(args.city) - 1 else 0.5
+			print("CITY at ", G.town, " n=", G.city_count())
+			cam.position = G.town + Vector2(0, -40))
+	if args.has("renew"):
+		get_tree().create_timer(float(args.renew)).timeout.connect(func():
+			G.renew_resources()
+			print("RENEW city=", G.city_count(), " res=", G.resource_counts()))
 	if args.has("deplete"):
 		get_tree().create_timer(15.0).timeout.connect(_debug_deplete)
 	if args.has("shot"):
@@ -276,7 +302,7 @@ func save_game() -> void:
 	var hist := []
 	for h in G.history:
 		hist.append([h[0], h[1].to_html(), h[2], h[3]])
-	var d := {"v": 1, "weather": G.weather, "weather_t": G.weather_t, "snow": G.snow, "erupt": G.erupt_next, "auto": G.auto_arrive, "day": G.day, "hours": G.hours, "next_id": G.next_id, "st": st, "ag": ag, "res": res,
+	var d := {"v": 1, "weather": G.weather, "weather_t": G.weather_t, "snow": G.snow, "erupt": G.erupt_next, "auto": G.auto_arrive, "war": G.war_t, "town": ([G.town.x, G.town.y] if G.town != Vector2.INF else []), "day": G.day, "hours": G.hours, "next_id": G.next_id, "st": st, "ag": ag, "res": res,
 		"hist": hist, "cam": [cam.position.x, cam.position.y, cam.zoom.x]}
 	var f := FileAccess.open(SAVE + ".tmp", FileAccess.WRITE)
 	if f == null:
@@ -295,6 +321,9 @@ func load_game() -> bool:
 	G.snow = float(d.get("snow", 0.0))
 	G.erupt_next = float(d.get("erupt", 400.0))
 	G.auto_arrive = bool(d.get("auto", true))
+	G.war_t = float(d.get("war", 0.0))
+	var tw: Array = d.get("town", [])
+	G.town = Vector2(tw[0], tw[1]) if tw.size() == 2 else Vector2.INF
 	G.hours = float(d.hours)
 	G.next_id = int(d.next_id)
 	var res: Array = d.res
@@ -308,6 +337,8 @@ func load_game() -> bool:
 		s2.owner_name = x.o
 		s2.note = x.get("n", "")
 		s2.roof = Color(x.r)
+		if s2.kind == "city":
+			G.clear_plot(s2.position)
 	for a in d.ag:
 		var ag := Agent.new()
 		world.add_child(ag)
@@ -598,6 +629,7 @@ func select(a: Agent) -> void:
 	ui.show_agent(a)
 
 # ------------------------------------------------------------------ time
+var chief_t := 2.0
 func _process(delta: float) -> void:
 	if boot_ok_t > 0.0:
 		frames += 1
@@ -606,12 +638,21 @@ func _process(delta: float) -> void:
 		if frames == 1:
 			_log_state()
 	var dt := delta * G.speed
+	G.war_tick(dt)
+	chief_t -= delta
+	if chief_t <= 0.0:
+		chief_t = 1.0
+		G.fix_chiefs()
 	G.hours += dt * 24.0 / G.DAY_LEN
 	if G.hours >= 24.0:
 		G.hours -= 24.0
 		G.day += 1
 		G.log_event("Gün %d başladı" % G.day, Color("#9be7ff"))
 		G.wear_resources()
+		for tm in [1, 2]:   # a hot-headed president may start a war on their own
+			var c = G.chief_of(tm)
+			if c and c.pers in ["Agresif", "Deli"] and randf() < 0.2 and G.day > 2:
+				G.start_war(c)
 		if args.has("print"):
 			_log_state()
 			print("  malzeme ", G.resource_counts())

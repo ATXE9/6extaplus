@@ -3,8 +3,8 @@ extends Node2D
 ## One island resident with needs, a personality and a simple brain.
 
 const PERS := ["Sakin", "Sosyal", "Agresif", "Çalışkan", "Tembel", "Korkak", "Deli", "Avcı", "Uyurgezer", "Hırsız", "Doktor", "Şakacı"]
-const TEAMS := ["Takımsız", "Kırmızı", "Mavi", "Yeşil", "Sarı"]
-const TEAM_COL := [Color(0, 0, 0, 0), Color("#e74c3c"), Color("#3b82f6"), Color("#22c55e"), Color("#facc15")]
+const TEAMS := ["Takımsız", "Mavi", "Beyaz"]
+const TEAM_COL := [Color(0, 0, 0, 0), Color("#2f7df6"), Color("#ffffff")]
 const SHIPS := ["Sal", "Kayık", "Yat"]
 const JAIL_TIME := 150.0
 
@@ -19,6 +19,7 @@ var gender := "m"
 var beard := false
 var pers := "Sakin"
 var team := 0
+var chief := false   # team president
 var ship := 0
 var photo: Texture2D = null
 var photo_full := false
@@ -280,6 +281,13 @@ func decide() -> void:
 	if jailed > 0.0:
 		begin("jail", null, G.main.jail_pos + Vector2(randf_range(-80, 80), randf_range(-40, 40)), "Hapiste")
 		return
+	if G.war_t > 0.0 and team != 0 and health > 35.0 and landed:
+		var e = war_enemy()
+		if e:
+			start_fight(e)
+			activity = "Savaşta: %s ile dövüşüyor" % e.nick
+			if randf() < 0.4: say(["%s için!" % TEAMS[team], "Saldırın!", "Geri çekilmek yok!", "Bu ada bizim!"][randi() % 4])
+			return
 	if leave_goal and food > 20.0 and temp > 20.0 and health > 20.0:
 		_do_raft()
 		return
@@ -305,6 +313,9 @@ func decide() -> void:
 		opts.append([(0.1 if night else 0.75) * work, "house"])
 	elif wood < 4:
 		opts.append([0.25 * work, "wood"])
+	if house and house.done() and G.region_at(position) == 0 and not night:
+		var unfinished = G.nearest(G.structures, position, 5000.0, func(s): return s.kind == "city" and not s.done())
+		opts.append([((1.0 if unfinished else 0.7) + (0.5 if wood >= G.CITY_COST else 0.0)) * work, "city"])
 	var soc: float = {"Sosyal": 1.25, "Şakacı": 1.35, "Korkak": 0.4, "Sakin": 0.75}.get(pers, 0.6)
 	opts.append([(100.0 - joy) / 100.0 * soc + 0.12, "talk"])
 	var enemy = _find_enemy()
@@ -353,6 +364,7 @@ func decide() -> void:
 		"warm": _do_warm()
 		"swim", "swim_fun": _do_swim()
 		"house": _do_house()
+		"city": _do_city()
 		"wood": _do_gather("wood")
 		"talk": _do_talk()
 		"fight": start_fight(enemy)
@@ -519,6 +531,31 @@ func _do_house() -> void:
 			return
 	begin("build", house, house.position + Vector2(randf_range(-30, 30), 22), "Ev yapıyor")
 
+## Help raise the town on Ana Ada: finish a half-built building, or start the next one (5 wood).
+func _do_city() -> void:
+	if G.region_at(position) != 0:
+		say("Şehir Ana Ada'da!")
+		_do_wander()
+		return
+	var b = G.nearest(G.structures, position, 6000.0, func(s): return s.kind == "city" and not s.done())
+	if b == null:
+		if wood < G.CITY_COST:
+			_do_gather("wood")
+			activity = "Şehir için odun topluyor"
+			return
+		var p := G.next_city_plot()
+		if p == Vector2.INF:
+			if ordered: say("Şehirde yer kalmadı!")
+			_do_wander()
+			return
+		var typ := G.next_city_type()
+		b = G.main.add_structure("city", p, null)
+		b.note = typ
+		G.clear_plot(p)
+		wood -= G.CITY_COST
+		G.log_event("%s şehre %s yapmaya başladı" % [nick, G.CITY_NAMES[b.note]], Color("#ffcc80"))
+	begin("citybuild", b, b.position + Vector2(randf_range(-40, 40), 30), "Şehirde %s yapıyor" % G.CITY_NAMES[b.note])
+
 func _do_gather(kind: String) -> void:
 	var f = G.nearest(G.resources, position, 4000.0, func(o): return o.is_wood() if kind == "wood" else o.is_stone())
 	if f:
@@ -545,6 +582,21 @@ func _do_talk() -> void:
 
 func can_chat() -> bool:
 	return jailed <= 0.0 and task not in ["fight", "flee", "chat", "knocked", "sleep"] and not ordered
+
+## Nearest fighter of the other team on this island (war time).
+func war_enemy():
+	var best = null
+	var bd := 3500.0
+	for o in G.agents:
+		if o == self or o.team == 0 or o.team == team or not o.landed or o.jailed > 0.0 or o.health < 25.0 or o.task == "knocked":
+			continue
+		if G.region_at(o.position) != G.region_at(position):
+			continue
+		var d: float = o.position.distance_to(position)
+		if d < bd:
+			bd = d
+			best = o
+	return best
 
 func start_fight(o) -> void:
 	if o == null or not is_instance_valid(o):
@@ -670,6 +722,32 @@ func _run(dt: float) -> void:
 						water = minf(100.0, water + 30.0)   # coconut water
 					joy += 5.0
 					if randf() < 0.5: say(G.say_line("eat"))
+					finish()
+		"citybuild":
+			if not is_instance_valid(tgt) or tgt.kind != "city":
+				finish(); return
+			if phase == "go":
+				if _move(dt):
+					phase = "act"; timer = 10.0
+			else:
+				timer -= dt
+				walk_phase += dt * 10.0
+				tgt.progress = minf(1.0, tgt.progress + dt / 30.0)
+				tgt.queue_redraw()
+				if randf() < dt * 0.04: say(G.say_line("build"))
+				if tgt.done() and tgt.has_meta("open"):
+					joy += 8.0
+					finish()
+				elif tgt.done():
+					tgt.set_meta("open", true)
+					if tgt.note == "belediye":
+						G.log_event("Ada Şehri kuruldu! İlk bina: belediye", Color("#ffcc80"))
+					else:
+						G.log_event("Şehirde yeni bir %s açıldı! (%s)" % [G.CITY_NAMES[tgt.note], nick], Color("#ffcc80"))
+					joy += 12.0
+					psych += 5.0
+					finish()
+				elif timer <= 0.0:
 					finish()
 		"drink":
 			if phase == "go":
@@ -1352,6 +1430,7 @@ func order(cmd: String, arg = null) -> void:
 			if kill_mode:
 				say("Seni öldüreceğim!", 2.0)
 		"wood": _do_gather("wood")
+		"city": _do_city()
 		"fire":
 			if wood >= 2:
 				begin("fire", null, position, "Ateş yakıyor"); phase = "act"; timer = 2.0
@@ -1413,6 +1492,9 @@ func _draw() -> void:
 			var a := Time.get_ticks_msec() / 200.0 + i * 2.1
 			draw_circle(Vector2(cos(a) * 14 + facing * 12, -46 + sin(a) * 6), 2.5, Color("#ffd54a"))
 	Art.pill(self, Vector2(0, top), nick, 13, Color("#fff4cf"), Color("#222"), TEAM_COL[team])
+	if chief:
+		var cy := top - 16.0
+		Art.poly_ol(self, PackedVector2Array([Vector2(-9, cy + 5), Vector2(-9, cy - 4), Vector2(-4.5, cy), Vector2(0, cy - 7), Vector2(4.5, cy), Vector2(9, cy - 4), Vector2(9, cy + 5)]), Color("#ffd54a"), 1.8)
 	if jailed > 0.0:
 		Art.pill(self, Vector2(0, top - 20), "HAPİSTE", 10, Color("#3a3442"), Color("#ffd54a"))
 	if speech_t > 0.0:
@@ -1438,7 +1520,7 @@ func to_dict() -> Dictionary:
 	for k in aff:
 		af[str(k)] = aff[k]
 	return {"id": id, "nick": nick, "g": gender, "beard": beard, "shirt": shirt.to_html(), "pants": pants.to_html(),
-		"skin": skin.to_html(), "hair": hair.to_html(), "hs": hair_style, "pers": pers, "team": team, "ship": ship,
+		"skin": skin.to_html(), "hair": hair.to_html(), "hs": hair_style, "pers": pers, "team": team, "tv": 2, "chief": chief, "ship": ship,
 		"full": photo_full, "photo": ph, "health": health, "food": food, "water": water, "energy": energy, "joy": joy,
 		"psych": psych, "temp": temp, "wood": wood, "stone": stone, "meat": meat, "house": hidx, "aff": af,
 		"x": position.x, "y": position.y, "jailed": jailed, "sick": sick, "leave": leave_goal, "travel": travel_goal}
@@ -1446,7 +1528,9 @@ func to_dict() -> Dictionary:
 func from_dict(d: Dictionary) -> void:
 	id = int(d.id); nick = d.nick; gender = d.get("g", "m"); beard = d.get("beard", false)
 	shirt = Color(d.shirt); pants = Color(d.pants); skin = Color(d.skin); hair = Color(d.hair)
-	hair_style = int(d.hs); pers = d.pers; team = int(d.team); ship = int(d.ship); photo_full = d.full
+	hair_style = int(d.hs); pers = d.pers; team = int(d.team); chief = bool(d.get("chief", false)); ship = int(d.ship); photo_full = d.full
+	if not d.has("tv") and team != 0:
+		team = 1 if team == 2 else 2   # old colours: Mavi stays blue, the rest join Beyaz
 	if d.photo != "":
 		var img := Image.new()
 		if img.load_png_from_buffer(Marshalls.base64_to_raw(d.photo)) == OK:

@@ -349,5 +349,6 @@ static func pill(ci: CanvasItem, center: Vector2, text: String, size: int, bg: C
 		_pills[ck] = sb
 	sb.draw(ci.get_canvas_item(), r)
 	if dot.a > 0:
-		ci.draw_circle(Vector2(r.position.x + 9, center.y - 0.5), 4, dot)
+		ci.draw_circle(Vector2(r.position.x + 9, center.y - 0.5), 5, OL)
+		ci.draw_circle(Vector2(r.position.x + 9, center.y - 0.5), 3.8, dot)
 	ci.draw_string(font, Vector2(r.position.x + 8 + extra, center.y + size * 0.36), text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, fg)

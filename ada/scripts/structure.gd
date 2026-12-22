@@ -32,7 +32,7 @@ func _ready() -> void:
 		light.energy = 1.1
 		light.position = Vector2(0, -10)
 		add_child(light)
-	set_process(kind == "fire" or kind == "snowman" or kind == "secret")
+	set_process(kind == "fire" or kind == "snowman" or kind == "secret" or kind == "city")
 
 func burning() -> bool:
 	return kind == "fire" and fuel > 0
@@ -44,6 +44,14 @@ var check := 1.0
 func _process(delta: float) -> void:
 	if kind == "secret":
 		_search(delta)
+		return
+	if kind == "city":
+		if note == "cesme" or note == "firin" or note == "kule" or note == "lamba":
+			t += delta
+			check -= delta
+			if check <= 0.0:   # a few redraws a second is enough for the animations
+				check = 0.12
+				queue_redraw()
 		return
 	if kind == "snowman":
 		if G.snow < 0.15:
@@ -72,6 +80,7 @@ func _draw() -> void:
 		"grave": _grave()
 		"snowman": _snowman()
 		"secret": _secret()
+		"city": _city()
 
 func _house() -> void:
 	var w := 74.0
@@ -100,6 +109,94 @@ func _house() -> void:
 		draw_rect(Rect2(-bw / 2 + 1.5, 11.5, (bw - 3) * progress, 4), Color("#ffd54a"))
 	if owner_name != "":
 		Art.pill(self, Vector2(0, -hgt - 54), owner_name + " evi", 12, Color(1, 1, 1, 0.85), Color("#333"))
+
+## Town buildings on Ana Ada (note = type).
+func _city() -> void:
+	if Spr.pending:
+		return  # keep the first frame light
+	var ol := Art.OL
+	var night := G.is_night()
+	var win := Color("#ffd66b") if night else Color("#9fd3f5")
+	Art.shadow(self, Vector2(0, 2), 58, 11)
+	if progress < 0.4:
+		# scaffolding and a pile of planks
+		var h := 70.0 * progress / 0.4
+		for x in [-44.0, -15.0, 15.0, 44.0]:
+			Art.rect_ol(self, Rect2(x - 3, -h, 6, h), Color("#8c5a33"), 2.0)
+		if h > 20:
+			draw_line(Vector2(-44, -h * 0.6), Vector2(44, -h * 0.6), Color("#6d4425"), 3.0)
+		Art.rect_ol(self, Rect2(-30, -8, 60, 8), Color("#b07a45"), 2.0)
+	else:
+		match note:
+			"belediye":
+				Art.rect_ol(self, Rect2(-62, -64, 124, 64), Color("#ece4d4"), 2.5)
+				Art.poly_ol(self, PackedVector2Array([Vector2(-70, -64), Vector2(0, -98), Vector2(70, -64)]), Color("#b85c48"), 3.0)
+				for x in [-48.0, -24.0, 18.0, 42.0]:
+					Art.rect_ol(self, Rect2(x, -56, 7, 56), Color("#fffaf0"), 1.5)
+				Art.rect_ol(self, Rect2(-10, -34, 20, 34), Color("#7a4b2a"), 2.0)
+				Art.rect_ol(self, Rect2(-72, -6, 144, 7), Color("#bdb3a2"), 2.0)
+				draw_line(Vector2(0, -98), Vector2(0, -130), ol, 2.5)
+				Art.poly_ol(self, PackedVector2Array([Vector2(1, -130), Vector2(28, -123), Vector2(1, -116)]), Color("#e74c3c"), 2.0)
+			"dukkan":
+				var wall := Color.from_hsv(fmod(position.x * 0.013, 1.0), 0.35, 0.92)
+				Art.rect_ol(self, Rect2(-46, -60, 92, 60), wall, 2.5)
+				Art.rect_ol(self, Rect2(-50, -70, 100, 12), wall.darkened(0.35), 2.5)
+				for i in 6:
+					var c := Color("#e74c3c") if i % 2 == 0 else Color("#fdfdfd")
+					Art.poly_ol(self, PackedVector2Array([Vector2(-48 + i * 16, -58), Vector2(-32 + i * 16, -58), Vector2(-32 + i * 16, -46), Vector2(-48 + i * 16, -46)]), c, 1.5)
+				Art.rect_ol(self, Rect2(-36, -38, 34, 24), win, 2.0)
+				Art.rect_ol(self, Rect2(10, -38, 20, 38), Color("#7a4b2a"), 2.0)
+			"firin":
+				Art.rect_ol(self, Rect2(-44, -56, 88, 56), Color("#c9643f"), 2.5)
+				for y in range(-48, 0, 10):
+					draw_line(Vector2(-44, y), Vector2(44, y), Color("#a54e30"), 1.2)
+				Art.poly_ol(self, PackedVector2Array([Vector2(-52, -56), Vector2(0, -84), Vector2(52, -56)]), Color("#5d4037"), 3.0)
+				Art.rect_ol(self, Rect2(20, -94, 12, 26), Color("#8d6e63"), 2.0)
+				draw_circle(Vector2(26 + sin(t) * 2, -104), 6, Color(1, 1, 1, 0.5))
+				Art.circ_ol(self, Vector2(-14, -30), 12, Color("#ff9f43") if night else Color("#3b2a20"), 2.0)
+				Art.rect_ol(self, Rect2(10, -36, 22, 36), Color("#7a4b2a"), 2.0)
+				Art.ellipse(self, Vector2(0, -64), 13, 6, Color("#e0a458"))
+			"pazar":
+				for x in [-40.0, 36.0]:
+					Art.rect_ol(self, Rect2(x, -58, 5, 58), Color("#8c5a33"), 1.5)
+				for i in 5:
+					var c2 := Color("#3b82f6") if i % 2 == 0 else Color("#fdfdfd")
+					Art.poly_ol(self, PackedVector2Array([Vector2(-46 + i * 18, -66), Vector2(-28 + i * 18, -66), Vector2(-28 + i * 18, -52), Vector2(-46 + i * 18, -52)]), c2, 1.5)
+				Art.rect_ol(self, Rect2(-44, -26, 88, 12), Color("#b07a45"), 2.0)
+				var fr := [Color("#e74c3c"), Color("#f5b82e"), Color("#22c55e"), Color("#ff8c42")]
+				for i in 7:
+					draw_circle(Vector2(-36 + i * 12, -30), 5, fr[i % 4])
+				Art.rect_ol(self, Rect2(-40, -14, 80, 14), Color("#8c5a33"), 2.0)
+			"lamba":
+				Art.rect_ol(self, Rect2(-3, -80, 6, 80), Color("#37474f"), 1.5)
+				Art.rect_ol(self, Rect2(-9, -94, 18, 16), Color("#ffe08a") if night else Color("#cfd8dc"), 2.0)
+				if night:
+					draw_circle(Vector2(0, -86), 28, Color(1, 0.85, 0.4, 0.18))
+			"kule":
+				Art.rect_ol(self, Rect2(-20, -130, 40, 130), Color("#cbbfa8"), 2.5)
+				for y in range(-120, 0, 16):
+					draw_line(Vector2(-20, y), Vector2(20, y), Color("#a99c84"), 1.2)
+				Art.poly_ol(self, PackedVector2Array([Vector2(-26, -130), Vector2(0, -164), Vector2(26, -130)]), Color("#3e6b8a"), 2.5)
+				Art.circ_ol(self, Vector2(0, -104), 13, Color("#fffaf0"), 2.0)
+				var hr := G.hours
+				draw_line(Vector2(0, -104), Vector2(0, -104) + Vector2(sin(hr / 12.0 * TAU), -cos(hr / 12.0 * TAU)) * 7, ol, 2.0)
+				draw_line(Vector2(0, -104), Vector2(0, -104) + Vector2(sin(hr * TAU), -cos(hr * TAU)) * 10, ol, 1.5)
+				Art.rect_ol(self, Rect2(-8, -24, 16, 24), Color("#7a4b2a"), 2.0)
+			"cesme":
+				Art.ellipse(self, Vector2(0, -6), 46, 18, ol)
+				Art.ellipse(self, Vector2(0, -8), 43, 15, Color("#b0a593"))
+				Art.ellipse(self, Vector2(0, -10), 35, 10, Color("#59b2f0"))
+				Art.rect_ol(self, Rect2(-5, -44, 10, 34), Color("#b0a593"), 2.0)
+				Art.circ_ol(self, Vector2(0, -46), 8, Color("#b0a593"), 2.0)
+				var s := fmod(t * 2.0, 1.0)
+				draw_circle(Vector2(-10 * s - 4, -46 + 30 * s * s), 2.5, Color("#8fd0fb"))
+				draw_circle(Vector2(10 * s + 4, -46 + 30 * s * s), 2.5, Color("#8fd0fb"))
+	if progress < 1.0:
+		var bw := 64.0
+		draw_rect(Rect2(-bw / 2, 10, bw, 7), Art.OL)
+		draw_rect(Rect2(-bw / 2 + 1.5, 11.5, (bw - 3) * progress, 4), Color("#ffb74d"))
+	if note == "belediye" and progress >= 1.0:
+		Art.pill(self, Vector2(0, -146), "ADA ŞEHRİ", 15, Color("#ffcc80"), Color("#3a2a1a"))
 
 func _fire() -> void:
 	Art.shadow(self, Vector2(0, 2), 20, 6)
