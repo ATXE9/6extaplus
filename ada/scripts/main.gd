@@ -276,7 +276,7 @@ func save_game() -> void:
 	var hist := []
 	for h in G.history:
 		hist.append([h[0], h[1].to_html(), h[2], h[3]])
-	var d := {"v": 1, "weather": G.weather, "weather_t": G.weather_t, "snow": G.snow, "erupt": G.erupt_next, "day": G.day, "hours": G.hours, "next_id": G.next_id, "st": st, "ag": ag, "res": res,
+	var d := {"v": 1, "weather": G.weather, "weather_t": G.weather_t, "snow": G.snow, "erupt": G.erupt_next, "auto": G.auto_arrive, "day": G.day, "hours": G.hours, "next_id": G.next_id, "st": st, "ag": ag, "res": res,
 		"hist": hist, "cam": [cam.position.x, cam.position.y, cam.zoom.x]}
 	var f := FileAccess.open(SAVE + ".tmp", FileAccess.WRITE)
 	if f == null:
@@ -294,6 +294,7 @@ func load_game() -> bool:
 	G.weather_t = float(d.get("weather_t", 100.0))
 	G.snow = float(d.get("snow", 0.0))
 	G.erupt_next = float(d.get("erupt", 400.0))
+	G.auto_arrive = bool(d.get("auto", true))
 	G.hours = float(d.hours)
 	G.next_id = int(d.next_id)
 	var res: Array = d.res
@@ -614,7 +615,7 @@ func _process(delta: float) -> void:
 		if args.has("print"):
 			_log_state()
 			print("  malzeme ", G.resource_counts())
-		if G.agents.size() < 6:
+		if G.auto_arrive and G.agents.size() < 6:
 			spawn_agent({})
 	G.weather_t -= dt
 	if G.weather_t <= 0.0:

@@ -29,6 +29,7 @@ var history: Array = []
 var weather := "Güneşli"
 var weather_t := 200.0
 var snow := 0.0
+var auto_arrive := true   # newcomers wash up on their own each day
 var erupt_next := 400.0
 var off: Array = []      # Volkan Adası parts turned off after a crash while drawing them
 var drawn := {}          # first-draw breadcrumbs already written this run

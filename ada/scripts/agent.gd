@@ -151,15 +151,15 @@ func _process(delta: float) -> void:
 func _stats(dt: float) -> void:
 	var sleeping := mode == "sleep"
 	food -= dt * 0.42 * (0.5 if sleeping else 1.0) * (1.6 if running else 1.0)
-	water -= dt * 0.55 * (0.5 if sleeping else 1.0) * (1.4 if running else 1.0) * (1.0 + maxf(0.0, temp - 65.0) / 40.0)
+	water -= dt * 0.36 * (0.5 if sleeping else 1.0) * (1.4 if running else 1.0) * (1.0 + maxf(0.0, temp - 65.0) / 40.0)
 	if G.rainy() and not _sheltered() and not sleeping:
-		water += dt * 0.5   # drinking rain water
+		water += dt * 0.7   # drinking rain water
 	if food < 20.0:
 		energy -= dt * 0.12
 		joy -= dt * 0.06
-	if water < 20.0:
-		energy -= dt * 0.15
-		joy -= dt * 0.08
+	if water < 15.0:
+		energy -= dt * 0.1
+		joy -= dt * 0.05
 	if sleeping:
 		energy += dt * 1.3
 	else:
@@ -218,7 +218,7 @@ func _stats(dt: float) -> void:
 		dmg += 0.9
 		cause = "açlıktan öldü"
 	if water <= 0.0:
-		dmg += 1.1
+		dmg += 0.75
 		cause = "susuzluktan öldü"
 	if temp < 14.0:
 		dmg += 0.35
@@ -667,7 +667,7 @@ func _run(dt: float) -> void:
 					tgt.take()
 					food = min(100.0, food + 32.0)
 					if tgt.kind == "palm":
-						water = minf(100.0, water + 20.0)   # coconut water
+						water = minf(100.0, water + 30.0)   # coconut water
 					joy += 5.0
 					if randf() < 0.5: say(G.say_line("eat"))
 					finish()

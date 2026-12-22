@@ -38,6 +38,7 @@ var c_target: Agent = null   # editing an existing person
 var c_send: Button
 var logp: PanelContainer
 var res_lbl: Label
+var auto_btn: Button
 var log_box: VBoxContainer
 var title: PanelContainer
 var upd := 0.0
@@ -587,6 +588,12 @@ func _log() -> void:
 		_fill_log(), YEL)
 	rb.add_theme_font_size_override("font_size", 21)
 	h2.add_child(rb)
+	auto_btn = _btn("", func():
+		G.auto_arrive = not G.auto_arrive
+		G.log_event("Adaya kendiliğinden yeni kişi gelmesi " + ("açıldı" if G.auto_arrive else "kapatıldı"), Color("#9be7ff"))
+		_fill_log())
+	auto_btn.add_theme_font_size_override("font_size", 21)
+	v.add_child(auto_btn)
 	var sc := ScrollContainer.new()
 	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -604,6 +611,8 @@ func open_log() -> void:
 func _fill_log() -> void:
 	for c in log_box.get_children():
 		c.queue_free()
+	auto_btn.text = "Kendiliğinden gelen kişiler: " + ("AÇIK" if G.auto_arrive else "KAPALI")
+	auto_btn.modulate = Color(1, 1, 1) if G.auto_arrive else Color(1, 0.6, 0.6)
 	var c := G.resource_counts()
 	var pct := func(k): return int(100.0 * c[k][0] / maxf(1.0, c[k][1]))
 	res_lbl.text = "Kalan malzeme:\nAğaç %%%d · Taş %%%d · Yiyecek %%%d" % [pct.call("wood"), pct.call("stone"), pct.call("food")]
