@@ -208,6 +208,8 @@ func _ready() -> void:
 					break)
 	if args.has("leave"):
 		get_tree().create_timer(20.0).timeout.connect(func(): if G.agents.size() > 0: G.agents[0].order("leave"))
+	if args.has("deplete"):
+		get_tree().create_timer(15.0).timeout.connect(_debug_deplete)
 	if args.has("shot"):
 		_shot()
 	get_tree().set_auto_accept_quit(false)
@@ -229,7 +231,7 @@ func _start_new() -> void:
 func _log_state() -> void:
 	print("BOOT durum gün=%d saat=%.1f hava=%s kişi=%d yapı=%d" % [G.day, G.hours, G.weather, G.agents.size(), G.structures.size()])
 	for a in G.agents:
-		print("  %s %s %s (%d,%d) %s hp=%d" % [a.nick, a.pers, G.region_name(a.position), int(a.position.x), int(a.position.y), a.task, int(a.health)])
+		print("  %s %s %s (%d,%d) %s hp=%d yemek=%d su=%d" % [a.nick, a.pers, G.region_name(a.position), int(a.position.x), int(a.position.y), a.task, int(a.health), int(a.food), int(a.water)])
 
 ## Low-detail Volkan Adası ground made from the terrain grid (used if the
 ## real ground picture crashed the phone's graphics driver).
@@ -476,6 +478,20 @@ func _build_objects() -> void:
 		world.add_child(r)
 		G.rabbits.append(r)
 
+## Debug: every tree gone, a few empty houses, everyone sent for wood.
+func _debug_deplete() -> void:
+	for r in G.resources:
+		if r.is_wood():
+			r.amount = 0
+			r.queue_redraw()
+	for i in 3:
+		if i < G.agents.size():
+			var h := add_structure("house", G.agents[i].position + Vector2(160, 40), null)
+			h.progress = 1.0
+	for a in G.agents:
+		a.order("wood")
+	print("DEPLETE houses=", G.structures.filter(func(s): return s.kind == "house" and s.owner_name == "").size())
+
 func add_structure(kind: String, pos: Vector2, owner, lit := true) -> Structure:
 	var s := Structure.new()
 	s.kind = kind
@@ -594,6 +610,10 @@ func _process(delta: float) -> void:
 		G.hours -= 24.0
 		G.day += 1
 		G.log_event("Gün %d başladı" % G.day, Color("#9be7ff"))
+		G.wear_resources()
+		if args.has("print"):
+			_log_state()
+			print("  malzeme ", G.resource_counts())
 		if G.agents.size() < 6:
 			spawn_agent({})
 	G.weather_t -= dt

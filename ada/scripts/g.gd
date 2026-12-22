@@ -92,6 +92,7 @@ class Region:
 	var terrain := PackedByteArray()
 	var astar := AStarGrid2D.new()
 	var info: Dictionary = {}
+	var shore := PackedVector2Array()   # walkable spots next to fresh water
 
 var regions: Array = []
 var vinfo: Dictionary = {}
@@ -149,7 +150,55 @@ func _region(idx: int, nm: String, bin: String, inf: Dictionary, off: Vector2, s
 				st.set_point_weight_scale(Vector2i(i, j), 5.0)
 			elif t == 9:
 				st.set_point_weight_scale(Vector2i(i, j), 25.0)
+			if t in [1, 2, 3, 5, 6]:
+				var c := off + Vector2((i + 0.5) * AC, (j + 0.5) * AC)
+				for d in [Vector2(30, 0), Vector2(-30, 0), Vector2(0, 30), Vector2(0, -30)]:
+					if _tile_in(r, c + d) == 4:
+						r.shore.append(c)
+						break
 	return r
+
+## "Malzemeleri yenile": every tree, bush and rock grows back.
+func renew_resources() -> void:
+	for r in resources:
+		if is_instance_valid(r):
+			r.renew()
+	log_event("Ada yenilendi: ağaçlar, çalılar ve taşlar geri geldi!", Color("#b9fbc0"))
+
+## Each new day the island wears out a little: some trees dry up, some bushes run empty.
+func wear_resources() -> void:
+	for r in resources:
+		if not is_instance_valid(r) or r.amount <= 0:
+			continue
+		var ch := 0.06 if r.is_food_kind() else 0.035
+		if randf() < ch:
+			r.amount = maxi(0, r.amount - 1 - randi() % 2)
+			r.queue_redraw()
+
+## Left / total of each kind of material, for the events window.
+func resource_counts() -> Dictionary:
+	var c := {"wood": [0, 0], "stone": [0, 0], "food": [0, 0]}
+	for r in resources:
+		if not is_instance_valid(r):
+			continue
+		var k := "food" if r.is_food_kind() else ("stone" if r.kind in ["rock", "obsidian"] else "wood")
+		c[k][0] += r.amount
+		c[k][1] += r.max_amount
+	return c
+
+## Closest place to drink fresh water on the same island (INF if none).
+func nearest_water(p: Vector2) -> Vector2:
+	var ri := region_at(p)
+	if ri < 0:
+		return Vector2.INF
+	var best := Vector2.INF
+	var bd := INF
+	for q in regions[ri].shore:
+		var d: float = q.distance_squared_to(p)
+		if d < bd:
+			bd = d
+			best = q
+	return best
 
 func region_at(p: Vector2) -> int:
 	for r in regions:

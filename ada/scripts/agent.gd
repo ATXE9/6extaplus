@@ -25,6 +25,7 @@ var photo_full := false
 
 var health := 100.0
 var food := 80.0
+var water := 85.0
 var energy := 90.0
 var joy := 70.0
 var psych := 80.0
@@ -149,7 +150,16 @@ func _process(delta: float) -> void:
 
 func _stats(dt: float) -> void:
 	var sleeping := mode == "sleep"
-	food -= dt * 0.28 * (0.5 if sleeping else 1.0) * (1.6 if running else 1.0)
+	food -= dt * 0.42 * (0.5 if sleeping else 1.0) * (1.6 if running else 1.0)
+	water -= dt * 0.55 * (0.5 if sleeping else 1.0) * (1.4 if running else 1.0) * (1.0 + maxf(0.0, temp - 65.0) / 40.0)
+	if G.rainy() and not _sheltered() and not sleeping:
+		water += dt * 0.5   # drinking rain water
+	if food < 20.0:
+		energy -= dt * 0.12
+		joy -= dt * 0.06
+	if water < 20.0:
+		energy -= dt * 0.15
+		joy -= dt * 0.08
 	if sleeping:
 		energy += dt * 1.3
 	else:
@@ -205,8 +215,11 @@ func _stats(dt: float) -> void:
 		burnt -= dt
 		cause = "yanardağda yanarak öldü"
 	if food <= 0.0:
-		dmg += 0.6
+		dmg += 0.9
 		cause = "açlıktan öldü"
+	if water <= 0.0:
+		dmg += 1.1
+		cause = "susuzluktan öldü"
 	if temp < 14.0:
 		dmg += 0.35
 		cause = "soğuktan donarak öldü"
@@ -227,7 +240,7 @@ func _stats(dt: float) -> void:
 			G.log_event("%s iyileşti" % nick, Color("#b9fbc0"))
 	if dmg > 0.0:
 		health -= dmg * dt
-	elif food > 30.0 and energy > 20.0:
+	elif food > 30.0 and water > 30.0 and energy > 20.0:
 		health += dt * 0.1
 	if health < 25.0 and not warned:
 		warned = true
@@ -235,6 +248,7 @@ func _stats(dt: float) -> void:
 		say("Çok kötüyüm... yardım edin!")
 	elif health > 50.0:
 		warned = false
+	water = clampf(water, 0, 100)
 	food = clampf(food, 0, 100); energy = clampf(energy, 0, 100); joy = clampf(joy, 0, 100)
 	psych = clampf(psych, 0, 100); temp = clampf(temp, 0, 100); health = clampf(health, 0, 100)
 
@@ -254,6 +268,9 @@ func _emergency() -> void:
 		return
 	if G.is_night() and energy < 12.0:
 		start_sleep()
+	elif water < 15.0 and water < food and task != "drink":
+		task = ""
+		_do_drink()
 	elif food < 12.0 and task != "eat" and task != "hunt" and task != "eat_inv":
 		task = ""
 		_do_eat()
@@ -273,6 +290,8 @@ func decide() -> void:
 	var opts := []
 	if food < 70.0:
 		opts.append([pow((100.0 - food) / 100.0, 1.2) * 1.7, "eat"])
+	if water < 65.0:
+		opts.append([pow((100.0 - water) / 100.0, 1.2) * 1.9, "drink"])
 	if night:
 		opts.append([0.55 + (100.0 - energy) / 100.0 * 1.2, "sleep"])
 	elif energy < 25.0:
@@ -329,6 +348,7 @@ func decide() -> void:
 			best = o[1]
 	match best:
 		"eat": _do_eat()
+		"drink": _do_drink()
 		"sleep": start_sleep()
 		"warm": _do_warm()
 		"swim", "swim_fun": _do_swim()
@@ -418,6 +438,15 @@ func _do_eat() -> void:
 	else:
 		_do_hunt()
 
+func _do_drink() -> void:
+	var w := G.nearest_water(position)
+	if w == Vector2.INF:
+		say("Burada içecek su yok!")
+		_do_eat()
+		return
+	begin("drink", null, w, "Su içmeye gidiyor")
+	if water < 30.0: say(["Çok susadım!", "Su... su lazım.", "Boğazım kurudu!"][randi() % 3])
+
 func _do_hunt() -> void:
 	var r = G.nearest(G.rabbits, position, 900.0, func(o): return o.alive)
 	if r:
@@ -491,11 +520,20 @@ func _do_house() -> void:
 	begin("build", house, house.position + Vector2(randf_range(-30, 30), 22), "Ev yapıyor")
 
 func _do_gather(kind: String) -> void:
-	var f = G.nearest(G.resources, position, 1600.0, func(o): return o.is_wood() if kind == "wood" else o.is_stone())
+	var f = G.nearest(G.resources, position, 4000.0, func(o): return o.is_wood() if kind == "wood" else o.is_stone())
 	if f:
 		begin(kind, f, f.position + Vector2(randf_range(-18, 18), 12), "Odun topluyor" if kind == "wood" else "Taş topluyor")
-	else:
-		_do_wander()
+		return
+	if kind == "wood":
+		# no trees left: pull down a house nobody lives in any more
+		var h = G.nearest(G.structures, position, 6000.0, func(s): return s.kind == "house" and s.owner_name == "" and not s.has_meta("taken"))
+		if h:
+			h.set_meta("taken", true)
+			begin("demolish", h, h.position + Vector2(randf_range(-20, 20), 22), "Terk edilmiş evi sökmeye gidiyor")
+			if randf() < 0.6: say("Ağaç kalmadı, eski evleri sökelim.")
+			return
+		if randf() < 0.3: say("Adada hiç ağaç kalmadı!")
+	_do_wander()
 
 func _do_talk() -> void:
 	var o = G.nearest(G.agents, position, 1200.0, func(a): return a != self and a.landed and a.can_chat() and aff.get(a.id, 0.0) > -30.0)
@@ -628,8 +666,38 @@ func _run(dt: float) -> void:
 				if timer <= 0.0:
 					tgt.take()
 					food = min(100.0, food + 32.0)
+					if tgt.kind == "palm":
+						water = minf(100.0, water + 20.0)   # coconut water
 					joy += 5.0
 					if randf() < 0.5: say(G.say_line("eat"))
+					finish()
+		"drink":
+			if phase == "go":
+				if _move(dt):
+					phase = "act"; timer = 3.0; activity = "Su içiyor"
+			else:
+				timer -= dt
+				walk_phase += dt * 3.0
+				if timer <= 0.0:
+					if position.distance_to(goal) < 60.0:
+						water = 100.0
+						joy += 3.0
+						if randf() < 0.4: say(["Oh be, kana kana içtim!", "Buz gibi su!", "Hayat suyu!"][randi() % 3])
+					finish()
+		"demolish":
+			if not is_instance_valid(tgt) or tgt.kind != "house":
+				finish(); return
+			if phase == "go":
+				if _move(dt):
+					phase = "act"; timer = 7.0; activity = "Evi söküyor"
+			else:
+				timer -= dt
+				walk_phase += dt * 10.0
+				if timer <= 0.0:
+					wood += 4 + int(6.0 * tgt.progress)
+					G.log_event("%s terk edilmiş bir evi söküp odun yaptı" % nick, Color("#d7b98e"))
+					G.structures.erase(tgt)
+					tgt.queue_free()
 					finish()
 		"eat_inv":
 			timer -= dt
@@ -1245,6 +1313,7 @@ func order(cmd: String, arg = null) -> void:
 		"eat": _do_eat()
 		"hunt": _do_hunt()
 		"sleep": start_sleep()
+		"drink": _do_drink()
 		"swim": _do_swim()
 		"talk": _do_talk()
 		"house":
@@ -1370,7 +1439,7 @@ func to_dict() -> Dictionary:
 		af[str(k)] = aff[k]
 	return {"id": id, "nick": nick, "g": gender, "beard": beard, "shirt": shirt.to_html(), "pants": pants.to_html(),
 		"skin": skin.to_html(), "hair": hair.to_html(), "hs": hair_style, "pers": pers, "team": team, "ship": ship,
-		"full": photo_full, "photo": ph, "health": health, "food": food, "energy": energy, "joy": joy,
+		"full": photo_full, "photo": ph, "health": health, "food": food, "water": water, "energy": energy, "joy": joy,
 		"psych": psych, "temp": temp, "wood": wood, "stone": stone, "meat": meat, "house": hidx, "aff": af,
 		"x": position.x, "y": position.y, "jailed": jailed, "sick": sick, "leave": leave_goal, "travel": travel_goal}
 
@@ -1382,7 +1451,7 @@ func from_dict(d: Dictionary) -> void:
 		var img := Image.new()
 		if img.load_png_from_buffer(Marshalls.base64_to_raw(d.photo)) == OK:
 			photo = G.make_photo(img)
-	health = d.health; food = d.food; energy = d.energy; joy = d.joy; psych = d.psych; temp = d.temp
+	health = d.health; food = d.food; water = float(d.get("water", 80.0)); energy = d.energy; joy = d.joy; psych = d.psych; temp = d.temp
 	wood = int(d.wood); stone = int(d.stone); meat = int(d.meat); jailed = d.jailed; sick = float(d.get("sick", 0.0)); leave_goal = bool(d.get("leave", false)); travel_goal = bool(d.get("travel", false))
 	for k in d.aff:
 		aff[int(k)] = d.aff[k]

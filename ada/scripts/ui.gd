@@ -37,6 +37,7 @@ var c_photo: Texture2D = null
 var c_target: Agent = null   # editing an existing person
 var c_send: Button
 var logp: PanelContainer
+var res_lbl: Label
 var log_box: VBoxContainer
 var title: PanelContainer
 var upd := 0.0
@@ -241,7 +242,7 @@ func _panel() -> void:
 	g.add_theme_constant_override("h_separation", 16)
 	g.add_theme_constant_override("v_separation", 6)
 	v.add_child(g)
-	var bars := [["health", "Sağlık", "#f26a4b"], ["food", "Tokluk", "#f5b82e"], ["energy", "Enerji", "#3b8df5"],
+	var bars := [["health", "Sağlık", "#f26a4b"], ["food", "Tokluk", "#f5b82e"], ["water", "Su", "#38c7e8"], ["energy", "Enerji", "#3b8df5"],
 		["joy", "Keyif", "#2fbf5a"], ["psych", "Psikoloji", "#a463f2"], ["temp", "Vücut ısısı", "#f59a3b"]]
 	for b in bars:
 		g.add_child(_lbl(b[1], 20))
@@ -258,7 +259,7 @@ func _panel() -> void:
 	v.add_child(p_inv)
 	var f := HFlowContainer.new()
 	v.add_child(f)
-	var cmds := [["house", "Ev yap"], ["eat", "Ye"], ["hunt", "Avlan"], ["sleep", "Uyu"], ["swim", "Yüz"],
+	var cmds := [["house", "Ev yap"], ["eat", "Ye"], ["drink", "Su iç"], ["hunt", "Avlan"], ["sleep", "Uyu"], ["swim", "Yüz"],
 		["talk", "Konuş"], ["attack", "Saldır"], ["kill", "Öldür"], ["wood", "Odun topla"], ["fire", "Ateş yak"], ["follow", "Takip et"],
 		["design", "Tasarım değiştir"], ["color", "Renk"], ["team", "Takım"], ["jail", "Tutukla"], ["travel", "Volkan Adası'na git"], ["leave", "Tekne yap, adadan git"], ["kick", "Adadan çıkar"]]
 	for c in cmds:
@@ -575,6 +576,17 @@ func _log() -> void:
 	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	h.add_child(t)
 	h.add_child(_btn("  X  ", func(): logp.visible = false))
+	var h2 := HBoxContainer.new()
+	v.add_child(h2)
+	res_lbl = _lbl("", 19, Color("#e8e2f0"))
+	res_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	res_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	h2.add_child(res_lbl)
+	var rb := _btn("Malzemeleri yenile", func():
+		G.renew_resources()
+		_fill_log(), YEL)
+	rb.add_theme_font_size_override("font_size", 21)
+	h2.add_child(rb)
 	var sc := ScrollContainer.new()
 	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -592,6 +604,9 @@ func open_log() -> void:
 func _fill_log() -> void:
 	for c in log_box.get_children():
 		c.queue_free()
+	var c := G.resource_counts()
+	var pct := func(k): return int(100.0 * c[k][0] / maxf(1.0, c[k][1]))
+	res_lbl.text = "Kalan malzeme:\nAğaç %%%d · Taş %%%d · Yiyecek %%%d" % [pct.call("wood"), pct.call("stone"), pct.call("food")]
 	for i in range(G.history.size() - 1, -1, -1):
 		var e: Array = G.history[i]
 		var l := _lbl("Gün %d %s  %s" % [e[2], e[3], e[0]], 20, e[1])
