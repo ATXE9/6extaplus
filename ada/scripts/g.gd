@@ -31,12 +31,15 @@ var weather_t := 200.0
 var snow := 0.0
 var town := Vector2.INF   # centre of the city on Ana Ada (chosen when the first building goes up)
 const CITY_COST := 5      # wood for one city building
-const CITY_ORDER := ["belediye", "cesme", "dukkan", "firin", "pazar", "lamba", "dukkan", "kule", "pazar", "lamba", "firin", "dukkan",
+const CITY_ORDER := ["belediye", "cesme", "dukkan", "hastane", "firin", "pazar", "lamba", "dukkan", "kule", "pazar", "lamba", "firin", "dukkan",
 	"cesme", "lamba", "kule", "dukkan", "pazar", "firin", "lamba", "dukkan", "kule", "pazar", "lamba", "dukkan"]
-const CITY_ACC := {"belediye": "belediye binasını", "cesme": "çeşmeyi", "dukkan": "dükkanı", "firin": "fırını", "pazar": "pazar tezgahını", "lamba": "sokak lambasını", "kule": "saat kulesini"}
-const CITY_NAMES := {"belediye": "belediye binası", "cesme": "çeşme", "dukkan": "dükkan", "firin": "fırın", "pazar": "pazar tezgahı", "lamba": "sokak lambası", "kule": "saat kulesi"}
+const CITY_ACC := {"hastane": "hastaneyi", "belediye": "belediye binasını", "cesme": "çeşmeyi", "dukkan": "dükkanı", "firin": "fırını", "pazar": "pazar tezgahını", "lamba": "sokak lambasını", "kule": "saat kulesini"}
+const CITY_NAMES := {"hastane": "hastane", "belediye": "belediye binası", "cesme": "çeşme", "dukkan": "dükkan", "firin": "fırın", "pazar": "pazar tezgahı", "lamba": "sokak lambası", "kule": "saat kulesi"}
 var war_t := 0.0        # seconds of team war left (0 = peace)
 var war_logged := false
+var elect_next := 900.0   # seconds until the next election campaign (about 3 days)
+var campaign_t := 0.0     # campaign time left (0 = no campaign)
+var candidates: Array = []
 var mayor := ""          # belediye başkanı (nick)
 var req_type := ""       # building the mayor asked for
 var req_t := 0.0         # how long the request has been waiting
@@ -187,6 +190,10 @@ func renew_resources() -> void:
 	town = Vector2.INF
 	mayor = ""
 	req_type = ""
+	campaign_t = 0.0
+	candidates = []
+	for a in agents:
+		a.police = false
 	log_event("Ada yenilendi: ağaçlar, çalılar ve taşlar geri geldi!" + (" Şehir kaldırıldı." if n > 0 else ""), Color("#b9fbc0"))
 
 # ------------------------------------------------------------------ teams
@@ -417,6 +424,146 @@ func next_city_type() -> String:
 		return req_type
 	return CITY_ORDER[city_count() % CITY_ORDER.size()]
 
+# ------------------------------------------------------------------ hospital
+func hospital_near(p: Vector2):
+	var best = null
+	var bd := 3500.0
+	for s in structures:
+		if is_instance_valid(s) and s.kind == "city" and s.note == "hastane" and s.done() and region_at(s.position) == region_at(p):
+			var d: float = s.position.distance_to(p)
+			if d < bd:
+				bd = d
+				best = s
+	return best
+
+# ------------------------------------------------------------------ police
+var police_t := 5.0
+func police_count() -> int:
+	var n := 0
+	for a in agents:
+		if a.police: n += 1
+	return n
+
+func make_police(a, by_mayor := true) -> void:
+	a.police = true
+	a.crime = ""
+	var m = mayor_agent()
+	if by_mayor and m and m != a:
+		log_event("Başkan %s, %s polis yaptı" % [m.nick, acc(a.nick)], Color("#90caf9"))
+	else:
+		log_event("%s artık polis" % a.nick, Color("#90caf9"))
+	a.say("Adada düzeni ben sağlayacağım!", 2.5)
+	a.queue_redraw()
+
+## The mayor keeps about one officer for every five people.
+func _police_tick(dt: float) -> void:
+	police_t -= dt
+	if police_t > 0.0:
+		return
+	police_t = 30.0
+	var m = mayor_agent()
+	if m == null or not _belediye_done():
+		return
+	if police_count() >= maxi(1, agents.size() / 5):
+		return
+	var best = null
+	var bs := -INF
+	for a in agents:
+		if a == m or a.police or a.jailed > 0.0 or a.crime != "" or a.pers in ["Hırsız", "Deli", "Korkak"] or not a.landed:
+			continue
+		var sc: float = m.aff.get(a.id, 0.0) + a.health * 0.2 + (20.0 if a.pers in ["Agresif", "Çalışkan"] else 0.0)
+		if sc > bs:
+			bs = sc
+			best = a
+	if best:
+		make_police(best)
+
+## Someone saw a crime: police will come for them.
+func report(a, what: String) -> void:
+	if a.police or a.jailed > 0.0 or police_count() == 0:
+		return
+	if a.crime == "cinayet":
+		return
+	a.crime = what
+	log_event("%s aranıyor (%s)" % [a.nick, what], Color("#90caf9"))
+
+# ------------------------------------------------------------------ election
+func start_campaign() -> bool:
+	if campaign_t > 0.0:
+		return false
+	var m = mayor_agent()
+	var pool := []
+	for a in agents:
+		if a.landed and a.jailed <= 0.0 and region_at(a.position) == 0 and a != m:
+			var sc := 0.0
+			for o in agents:
+				if o != a: sc += o.aff.get(a.id, 0.0)
+			if a.pers in ["Sosyal", "Agresif", "Şakacı"]: sc += 40.0
+			pool.append([sc + randf_range(0, 60), a.nick])
+	if pool.is_empty():
+		elect_next = 300.0
+		return false
+	pool.sort_custom(func(x, y): return x[0] > y[0])
+	candidates = []
+	if m: candidates.append(m.nick)
+	for i in mini(2 if agents.size() > 5 else 1, pool.size()):
+		candidates.append(pool[i][1])
+	campaign_t = 200.0
+	log_event("SEÇİM KAMPANYASI başladı! Adaylar: %s" % ", ".join(candidates), Color("#ce93d8"))
+	return true
+
+func end_election() -> void:
+	campaign_t = 0.0
+	var votes := {}
+	for c in candidates:
+		votes[c] = 0
+	var by_nick := {}
+	for a in agents:
+		by_nick[a.nick] = a
+	for a in agents:
+		if a.jailed > 0.0 or not a.landed:
+			continue
+		if a.nick in candidates:
+			votes[a.nick] += 1
+			continue
+		var best := ""
+		var bv := -INF
+		for c in candidates:
+			if not by_nick.has(c): continue
+			var v: float = a.aff.get(by_nick[c].id, 0.0) + (5.0 if c == mayor else 0.0)
+			if v > bv:
+				bv = v
+				best = c
+		if best != "":
+			votes[best] += 1
+	var order := candidates.filter(func(c): return by_nick.has(c))
+	if order.is_empty():
+		candidates = []
+		elect_next = 600.0
+		return
+	order.sort_custom(func(x, y): return votes[x] > votes[y] or (votes[x] == votes[y] and x == mayor))
+	var win: String = order[0]
+	var parts := []
+	for c in order:
+		parts.append("%s %d oy" % [c, votes[c]])
+	var again := win == mayor
+	log_event("Seçim bitti! %s. %s" % [", ".join(parts), ("%s yeniden belediye başkanı!" if again else "Yeni belediye başkanı %s!") % win], Color("#ce93d8"))
+	if not again:
+		mayor = win
+		req_type = ""
+		req_next = 150.0
+	for c in order:
+		var a = by_nick[c]
+		if c == win:
+			a.joy += 25.0
+			a.psych += 10.0
+			a.say("Teşekkürler ada halkı!", 3.0)
+		else:
+			a.joy -= 15.0
+			a.say(["Hile var!", "Bir dahaki sefere...", "Halk beni anlamadı!"][randi() % 3], 2.5)
+	candidates = []
+	elect_next = randf_range(800.0, 1000.0)
+
 # ------------------------------------------------------------------ mayor
 func mayor_agent():
 	if mayor == "":
@@ -442,7 +589,7 @@ func mayor_request(typ := "") -> void:
 		for s in structures:
 			if is_instance_valid(s) and s.kind == "city":
 				have[s.note] = have.get(s.note, 0) + 1
-		var pool := ["firin", "pazar", "dukkan", "cesme", "lamba", "kule"]
+		var pool := ["firin", "pazar", "dukkan", "cesme", "lamba", "kule", "hastane"]
 		pool.sort_custom(func(a, b): return have.get(a, 0) < have.get(b, 0))
 		typ = pool[randi() % 3]   # one of the three rarest
 	req_type = typ
@@ -453,6 +600,15 @@ func mayor_request(typ := "") -> void:
 func mayor_tick(dt: float) -> void:
 	if city_count() == 0:
 		return
+	_police_tick(dt)
+	if campaign_t > 0.0:
+		campaign_t -= dt
+		if campaign_t <= 0.0:
+			end_election()
+	elif mayor_agent() != null:
+		elect_next -= dt
+		if elect_next <= 0.0:
+			start_campaign()
 	var m = mayor_agent()
 	if m == null:
 		if not _belediye_done():

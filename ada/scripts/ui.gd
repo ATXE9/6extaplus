@@ -39,6 +39,7 @@ var c_send: Button
 var logp: PanelContainer
 var res_lbl: Label
 var auto_btn: Button
+var elect_btn: Button
 var log_box: VBoxContainer
 var title: PanelContainer
 var upd := 0.0
@@ -265,7 +266,7 @@ func _panel() -> void:
 	v.add_child(f)
 	var cmds := [["house", "Ev yap"], ["city", "Şehre bina yap"], ["request", "Bina iste"], ["shop", "Dükkanında çalış"], ["eat", "Ye"], ["drink", "Su iç"], ["hunt", "Avlan"], ["sleep", "Uyu"], ["swim", "Yüz"],
 		["talk", "Konuş"], ["attack", "Saldır"], ["kill", "Öldür"], ["wood", "Odun topla"], ["fire", "Ateş yak"], ["follow", "Takip et"],
-		["design", "Tasarım değiştir"], ["color", "Renk"], ["team", "Takım"], ["chief", "Başkan yap"], ["war", "Savaş başlat"], ["jail", "Tutukla"], ["travel", "Volkan Adası'na git"], ["leave", "Tekne yap, adadan git"], ["kick", "Adadan çıkar"]]
+		["design", "Tasarım değiştir"], ["color", "Renk"], ["team", "Takım"], ["chief", "Başkan yap"], ["police", "Polis yap"], ["war", "Savaş başlat"], ["jail", "Tutukla"], ["travel", "Volkan Adası'na git"], ["leave", "Tekne yap, adadan git"], ["kick", "Adadan çıkar"]]
 	for c in cmds:
 		var b := _btn(c[1], _cmd.bind(c[0]))
 		b.add_theme_font_size_override("font_size", 21)
@@ -299,6 +300,8 @@ func _update_agent() -> void:
 		p_inv.text += "\n%s: %d %s · kasada %d odun" % [G.CITY_NAMES[sh.note].capitalize(), sh.stock, G.SHOP_ITEM[sh.note], sh.till]
 	p_btns.shop.visible = sh != null
 	p_btns.request.visible = a.nick == G.mayor and G.mayor != ""
+	p_btns.police.text = "Polislikten al" if a.police else "Polis yap"
+	p_btns.police.visible = a.police or a.crime == ""
 	p_btns.request.disabled = G.req_type != ""
 	p_btns.request.text = ("İstek: %s" % G.CITY_NAMES[G.req_type]) if G.req_type != "" else "Bina iste"
 	var on_v := G.region_at(a.position) == 1
@@ -334,6 +337,12 @@ func _cmd(c: String) -> void:
 			a.shirt = Color(SWATCH[randi() % SWATCH.size()])
 		"request":
 			G.mayor_request()
+		"police":
+			if a.police:
+				a.police = false
+				G.log_event("%s artık polis değil" % a.nick, Color("#90caf9"))
+			else:
+				G.make_police(a, false)
 		"chief":
 			for o in G.agents:
 				if o.team == a.team: o.chief = false
@@ -623,7 +632,18 @@ func _log() -> void:
 		G.log_event("Adaya kendiliğinden yeni kişi gelmesi " + ("açıldı" if G.auto_arrive else "kapatıldı"), Color("#9be7ff"))
 		_fill_log())
 	auto_btn.add_theme_font_size_override("font_size", 21)
-	v.add_child(auto_btn)
+	var h3 := HBoxContainer.new()
+	v.add_child(h3)
+	auto_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	h3.add_child(auto_btn)
+	elect_btn = _btn("Seçim başlat", func():
+		if G.mayor_agent() == null:
+			G.log_event("Seçim için önce bir belediye başkanı olmalı", Color("#ff8a80"))
+		else:
+			G.start_campaign()
+		_fill_log(), Color("#ce93d8"))
+	elect_btn.add_theme_font_size_override("font_size", 21)
+	h3.add_child(elect_btn)
 	var sc := ScrollContainer.new()
 	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -641,10 +661,12 @@ func open_log() -> void:
 func _fill_log() -> void:
 	for c in log_box.get_children():
 		c.queue_free()
-	auto_btn.text = "Kendiliğinden gelen kişiler: " + ("AÇIK" if G.auto_arrive else "KAPALI")
+	auto_btn.text = "Yeni gelenler: " + ("AÇIK" if G.auto_arrive else "KAPALI")
 	auto_btn.modulate = Color(1, 1, 1) if G.auto_arrive else Color(1, 0.6, 0.6)
 	var c := G.resource_counts()
 	var pct := func(k): return int(100.0 * c[k][0] / maxf(1.0, c[k][1]))
+	elect_btn.disabled = G.campaign_t > 0.0
+	elect_btn.text = "Seçim sürüyor" if G.campaign_t > 0.0 else "Seçim başlat"
 	var may := ""
 	if G.mayor != "":
 		may = "\nBelediye başkanı: %s%s" % [G.mayor, (" · İstek: " + G.CITY_NAMES[G.req_type]) if G.req_type != "" else ""]

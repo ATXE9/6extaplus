@@ -169,6 +169,17 @@ func _city() -> void:
 				for i in 7:
 					draw_circle(Vector2(-36 + i * 12, -30), 5, fr[i % 4])
 				Art.rect_ol(self, Rect2(-40, -14, 80, 14), Color("#8c5a33"), 2.0)
+			"hastane":
+				Art.rect_ol(self, Rect2(-60, -70, 120, 70), Color("#f5f7fa"), 2.5)
+				Art.rect_ol(self, Rect2(-66, -78, 132, 10), Color("#cfd8dc"), 2.5)
+				for x in [-50.0, -30.0, 18.0, 38.0]:
+					Art.rect_ol(self, Rect2(x, -56, 13, 13), win, 1.8)
+					Art.rect_ol(self, Rect2(x, -32, 13, 13), win, 1.8)
+				Art.rect_ol(self, Rect2(-12, -36, 24, 36), Color("#90caf9"), 2.0)
+				draw_line(Vector2(0, -36), Vector2(0, 0), ol, 1.5)
+				Art.rect_ol(self, Rect2(-15, -106, 30, 30), Color("#ffffff"), 2.0)
+				draw_rect(Rect2(-4, -102, 8, 22), Color("#e53935"))
+				draw_rect(Rect2(-11, -95, 22, 8), Color("#e53935"))
 			"lamba":
 				Art.rect_ol(self, Rect2(-3, -80, 6, 80), Color("#37474f"), 1.5)
 				Art.rect_ol(self, Rect2(-9, -94, 18, 16), Color("#ffe08a") if night else Color("#cfd8dc"), 2.0)

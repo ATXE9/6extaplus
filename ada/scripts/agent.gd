@@ -76,6 +76,8 @@ var fight_logged := false
 var dead := false
 var kill_mode := false   # this fight goes on until the other one is dead
 var murder_arrest := false
+var police := false
+var crime := ""         # what the police want them for ("" = clean)
 var wanted := false     # murder found out while at sea
 
 func _ready() -> void:
@@ -281,6 +283,18 @@ func decide() -> void:
 	if jailed > 0.0:
 		begin("jail", null, G.main.jail_pos + Vector2(randf_range(-80, 80), randf_range(-40, 40)), "Hapiste")
 		return
+	if police and health > 30.0 and landed:
+		var c = _find_criminal()
+		if c:
+			begin("arrest", c, c.position, "%s peşinde" % c.nick)
+			running = true
+			if randf() < 0.5: say(["Dur! Polis!", "Kaçamazsın %s!" % c.nick, "Teslim ol!"][randi() % 3], 2.0)
+			return
+	if (sick > 0.0 or health < 45.0) and landed and not G.is_night() or (sick > 0.0 and health < 30.0):
+		var hs = G.hospital_near(position)
+		if hs and randf() < 0.7:
+			begin("hospital", hs, hs.position + Vector2(randf_range(-30, 30), 28), "Hastaneye gidiyor")
+			return
 	if G.war_t > 0.0 and team != 0 and health > 35.0 and landed:
 		var e = war_enemy()
 		if e:
@@ -324,6 +338,10 @@ func decide() -> void:
 			if G.is_shop(s) and G.shop_owner(s) == null and G.region_at(s.position) == 0:
 				opts.append([0.6, "takeshop"])
 				break
+	if G.campaign_t > 0.0 and nick in G.candidates and not night and G.town != Vector2.INF:
+		opts.append([1.6, "campaign"])
+	if police and not night and G.town != Vector2.INF and G.region_at(position) == 0:
+		opts.append([0.5, "patrol"])
 	var soc: float = {"Sosyal": 1.25, "Şakacı": 1.35, "Korkak": 0.4, "Sakin": 0.75}.get(pers, 0.6)
 	opts.append([(100.0 - joy) / 100.0 * soc + 0.12, "talk"])
 	var enemy = _find_enemy()
@@ -334,7 +352,7 @@ func decide() -> void:
 		opts.append([0.95, "raft"])
 	opts.append([0.12 + 0.2 * randf(), "swim_fun"])
 	opts.append([0.3, "wander"])
-	if not night and food > 50.0 and energy > 50.0 and G.day >= 2 and randf() < 0.04:
+	if not night and food > 50.0 and energy > 50.0 and G.day >= 2 and randf() < 0.04 and not (nick in G.candidates or nick == G.mayor or police):
 		opts.append([{"Deli": 0.6, "Avcı": 0.5, "Sosyal": 0.45}.get(pers, 0.35), "travel"])
 	if pers in ["Agresif", "Deli"] or food < 40.0:
 		opts.append([0.22, "hunt"])
@@ -375,6 +393,10 @@ func decide() -> void:
 		"city": _do_city()
 		"shopwork": _do_shopwork()
 		"takeshop": _take_shop()
+		"campaign":
+			begin("campaign", null, G.town + Vector2(randf_range(-160, 160), randf_range(60, 160)), "Miting yapmaya gidiyor")
+		"patrol":
+			begin("wander", null, G.town + Vector2(randf_range(-450, 450), randf_range(-400, 400)), "Devriye geziyor")
 		"wood": _do_gather("wood")
 		"talk": _do_talk()
 		"fight": start_fight(enemy)
@@ -476,6 +498,36 @@ func _do_drink() -> void:
 		return
 	begin("drink", null, w, "Su içmeye gidiyor")
 	if water < 30.0: say(["Çok susadım!", "Su... su lazım.", "Boğazım kurudu!"][randi() % 3])
+
+func _find_criminal():
+	var best = null
+	var bd := 3000.0
+	for o in G.agents:
+		if o == self or o.crime == "" or o.jailed > 0.0 or not o.landed or o.task == "travel":
+			continue
+		if G.region_at(o.position) != G.region_at(position):
+			continue
+		var d: float = o.position.distance_to(position)
+		if d < bd:
+			bd = d
+			best = o
+	return best
+
+## Taken to jail by a police officer.
+func police_arrest(by) -> void:
+	var what := crime
+	crime = ""
+	finish()
+	murder_arrest = true
+	order("jail")
+	murder_arrest = false
+	if what == "cinayet":
+		jailed = JAIL_TIME * 2.0
+	elif what == "kavga":
+		jailed = JAIL_TIME * 0.6
+	G.log_event("Polis %s, %s tutukladı (%s)" % [by.nick, G.acc(nick), what], Color("#90caf9"))
+	by.say("Tutuklusun!", 2.0)
+	by.joy += 6.0
 
 func _go_buy(sh) -> void:
 	begin("buy", sh, sh.position + Vector2(randf_range(-25, 25), 26), "%s %s almaya gidiyor" % [G.shop_from(sh), G.SHOP_ITEM[sh.note]])
@@ -789,6 +841,68 @@ func _run(dt: float) -> void:
 					joy += 5.0
 					if randf() < 0.5: say(G.say_line("eat"))
 					finish()
+		"arrest":
+			if not is_instance_valid(tgt) or tgt.crime == "" or tgt.jailed > 0.0 or not tgt.landed or G.region_at(tgt.position) != G.region_at(position):
+				finish(); return
+			timer += dt
+			if timer > 40.0:
+				say("Kaçırdım...", 1.5)
+				finish(); return
+			if _chase(dt, tgt.position, 26.0):
+				if tgt.pers in ["Agresif", "Deli"] and randf() < 0.3 and not tgt.has_meta("resisted"):
+					tgt.set_meta("resisted", true)
+					tgt.say("Beni alamazsın!", 2.0)
+					tgt.start_fight(self)
+					finish(); return
+				if tgt.has_meta("resisted"): tgt.remove_meta("resisted")
+				tgt.police_arrest(self)
+				finish()
+		"hospital":
+			if not is_instance_valid(tgt):
+				finish(); return
+			if phase == "go":
+				if _move(dt):
+					phase = "act"; activity = "Hastanede tedavi oluyor"
+					var doc = G.nearest(G.agents, position, 400.0, func(a): return a != self and a.pers == "Doktor" and a.landed)
+					timer = 5.0 if doc else 10.0
+					set_meta("doc", doc.nick if doc else "")
+			else:
+				timer -= dt
+				if timer <= 0.0:
+					health = minf(100.0, health + 55.0)
+					var was_sick := sick > 0.0
+					sick = 0.0
+					energy = minf(100.0, energy + 15.0)
+					var dn: String = get_meta("doc", "")
+					if dn != "":
+						G.log_event("Doktor %s, %s hastanede tedavi etti" % [dn, G.acc(nick)], Color("#b9fbc0"))
+					else:
+						G.log_event("%s hastanede %s" % [nick, "iyileşti" if was_sick else "yaralarını sardırdı"], Color("#b9fbc0"))
+					if randf() < 0.5: say(["Kendimi çok iyi hissediyorum!", "Sağ olun doktor!", "Hastane iyi ki var!"][randi() % 3])
+					finish()
+		"campaign":
+			if G.campaign_t <= 0.0 or not nick in G.candidates:
+				finish(); return
+			if phase == "go":
+				if _move(dt):
+					phase = "act"; timer = 9.0; tick = 0.0; activity = "Miting yapıyor"
+					if get_meta("rally", -1) != G.day:
+						set_meta("rally", G.day)
+						G.log_event("%s şehirde miting yapıyor" % nick, Color("#ce93d8"))
+			else:
+				timer -= dt
+				tick -= dt
+				walk_phase += dt * 4.0
+				if tick <= 0.0:
+					tick = 2.5
+					say(["Bana oy verin!", "Her mahalleye çeşme!", "Ekmek ucuzlayacak!", "Daha çok polis, daha az hırsız!", "Hastaneler bedava!", "Bu şehir daha güzel olacak!", "Oylar %s'e!" % nick][randi() % 7], 2.2)
+					for o in G.agents:
+						if o == self or not o.landed or o.mode == "sleep" or o.position.distance_to(position) > 320.0:
+							continue
+						var cur: float = o.aff.get(id, 0.0)
+						o.aff[id] = cur + (randf_range(2.0, 7.0) if cur > -25.0 else randf_range(-4.0, 1.0)) * (1.4 if pers in ["Sosyal", "Şakacı"] else 1.0)
+				if timer <= 0.0:
+					finish()
 		"buy":
 			if not G.is_shop(tgt) or tgt.stock <= 0:
 				if is_instance_valid(tgt) and phase == "act": say("Bitmiş! Raf boş.")
@@ -1065,6 +1179,8 @@ func _run(dt: float) -> void:
 						fight_logged = true
 						say(G.say_line("attack"))
 						G.log_event("%s, %s saldırdı!" % [nick, G.dat(tgt.nick)], Color("#ff6b6b"))
+						if G.war_t <= 0.0 and not ordered and not (tgt.police and police) and not tgt.police and randf() < 0.5:
+							G.report(self, "kavga")
 			else:
 				timer -= dt
 				tick -= dt
@@ -1157,11 +1273,13 @@ func _run(dt: float) -> void:
 					tgt.say(G.say_line("robbed"))
 					tgt.aff[id] = tgt.aff.get(id, 0.0) - 35.0
 					G.log_event("%s, %s %s çalarken yakalandı!" % [nick, G.gen(tgt.nick), what], Color("#ff9f43"))
+					G.report(self, "hırsızlık")
 					if tgt.mode != "sleep" and tgt.pers != "Korkak" and tgt.can_chat():
 						tgt.start_fight(self)
 				else:
 					say(G.say_line("steal"))
 					G.log_event("%s, %s %s çaldı" % [nick, G.gen(tgt.nick), what], Color("#ffcc80"))
+					if randf() < 0.3: G.report(self, "hırsızlık")
 				finish()
 				_do_wander()
 		"snowman":
@@ -1426,6 +1544,7 @@ func _killed_by(by) -> void:
 	if not seen and randf() < 0.6 and G.tile(position) not in [0, 4, 9]:
 		_hidden_by(by)
 		return
+	G.report(by, "cinayet")
 	die("öldürüldü", "Gün %d · %s tarafından öldürüldü" % [G.day, by.nick], "%s, %s öldürdü!" % [by.nick, G.acc(nick)])
 
 ## The body is left where it fell and the killer buries it in secret.
@@ -1632,8 +1751,17 @@ func _draw() -> void:
 			var a := Time.get_ticks_msec() / 200.0 + i * 2.1
 			draw_circle(Vector2(cos(a) * 14 + facing * 12, -46 + sin(a) * 6), 2.5, Color("#ffd54a"))
 	Art.pill(self, Vector2(0, top), nick, 13, Color("#fff4cf"), Color("#222"), TEAM_COL[team])
+	var by := top - (34.0 if chief else 18.0)
 	if G.mayor == nick and G.mayor != "":
-		Art.pill(self, Vector2(0, top - (34.0 if chief else 18.0)), "Belediye Başkanı", 10, Color("#ffb74d"), Color("#3a2a1a"))
+		Art.pill(self, Vector2(0, by), "Belediye Başkanı", 10, Color("#ffb74d"), Color("#3a2a1a"))
+		by -= 16.0
+	if police:
+		Art.pill(self, Vector2(0, by), "POLİS", 10, Color("#1e3a8a"), Color("#ffffff"))
+		by -= 16.0
+	if crime != "":
+		Art.pill(self, Vector2(0, by), "ARANIYOR", 10, Color("#b71c1c"), Color("#ffffff"))
+	if G.campaign_t > 0.0 and nick in G.candidates:
+		Art.pill(self, Vector2(0, by - (16.0 if crime != "" else 0.0)), "ADAY", 10, Color("#8e24aa"), Color("#ffffff"))
 	if chief:
 		var cy := top - 16.0
 		Art.poly_ol(self, PackedVector2Array([Vector2(-9, cy + 5), Vector2(-9, cy - 4), Vector2(-4.5, cy), Vector2(0, cy - 7), Vector2(4.5, cy), Vector2(9, cy - 4), Vector2(9, cy + 5)]), Color("#ffd54a"), 1.8)
@@ -1662,7 +1790,7 @@ func to_dict() -> Dictionary:
 	for k in aff:
 		af[str(k)] = aff[k]
 	return {"id": id, "nick": nick, "g": gender, "beard": beard, "shirt": shirt.to_html(), "pants": pants.to_html(),
-		"skin": skin.to_html(), "hair": hair.to_html(), "hs": hair_style, "pers": pers, "team": team, "tv": 2, "chief": chief, "ship": ship,
+		"skin": skin.to_html(), "hair": hair.to_html(), "hs": hair_style, "pers": pers, "team": team, "tv": 2, "chief": chief, "police": police, "crime": crime, "ship": ship,
 		"full": photo_full, "photo": ph, "health": health, "food": food, "water": water, "energy": energy, "joy": joy,
 		"psych": psych, "temp": temp, "wood": wood, "stone": stone, "meat": meat, "house": hidx, "aff": af,
 		"x": position.x, "y": position.y, "jailed": jailed, "sick": sick, "leave": leave_goal, "travel": travel_goal}
@@ -1670,7 +1798,7 @@ func to_dict() -> Dictionary:
 func from_dict(d: Dictionary) -> void:
 	id = int(d.id); nick = d.nick; gender = d.get("g", "m"); beard = d.get("beard", false)
 	shirt = Color(d.shirt); pants = Color(d.pants); skin = Color(d.skin); hair = Color(d.hair)
-	hair_style = int(d.hs); pers = d.pers; team = int(d.team); chief = bool(d.get("chief", false)); ship = int(d.ship); photo_full = d.full
+	hair_style = int(d.hs); pers = d.pers; team = int(d.team); chief = bool(d.get("chief", false)); police = bool(d.get("police", false)); crime = str(d.get("crime", "")); ship = int(d.ship); photo_full = d.full
 	if not d.has("tv") and team != 0:
 		team = 1 if team == 2 else 2   # old colours: Mavi stays blue, the rest join Beyaz
 	if d.photo != "":

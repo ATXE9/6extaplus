@@ -231,6 +231,8 @@ func _ready() -> void:
 			if G.agents.size() > 0: G.mayor = G.agents[0].nick
 			print("CITY at ", G.town, " n=", G.city_count())
 			cam.position = G.town + Vector2(0, -40))
+	if args.has("elect"):
+		get_tree().create_timer(float(args.elect)).timeout.connect(func(): G.start_campaign())
 	if args.has("renew"):
 		get_tree().create_timer(float(args.renew)).timeout.connect(func():
 			G.renew_resources()
@@ -303,7 +305,7 @@ func save_game() -> void:
 	var hist := []
 	for h in G.history:
 		hist.append([h[0], h[1].to_html(), h[2], h[3]])
-	var d := {"v": 1, "weather": G.weather, "weather_t": G.weather_t, "snow": G.snow, "erupt": G.erupt_next, "auto": G.auto_arrive, "mayor": G.mayor, "req": G.req_type, "reqn": G.req_next, "war": G.war_t, "town": ([G.town.x, G.town.y] if G.town != Vector2.INF else []), "day": G.day, "hours": G.hours, "next_id": G.next_id, "st": st, "ag": ag, "res": res,
+	var d := {"v": 1, "weather": G.weather, "weather_t": G.weather_t, "snow": G.snow, "erupt": G.erupt_next, "auto": G.auto_arrive, "mayor": G.mayor, "eln": G.elect_next, "camp": G.campaign_t, "cand": G.candidates, "req": G.req_type, "reqn": G.req_next, "war": G.war_t, "town": ([G.town.x, G.town.y] if G.town != Vector2.INF else []), "day": G.day, "hours": G.hours, "next_id": G.next_id, "st": st, "ag": ag, "res": res,
 		"hist": hist, "cam": [cam.position.x, cam.position.y, cam.zoom.x]}
 	var f := FileAccess.open(SAVE + ".tmp", FileAccess.WRITE)
 	if f == null:
@@ -323,6 +325,9 @@ func load_game() -> bool:
 	G.erupt_next = float(d.get("erupt", 400.0))
 	G.auto_arrive = bool(d.get("auto", true))
 	G.mayor = str(d.get("mayor", ""))
+	G.elect_next = float(d.get("eln", 900.0))
+	G.campaign_t = float(d.get("camp", 0.0))
+	G.candidates = d.get("cand", [])
 	G.req_type = str(d.get("req", ""))
 	G.req_next = float(d.get("reqn", 150.0))
 	G.war_t = float(d.get("war", 0.0))
