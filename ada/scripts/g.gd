@@ -177,24 +177,10 @@ func _region(idx: int, nm: String, bin: String, inf: Dictionary, off: Vector2, s
 ## "Malzemeleri yenile": every tree, bush and rock grows back.
 func renew_resources() -> void:
 	for r in resources:
-		if is_instance_valid(r):
-			r.visible = true
-			if r.has_meta("cleared"): r.remove_meta("cleared")
+		# trees cut down for city buildings stay gone: the town is kept
+		if is_instance_valid(r) and not r.has_meta("cleared"):
 			r.renew()
-	var n := 0
-	for s in structures.duplicate():
-		if is_instance_valid(s) and s.kind == "city":
-			structures.erase(s)
-			s.queue_free()
-			n += 1
-	town = Vector2.INF
-	mayor = ""
-	req_type = ""
-	campaign_t = 0.0
-	candidates = []
-	for a in agents:
-		a.police = false
-	log_event("Ada yenilendi: ağaçlar, çalılar ve taşlar geri geldi!" + (" Şehir kaldırıldı." if n > 0 else ""), Color("#b9fbc0"))
+	log_event("Ada yenilendi: ağaçlar, çalılar ve taşlar geri geldi!", Color("#b9fbc0"))
 
 # ------------------------------------------------------------------ teams
 func chief_of(team: int):
