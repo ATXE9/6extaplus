@@ -315,7 +315,7 @@ func decide() -> void:
 		opts.append([0.25 * work, "wood"])
 	if house and house.done() and G.region_at(position) == 0 and not night:
 		var unfinished = G.nearest(G.structures, position, 5000.0, func(s): return s.kind == "city" and not s.done())
-		opts.append([((1.0 if unfinished else 0.7) + (0.5 if wood >= G.CITY_COST else 0.0)) * work, "city"])
+		opts.append([((1.0 if unfinished else 0.7) + (0.5 if wood >= G.CITY_COST else 0.0) + (1.1 if G.req_type != "" else 0.0)) * work, "city"])
 	var mine = G.shop_of(self)
 	if mine and G.region_at(mine.position) == G.region_at(position) and not night:
 		opts.append([(1.3 if mine.stock < 3 else (0.6 if mine.stock < G.SHOP_MAX or mine.till >= 4 else 0.1)) * maxf(work, 0.5), "shopwork"])
@@ -603,10 +603,23 @@ func _do_city() -> void:
 		b.note = typ
 		G.clear_plot(p)
 		wood -= G.CITY_COST
+		if typ == "belediye" and G.mayor == "":
+			G.mayor = nick
+			G.req_next = 150.0
+			G.log_event("%s belediyeyi kuruyor, artık belediye başkanı!" % nick, Color("#ffb74d"))
+			say("Ben bu şehrin başkanıyım!", 2.5)
+		elif typ == G.req_type:
+			G.req_type = ""
+			G.log_event("%s, başkanın istediği %s yapmaya başladı" % [nick, G.CITY_ACC[typ]], Color("#ffcc80"))
+			b.set_meta("asked", true)
+			var m = G.mayor_agent()
+			if m: m.aff[id] = m.aff.get(id, 0.0) + 10.0
+			joy += 5.0
 		if G.SHOP_ITEM.has(typ) and G.shop_of(self) == null and not _owns_unfinished_shop():
 			b.owner_name = nick
 			b.owner_agent = self
-		G.log_event("%s şehre %s yapmaya başladı" % [nick, G.CITY_NAMES[b.note]], Color("#ffcc80"))
+		if typ != "belediye" and not b.has_meta("asked"):
+			G.log_event("%s şehre %s yapmaya başladı" % [nick, G.CITY_NAMES[b.note]], Color("#ffcc80"))
 	begin("citybuild", b, b.position + Vector2(randf_range(-40, 40), 30), "Şehirde %s yapıyor" % G.CITY_NAMES[b.note])
 
 func _do_gather(kind: String) -> void:
@@ -1619,6 +1632,8 @@ func _draw() -> void:
 			var a := Time.get_ticks_msec() / 200.0 + i * 2.1
 			draw_circle(Vector2(cos(a) * 14 + facing * 12, -46 + sin(a) * 6), 2.5, Color("#ffd54a"))
 	Art.pill(self, Vector2(0, top), nick, 13, Color("#fff4cf"), Color("#222"), TEAM_COL[team])
+	if G.mayor == nick and G.mayor != "":
+		Art.pill(self, Vector2(0, top - (34.0 if chief else 18.0)), "Belediye Başkanı", 10, Color("#ffb74d"), Color("#3a2a1a"))
 	if chief:
 		var cy := top - 16.0
 		Art.poly_ol(self, PackedVector2Array([Vector2(-9, cy + 5), Vector2(-9, cy - 4), Vector2(-4.5, cy), Vector2(0, cy - 7), Vector2(4.5, cy), Vector2(9, cy - 4), Vector2(9, cy + 5)]), Color("#ffd54a"), 1.8)

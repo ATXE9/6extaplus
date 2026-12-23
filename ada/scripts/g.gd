@@ -33,9 +33,14 @@ var town := Vector2.INF   # centre of the city on Ana Ada (chosen when the first
 const CITY_COST := 5      # wood for one city building
 const CITY_ORDER := ["belediye", "cesme", "dukkan", "firin", "pazar", "lamba", "dukkan", "kule", "pazar", "lamba", "firin", "dukkan",
 	"cesme", "lamba", "kule", "dukkan", "pazar", "firin", "lamba", "dukkan", "kule", "pazar", "lamba", "dukkan"]
+const CITY_ACC := {"belediye": "belediye binasını", "cesme": "çeşmeyi", "dukkan": "dükkanı", "firin": "fırını", "pazar": "pazar tezgahını", "lamba": "sokak lambasını", "kule": "saat kulesini"}
 const CITY_NAMES := {"belediye": "belediye binası", "cesme": "çeşme", "dukkan": "dükkan", "firin": "fırın", "pazar": "pazar tezgahı", "lamba": "sokak lambası", "kule": "saat kulesi"}
 var war_t := 0.0        # seconds of team war left (0 = peace)
 var war_logged := false
+var mayor := ""          # belediye başkanı (nick)
+var req_type := ""       # building the mayor asked for
+var req_t := 0.0         # how long the request has been waiting
+var req_next := 150.0    # seconds until the mayor asks for the next one
 var auto_arrive := true   # newcomers wash up on their own each day
 var erupt_next := 400.0
 var off: Array = []      # Volkan Adası parts turned off after a crash while drawing them
@@ -180,6 +185,8 @@ func renew_resources() -> void:
 			s.queue_free()
 			n += 1
 	town = Vector2.INF
+	mayor = ""
+	req_type = ""
 	log_event("Ada yenilendi: ağaçlar, çalılar ve taşlar geri geldi!" + (" Şehir kaldırıldı." if n > 0 else ""), Color("#b9fbc0"))
 
 # ------------------------------------------------------------------ teams
@@ -406,7 +413,83 @@ func shop_from(s) -> String:
 	return {"firin": "sahipsiz fırından", "pazar": "sahipsiz pazardan", "dukkan": "sahipsiz dükkandan"}[s.note]
 
 func next_city_type() -> String:
+	if req_type != "" and city_count() > 0:
+		return req_type
 	return CITY_ORDER[city_count() % CITY_ORDER.size()]
+
+# ------------------------------------------------------------------ mayor
+func mayor_agent():
+	if mayor == "":
+		return null
+	for a in agents:
+		if a.nick == mayor:
+			return a
+	return null
+
+func _belediye_done() -> bool:
+	for s in structures:
+		if is_instance_valid(s) and s.kind == "city" and s.note == "belediye" and s.done():
+			return true
+	return false
+
+## The mayor asks the town for a new building.
+func mayor_request(typ := "") -> void:
+	var m = mayor_agent()
+	if m == null:
+		return
+	if typ == "":
+		var have := {}
+		for s in structures:
+			if is_instance_valid(s) and s.kind == "city":
+				have[s.note] = have.get(s.note, 0) + 1
+		var pool := ["firin", "pazar", "dukkan", "cesme", "lamba", "kule"]
+		pool.sort_custom(func(a, b): return have.get(a, 0) < have.get(b, 0))
+		typ = pool[randi() % 3]   # one of the three rarest
+	req_type = typ
+	req_t = 0.0
+	log_event("Belediye başkanı %s: \"Şehre bir %s yapılsın!\"" % [m.nick, CITY_NAMES[typ]], Color("#ffb74d"))
+	m.say("Şehre bir %s lazım!" % CITY_NAMES[typ], 3.0)
+
+func mayor_tick(dt: float) -> void:
+	if city_count() == 0:
+		return
+	var m = mayor_agent()
+	if m == null:
+		if not _belediye_done():
+			return
+		# elect a new mayor: the most liked person on Ana Ada
+		var best = null
+		var bs := -INF
+		for a in agents:
+			if region_at(a.position) != 0 or a.jailed > 0.0 or not a.landed:
+				continue
+			var sc := 0.0
+			for o in agents:
+				if o != a: sc += o.aff.get(a.id, 0.0)
+			if sc > bs:
+				bs = sc
+				best = a
+		if best:
+			var old := mayor
+			mayor = best.nick
+			req_type = ""
+			req_next = 120.0
+			log_event(("%s yeni belediye başkanı seçildi!" if old != "" else "%s belediye başkanı seçildi!") % best.nick, Color("#ffb74d"))
+			best.say("Bu şehri büyüteceğiz!", 3.0)
+		return
+	if req_type != "":
+		req_t += dt
+		if req_t > 420.0:
+			log_event("Kimse başkanın istediği %s yapmadı" % CITY_NAMES[req_type], Color("#bcaaa4"))
+			m.say("Kimse beni dinlemiyor!", 2.5)
+			m.joy -= 10.0
+			req_type = ""
+			req_next = randf_range(200.0, 320.0)
+		return
+	req_next -= dt
+	if req_next <= 0.0:
+		req_next = randf_range(200.0, 320.0)   # about once a game day
+		mayor_request()
 
 ## Each new day the island wears out a little: some trees dry up, some bushes run empty.
 func wear_resources() -> void:

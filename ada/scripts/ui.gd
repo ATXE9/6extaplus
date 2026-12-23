@@ -177,7 +177,7 @@ func _safe_top() -> float:
 	return clampf(float(s.position.y) * 1280.0 / float(ws.y), 0.0, 80.0) if OS.get_name() == "Android" else 0.0
 
 func _speed() -> void:
-	var sp := [1.0, 2.0, 4.0, 8.0]
+	var sp := [1.0, 2.0, 4.0, 8.0, 10.0, 20.0]
 	var i := sp.find(G.speed)
 	G.speed = sp[(i + 1) % sp.size()]
 	speed_btn.text = "%dx" % int(G.speed)
@@ -263,7 +263,7 @@ func _panel() -> void:
 	v.add_child(p_inv)
 	var f := HFlowContainer.new()
 	v.add_child(f)
-	var cmds := [["house", "Ev yap"], ["city", "Şehre bina yap"], ["shop", "Dükkanında çalış"], ["eat", "Ye"], ["drink", "Su iç"], ["hunt", "Avlan"], ["sleep", "Uyu"], ["swim", "Yüz"],
+	var cmds := [["house", "Ev yap"], ["city", "Şehre bina yap"], ["request", "Bina iste"], ["shop", "Dükkanında çalış"], ["eat", "Ye"], ["drink", "Su iç"], ["hunt", "Avlan"], ["sleep", "Uyu"], ["swim", "Yüz"],
 		["talk", "Konuş"], ["attack", "Saldır"], ["kill", "Öldür"], ["wood", "Odun topla"], ["fire", "Ateş yak"], ["follow", "Takip et"],
 		["design", "Tasarım değiştir"], ["color", "Renk"], ["team", "Takım"], ["chief", "Başkan yap"], ["war", "Savaş başlat"], ["jail", "Tutukla"], ["travel", "Volkan Adası'na git"], ["leave", "Tekne yap, adadan git"], ["kick", "Adadan çıkar"]]
 	for c in cmds:
@@ -298,6 +298,9 @@ func _update_agent() -> void:
 	if sh:
 		p_inv.text += "\n%s: %d %s · kasada %d odun" % [G.CITY_NAMES[sh.note].capitalize(), sh.stock, G.SHOP_ITEM[sh.note], sh.till]
 	p_btns.shop.visible = sh != null
+	p_btns.request.visible = a.nick == G.mayor and G.mayor != ""
+	p_btns.request.disabled = G.req_type != ""
+	p_btns.request.text = ("İstek: %s" % G.CITY_NAMES[G.req_type]) if G.req_type != "" else "Bina iste"
 	var on_v := G.region_at(a.position) == 1
 	p_btns.jail.text = "Yanardağa at" if on_v and a.jailed <= 0 else ("Serbest bırak" if a.jailed > 0 else "Tutukla")
 	var vcol := Color("#c0392b") if on_v and a.jailed <= 0 else BTN
@@ -329,6 +332,8 @@ func _cmd(c: String) -> void:
 			open_create(a)
 		"color":
 			a.shirt = Color(SWATCH[randi() % SWATCH.size()])
+		"request":
+			G.mayor_request()
 		"chief":
 			for o in G.agents:
 				if o.team == a.team: o.chief = false
@@ -640,7 +645,10 @@ func _fill_log() -> void:
 	auto_btn.modulate = Color(1, 1, 1) if G.auto_arrive else Color(1, 0.6, 0.6)
 	var c := G.resource_counts()
 	var pct := func(k): return int(100.0 * c[k][0] / maxf(1.0, c[k][1]))
-	res_lbl.text = "Kalan malzeme:\nAğaç %%%d · Taş %%%d · Yiyecek %%%d" % [pct.call("wood"), pct.call("stone"), pct.call("food")]
+	var may := ""
+	if G.mayor != "":
+		may = "\nBelediye başkanı: %s%s" % [G.mayor, (" · İstek: " + G.CITY_NAMES[G.req_type]) if G.req_type != "" else ""]
+	res_lbl.text = "Kalan malzeme:\nAğaç %%%d · Taş %%%d · Yiyecek %%%d" % [pct.call("wood"), pct.call("stone"), pct.call("food")] + may
 	for i in range(G.history.size() - 1, -1, -1):
 		var e: Array = G.history[i]
 		var l := _lbl("Gün %d %s  %s" % [e[2], e[3], e[0]], 20, e[1])
