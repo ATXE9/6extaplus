@@ -263,7 +263,7 @@ func _panel() -> void:
 	v.add_child(p_inv)
 	var f := HFlowContainer.new()
 	v.add_child(f)
-	var cmds := [["house", "Ev yap"], ["city", "Şehre bina yap"], ["eat", "Ye"], ["drink", "Su iç"], ["hunt", "Avlan"], ["sleep", "Uyu"], ["swim", "Yüz"],
+	var cmds := [["house", "Ev yap"], ["city", "Şehre bina yap"], ["shop", "Dükkanında çalış"], ["eat", "Ye"], ["drink", "Su iç"], ["hunt", "Avlan"], ["sleep", "Uyu"], ["swim", "Yüz"],
 		["talk", "Konuş"], ["attack", "Saldır"], ["kill", "Öldür"], ["wood", "Odun topla"], ["fire", "Ateş yak"], ["follow", "Takip et"],
 		["design", "Tasarım değiştir"], ["color", "Renk"], ["team", "Takım"], ["chief", "Başkan yap"], ["war", "Savaş başlat"], ["jail", "Tutukla"], ["travel", "Volkan Adası'na git"], ["leave", "Tekne yap, adadan git"], ["kick", "Adadan çıkar"]]
 	for c in cmds:
@@ -294,6 +294,10 @@ func _update_agent() -> void:
 	if a.house and is_instance_valid(a.house):
 		hp = "%%%d" % int(a.house.progress * 100)
 	p_inv.text = "Ev %s · Odun %d · Taş %d · Et %d" % [hp, a.wood, a.stone, a.meat]
+	var sh = G.shop_of(a)
+	if sh:
+		p_inv.text += "\n%s: %d %s · kasada %d odun" % [G.CITY_NAMES[sh.note].capitalize(), sh.stock, G.SHOP_ITEM[sh.note], sh.till]
+	p_btns.shop.visible = sh != null
 	var on_v := G.region_at(a.position) == 1
 	p_btns.jail.text = "Yanardağa at" if on_v and a.jailed <= 0 else ("Serbest bırak" if a.jailed > 0 else "Tutukla")
 	var vcol := Color("#c0392b") if on_v and a.jailed <= 0 else BTN

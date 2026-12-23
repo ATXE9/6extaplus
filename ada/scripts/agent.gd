@@ -316,6 +316,14 @@ func decide() -> void:
 	if house and house.done() and G.region_at(position) == 0 and not night:
 		var unfinished = G.nearest(G.structures, position, 5000.0, func(s): return s.kind == "city" and not s.done())
 		opts.append([((1.0 if unfinished else 0.7) + (0.5 if wood >= G.CITY_COST else 0.0)) * work, "city"])
+	var mine = G.shop_of(self)
+	if mine and G.region_at(mine.position) == G.region_at(position) and not night:
+		opts.append([(1.3 if mine.stock < 3 else (0.6 if mine.stock < G.SHOP_MAX or mine.till >= 4 else 0.1)) * maxf(work, 0.5), "shopwork"])
+	elif mine == null and G.region_at(position) == 0 and randf() < 0.3:
+		for s in G.structures:
+			if G.is_shop(s) and G.shop_owner(s) == null and G.region_at(s.position) == 0:
+				opts.append([0.6, "takeshop"])
+				break
 	var soc: float = {"Sosyal": 1.25, "Şakacı": 1.35, "Korkak": 0.4, "Sakin": 0.75}.get(pers, 0.6)
 	opts.append([(100.0 - joy) / 100.0 * soc + 0.12, "talk"])
 	var enemy = _find_enemy()
@@ -365,6 +373,8 @@ func decide() -> void:
 		"swim", "swim_fun": _do_swim()
 		"house": _do_house()
 		"city": _do_city()
+		"shopwork": _do_shopwork()
+		"takeshop": _take_shop()
 		"wood": _do_gather("wood")
 		"talk": _do_talk()
 		"fight": start_fight(enemy)
@@ -443,7 +453,11 @@ func _do_eat() -> void:
 		phase = "act"
 		timer = 2.5
 		return
+	var sh = G.shop_for(self, ["firin", "pazar"])
 	var f = G.nearest(G.resources, position, 1600.0, func(o): return o.is_food())
+	if sh and (f == null or f.position.distance_to(position) > sh.position.distance_to(position) * 0.7 or randf() < 0.45):
+		_go_buy(sh)
+		return
 	if f:
 		begin("eat", f, f.position + Vector2(randf_range(-14, 14), 10), "Meyve yemeye gidiyor")
 		if food < 35.0: say(G.say_line("hungry"))
@@ -452,12 +466,48 @@ func _do_eat() -> void:
 
 func _do_drink() -> void:
 	var w := G.nearest_water(position)
+	var sh = G.shop_for(self, ["dukkan"])
+	if sh and (w == Vector2.INF or w.distance_to(position) > sh.position.distance_to(position) * 0.8 or randf() < 0.3):
+		_go_buy(sh)
+		return
 	if w == Vector2.INF:
 		say("Burada içecek su yok!")
 		_do_eat()
 		return
 	begin("drink", null, w, "Su içmeye gidiyor")
 	if water < 30.0: say(["Çok susadım!", "Su... su lazım.", "Boğazım kurudu!"][randi() % 3])
+
+func _go_buy(sh) -> void:
+	begin("buy", sh, sh.position + Vector2(randf_range(-25, 25), 26), "%s %s almaya gidiyor" % [G.shop_from(sh), G.SHOP_ITEM[sh.note]])
+
+func _take_shop() -> void:
+	for s in G.structures:
+		if G.is_shop(s) and G.shop_owner(s) == null and G.region_at(s.position) == G.region_at(position):
+			s.owner_name = nick
+			s.owner_agent = self
+			s.queue_redraw()
+			G.log_event("%s sahipsiz %s devraldı" % [nick, {"firin": "fırını", "pazar": "pazar tezgahını", "dukkan": "dükkanı"}[s.note]], Color("#ffcc80"))
+			_do_shopwork()
+			return
+	_do_wander()
+
+func _owns_unfinished_shop() -> bool:
+	for s in G.structures:
+		if is_instance_valid(s) and s.kind == "city" and not s.done() and s.owner_name == nick:
+			return true
+	return false
+
+## Shop owner: restock the shelf and take the wood from the till.
+func _do_shopwork() -> void:
+	var sh = G.shop_of(self)
+	if sh == null or G.region_at(sh.position) != G.region_at(position):
+		_do_wander(); return
+	if sh.note == "pazar" and sh.stock < 3:
+		var f = G.nearest(G.resources, position, 2500.0, func(o): return o.is_food())
+		if f and not has_meta("picked"):
+			begin("pick", f, f.position + Vector2(randf_range(-14, 14), 10), "Pazar için elma topluyor")
+			return
+	begin("shopwork", sh, sh.position + Vector2(randf_range(-20, 20), 24), {"firin": "Fırınında", "pazar": "Pazarında", "dukkan": "Dükkanında"}[sh.note] + " çalışıyor")
 
 func _do_hunt() -> void:
 	var r = G.nearest(G.rabbits, position, 900.0, func(o): return o.alive)
@@ -553,6 +603,9 @@ func _do_city() -> void:
 		b.note = typ
 		G.clear_plot(p)
 		wood -= G.CITY_COST
+		if G.SHOP_ITEM.has(typ) and G.shop_of(self) == null and not _owns_unfinished_shop():
+			b.owner_name = nick
+			b.owner_agent = self
 		G.log_event("%s şehre %s yapmaya başladı" % [nick, G.CITY_NAMES[b.note]], Color("#ffcc80"))
 	begin("citybuild", b, b.position + Vector2(randf_range(-40, 40), 30), "Şehirde %s yapıyor" % G.CITY_NAMES[b.note])
 
@@ -723,6 +776,74 @@ func _run(dt: float) -> void:
 					joy += 5.0
 					if randf() < 0.5: say(G.say_line("eat"))
 					finish()
+		"buy":
+			if not G.is_shop(tgt) or tgt.stock <= 0:
+				if is_instance_valid(tgt) and phase == "act": say("Bitmiş! Raf boş.")
+				finish(); return
+			if phase == "go":
+				if _move(dt):
+					phase = "act"; timer = 2.0; activity = "Alışveriş yapıyor"
+			else:
+				timer -= dt
+				if timer <= 0.0:
+					var price: int = G.SHOP_PRICE[tgt.note]
+					if wood < price:
+						say("Odunum yetmiyor..."); finish(); return
+					wood -= price
+					tgt.till += price
+					tgt.stock -= 1
+					tgt.queue_redraw()
+					match tgt.note:
+						"firin": food = minf(100.0, food + 45.0); joy += 6.0
+						"pazar": food = minf(100.0, food + 30.0); water = minf(100.0, water + 8.0); joy += 4.0
+						"dukkan": water = minf(100.0, water + 55.0); joy += 3.0
+					var own = G.shop_owner(tgt)
+					if own and own.can_chat():
+						own.aff[id] = own.aff.get(id, 0.0) + 2.0
+						if randf() < 0.3: own.say(["Afiyet olsun!", "Yine bekleriz!", "Taze taze!", "Hayırlı alışverişler!"][randi() % 4])
+					if own: aff[own.id] = aff.get(own.id, 0.0) + 1.5
+					G.log_event("%s, %s %s aldı (%d odun)" % [nick, G.shop_from(tgt), G.SHOP_ITEM[tgt.note], price], Color("#d7ccc8"))
+					if randf() < 0.4: say(G.say_line("eat") if tgt.note != "dukkan" else "Oh, buz gibi su!")
+					finish()
+		"pick":
+			if not is_instance_valid(tgt) or not tgt.is_food():
+				finish(); return
+			if phase == "go":
+				if _move(dt):
+					phase = "act"; timer = 3.0; activity = "Pazar için elma topluyor"
+			else:
+				timer -= dt
+				if timer <= 0.0:
+					tgt.take()
+					set_meta("picked", true)
+					finish()
+					_do_shopwork()
+		"shopwork":
+			if not G.is_shop(tgt) or tgt.owner_name != nick:
+				finish(); return
+			if phase == "go":
+				if _move(dt):
+					phase = "act"; timer = 12.0
+			else:
+				timer -= dt
+				walk_phase += dt * 6.0
+				if timer <= 0.0:
+					var add := 3
+					if tgt.note == "pazar":
+						add = 3 if has_meta("picked") else 0
+						if has_meta("picked"): remove_meta("picked")
+						if add == 0: say("Adada elma kalmadı!")
+					tgt.stock = mini(G.SHOP_MAX, tgt.stock + add)
+					if tgt.till > 0:
+						wood += tgt.till
+						if tgt.till >= 4:
+							G.log_event("%s kasadaki %d odunu aldı" % [nick, tgt.till], Color("#d7ccc8"))
+						tgt.till = 0
+					tgt.queue_redraw()
+					if add > 0 and randf() < 0.4:
+						say({"firin": "Ekmekler fırından çıktı!", "pazar": "Taze elmalar geldi!", "dukkan": "Rafları doldurdum!"}[tgt.note])
+					joy += 3.0
+					finish()
 		"citybuild":
 			if not is_instance_valid(tgt) or tgt.kind != "city":
 				finish(); return
@@ -740,10 +861,15 @@ func _run(dt: float) -> void:
 					finish()
 				elif tgt.done():
 					tgt.set_meta("open", true)
+					if G.SHOP_ITEM.has(tgt.note):
+						tgt.stock = 3
 					if tgt.note == "belediye":
 						G.log_event("Ada Şehri kuruldu! İlk bina: belediye", Color("#ffcc80"))
 					else:
-						G.log_event("Şehirde yeni bir %s açıldı! (%s)" % [G.CITY_NAMES[tgt.note], nick], Color("#ffcc80"))
+						if tgt.owner_name != "":
+							G.log_event("%s açıldı, %s satıyor!" % [G.shop_title(tgt), G.SHOP_ITEM[tgt.note]], Color("#ffcc80"))
+						else:
+							G.log_event("Şehirde yeni bir %s açıldı! (%s)" % [G.CITY_NAMES[tgt.note], nick], Color("#ffcc80"))
 					joy += 12.0
 					psych += 5.0
 					finish()
@@ -1431,6 +1557,7 @@ func order(cmd: String, arg = null) -> void:
 				say("Seni öldüreceğim!", 2.0)
 		"wood": _do_gather("wood")
 		"city": _do_city()
+		"shop": _do_shopwork()
 		"fire":
 			if wood >= 2:
 				begin("fire", null, position, "Ateş yakıyor"); phase = "act"; timer = 2.0

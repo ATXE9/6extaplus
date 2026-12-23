@@ -292,7 +292,7 @@ func save_game() -> void:
 	var st := []
 	G.structures = G.structures.filter(func(x): return is_instance_valid(x) and not x.is_queued_for_deletion())
 	for x in G.structures:
-		st.append({"k": x.kind, "x": x.position.x, "y": x.position.y, "p": x.progress, "f": x.fuel, "o": x.owner_name, "n": x.note, "r": x.roof.to_html()})
+		st.append({"k": x.kind, "x": x.position.x, "y": x.position.y, "p": x.progress, "f": x.fuel, "o": x.owner_name, "n": x.note, "r": x.roof.to_html(), "sk": x.stock, "tl": x.till})
 	var ag := []
 	for a in G.agents:
 		ag.append(a.to_dict())
@@ -336,6 +336,8 @@ func load_game() -> bool:
 		s2.fuel = x.f
 		s2.owner_name = x.o
 		s2.note = x.get("n", "")
+		s2.stock = int(x.get("sk", 0))
+		s2.till = int(x.get("tl", 0))
 		s2.roof = Color(x.r)
 		if s2.kind == "city":
 			G.clear_plot(s2.position)

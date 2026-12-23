@@ -354,6 +354,57 @@ func city_count() -> int:
 			n += 1
 	return n
 
+# ------------------------------------------------------------------ shops
+const SHOP_ITEM := {"firin": "ekmek", "pazar": "elma", "dukkan": "şişe su"}
+const SHOP_PRICE := {"firin": 2, "pazar": 1, "dukkan": 1}
+const SHOP_MAX := 8
+
+func is_shop(s) -> bool:
+	return is_instance_valid(s) and s.kind == "city" and SHOP_ITEM.has(s.note) and s.done()
+
+func shop_owner(s):
+	if s.owner_name == "":
+		return null
+	if s.owner_agent != null and is_instance_valid(s.owner_agent) and not s.owner_agent.dead and s.owner_agent.nick == s.owner_name and agents.has(s.owner_agent):
+		return s.owner_agent
+	for a in agents:
+		if a.nick == s.owner_name:
+			s.owner_agent = a
+			return a
+	s.owner_agent = null
+	return null
+
+func shop_of(a):
+	for s in structures:
+		if is_shop(s) and s.owner_name == a.nick:
+			return s
+	return null
+
+## Nearest shop selling one of the given types with stock, that a's wood can pay for.
+func shop_for(a, types: Array):
+	var best = null
+	var bd := 3000.0
+	for s in structures:
+		if not is_shop(s) or not s.note in types or s.stock <= 0 or s.owner_name == a.nick:
+			continue
+		if a.wood < SHOP_PRICE[s.note] or region_at(s.position) != region_at(a.position):
+			continue
+		var d: float = s.position.distance_to(a.position)
+		if d < bd:
+			bd = d
+			best = s
+	return best
+
+func shop_title(s) -> String:
+	var nm: String = {"firin": "Fırını", "pazar": "Pazarı", "dukkan": "Dükkanı"}[s.note]
+	return (gen(s.owner_name) + " " + nm) if s.owner_name != "" else ("Sahipsiz " + nm.left(nm.length() - 1).to_lower())
+
+## "Ali'nin Fırınından" / "sahipsiz fırından"
+func shop_from(s) -> String:
+	if s.owner_name != "":
+		return gen(s.owner_name) + " " + {"firin": "Fırınından", "pazar": "Pazarından", "dukkan": "Dükkanından"}[s.note]
+	return {"firin": "sahipsiz fırından", "pazar": "sahipsiz pazardan", "dukkan": "sahipsiz dükkandan"}[s.note]
+
 func next_city_type() -> String:
 	return CITY_ORDER[city_count() % CITY_ORDER.size()]
 

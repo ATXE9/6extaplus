@@ -8,6 +8,8 @@ var owner_name := ""
 var note := ""
 var progress := 0.0
 var fuel := 0.0
+var stock := 0     # goods on the shelf (shops)
+var till := 0      # wood paid by customers, waiting for the owner
 var t := 0.0
 var roof := Color("#c0503f")
 var light: PointLight2D
@@ -195,6 +197,8 @@ func _city() -> void:
 		var bw := 64.0
 		draw_rect(Rect2(-bw / 2, 10, bw, 7), Art.OL)
 		draw_rect(Rect2(-bw / 2 + 1.5, 11.5, (bw - 3) * progress, 4), Color("#ffb74d"))
+	if progress >= 1.0 and G.SHOP_ITEM.has(note):
+		Art.pill(self, Vector2(0, -92), "%s · %d %s" % [G.shop_title(self), stock, G.SHOP_ITEM[note]], 11, Color(1, 1, 1, 0.88), Color("#333"))
 	if note == "belediye" and progress >= 1.0:
 		Art.pill(self, Vector2(0, -146), "ADA ŞEHRİ", 15, Color("#ffcc80"), Color("#3a2a1a"))
 
