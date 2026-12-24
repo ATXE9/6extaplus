@@ -11,6 +11,7 @@ var jail_pos := Vector2.ZERO
 var selected: Agent = null
 var follow: Agent = null
 var pick_attacker: Agent = null
+var pick_goto: Agent = null
 var pick_kill := false
 var res_tick := 0.0
 
@@ -233,6 +234,18 @@ func _ready() -> void:
 			if G.agents.size() > 0: G.mayor = G.agents[0].nick
 			print("CITY at ", G.town, " n=", G.city_count())
 			if not args.has("at"): cam.position = G.town + Vector2(0, -40))
+	if args.has("goto"):
+		get_tree().create_timer(9.0).timeout.connect(func():
+			var a: Agent = G.agents[0]
+			var tp := a.position
+			for k in 30:
+				var q := G.random_land_near(a.position, 300.0, [1, 2, 3, 5])
+				if q.distance_to(a.position) > 200.0 and G.find_path(a.position, q).size() > 2:
+					tp = q
+					break
+			a.order("goto", tp)
+			cam.position = a.goal + Vector2(0, -60) if a.task == "goto" else a.position
+			print("GOTO ", a.nick, " task=", a.task, " tile=", G.tile(a.goal), " path=", a.path.size(), " d=", a.position.distance_to(a.goal)))
 	if args.has("fire"):
 		get_tree().create_timer(float(args.fire)).timeout.connect(func():
 			var l := G.structures.filter(func(s): return G.can_burn(s) and s.kind == "city")
@@ -810,6 +823,19 @@ func _tap(screen: Vector2) -> void:
 		if d < bd:
 			bd = d
 			best = a
+	if pick_goto:
+		var who := pick_goto
+		pick_goto = null
+		ui.hint("")
+		if is_instance_valid(who) and who.landed:
+			var p := wp
+			if not G.walkable(p):
+				p = G.random_land_near(wp, 140.0, [1, 2, 3, 5, 6, 7])
+			if not G.walkable(p) or G.region_at(p) < 0:
+				who.say("Oraya gidemem!", 1.5)
+			else:
+				who.order("goto", p)
+		return
 	if pick_attacker:
 		if best and best != pick_attacker and is_instance_valid(pick_attacker):
 			pick_attacker.order("kill" if pick_kill else "attack", best)

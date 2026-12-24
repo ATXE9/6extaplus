@@ -264,7 +264,7 @@ func _panel() -> void:
 	v.add_child(p_inv)
 	var f := HFlowContainer.new()
 	v.add_child(f)
-	var cmds := [["house", "Ev yap"], ["city", "Şehre bina yap"], ["request", "Bina iste"], ["shop", "Dükkanında çalış"], ["eat", "Ye"], ["drink", "Su iç"], ["hunt", "Avlan"], ["sleep", "Uyu"], ["swim", "Yüz"],
+	var cmds := [["house", "Ev yap"], ["city", "Şehre bina yap"], ["request", "Bina iste"], ["shop", "Dükkanında çalış"], ["goto", "Git"], ["eat", "Ye"], ["drink", "Su iç"], ["hunt", "Avlan"], ["sleep", "Uyu"], ["swim", "Yüz"],
 		["talk", "Konuş"], ["attack", "Saldır"], ["kill", "Öldür"], ["wood", "Odun topla"], ["fire", "Ateş yak"], ["follow", "Takip et"],
 		["design", "Tasarım değiştir"], ["color", "Renk"], ["team", "Takım"], ["chief", "Başkan yap"], ["police", "Polis yap"], ["war", "Savaş başlat"], ["jail", "Tutukla"], ["travel", "Volkan Adası'na git"], ["leave", "Tekne yap, adadan git"], ["kick", "Adadan çıkar"]]
 	for c in cmds:
@@ -329,6 +329,14 @@ func _cmd(c: String) -> void:
 			G.main.pick_attacker = a
 			G.main.pick_kill = c == "kill"
 			hint(("%s kimi öldürsün?" if c == "kill" else "%s kime saldırsın?") % a.nick + "\nBir kişiye dokun")
+		"goto":
+			if a.jailed > 0.0:
+				a.say("Hapisteyim, gidemem!")
+				return
+			G.main.pick_goto = a
+			G.main.select(null)
+			hint("%s nereye gitsin?\nHaritada bir yere dokun" % a.nick)
+			return
 		"follow":
 			G.main.follow = null if G.main.follow == a else a
 		"design":
@@ -715,8 +723,9 @@ func _close_title() -> void:
 
 ## Android back button: close the top-most window. Returns false if nothing was open.
 func back() -> bool:
-	if G.main.pick_attacker:
+	if G.main.pick_attacker or G.main.pick_goto:
 		G.main.pick_attacker = null
+		G.main.pick_goto = null
 		hint("")
 		return true
 	if title:

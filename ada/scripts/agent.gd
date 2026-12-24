@@ -896,6 +896,15 @@ func _run(dt: float) -> void:
 					joy += 5.0
 					if randf() < 0.5: say(G.say_line("eat"))
 					finish()
+		"goto":
+			if _move(dt):
+				activity = "Söylediğin yerde bekliyor"
+				if randf() < 0.5: say("Geldim!", 1.2)
+				finish()
+				begin("rest", null, position, "Söylediğin yerde bekliyor")
+				timer = 12.0
+				phase = "act"
+			queue_redraw()
 		"firefight":
 			if not is_instance_valid(tgt) or tgt.fire <= 0.0:
 				finish(); return
@@ -1832,6 +1841,16 @@ func order(cmd: String, arg = null) -> void:
 			if kill_mode:
 				say("Seni öldüreceğim!", 2.0)
 		"wood": _do_gather("wood")
+		"goto":
+			var p: Vector2 = arg
+			if G.region_at(p) != G.region_at(position):
+				say("Orası başka ada, önce oraya gideyim!", 2.0)
+				travel_goal = true
+				_do_travel()
+				ordered = true
+				return
+			begin("goto", null, p, "Söylediğin yere gidiyor")
+			if randf() < 0.6: say(["Tamam, gidiyorum!", "Hemen!", "Oraya mı? Peki."][randi() % 3], 1.5)
 		"city": _do_city()
 		"shop": _do_shopwork()
 		"fire":
@@ -1863,6 +1882,12 @@ func status_line() -> String:
 
 # ------------------------------------------------------------------ drawing
 func _draw() -> void:
+	if task == "goto":
+		var gp := goal - position
+		var tt := Time.get_ticks_msec() / 300.0
+		Art.ellipse(self, gp, 10, 4, Color(0, 0, 0, 0.25))
+		draw_line(gp, gp + Vector2(0, -30), Art.OL, 3.0)
+		Art.poly_ol(self, PackedVector2Array([gp + Vector2(1, -30), gp + Vector2(18 + sin(tt) * 2, -24), gp + Vector2(1, -18)]), Color("#e53935"), 2.0)
 	if selected:
 		var n := 16
 		for i in n:
