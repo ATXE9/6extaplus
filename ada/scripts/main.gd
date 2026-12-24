@@ -224,13 +224,31 @@ func _ready() -> void:
 				var p := G.next_city_plot()
 				if p == Vector2.INF: break
 				var typ := G.next_city_type()
+				if typ == "liman": p = G.port_site(0)
 				var b := add_structure("city", p, null)
 				b.note = typ
 				G.clear_plot(p)
 				b.progress = 1.0 if i < int(args.city) - 1 else 0.5
+				if typ == "liman" and b.progress >= 1.0: G.open_ferry()
 			if G.agents.size() > 0: G.mayor = G.agents[0].nick
 			print("CITY at ", G.town, " n=", G.city_count())
-			cam.position = G.town + Vector2(0, -40))
+			if not args.has("at"): cam.position = G.town + Vector2(0, -40))
+	if args.has("fire"):
+		get_tree().create_timer(float(args.fire)).timeout.connect(func():
+			var l := G.structures.filter(func(s): return G.can_burn(s) and s.kind == "city")
+			if l.size() > 0:
+				G.ignite(l[0])
+				cam.position = l[0].position + Vector2(0, -40))
+	if args.has("fields"):
+		get_tree().create_timer(11.0).timeout.connect(func():
+			for i in mini(int(args.fields), G.agents.size()):
+				var q := G.field_site(G.agents[i].position)
+				if q == Vector2.INF: continue
+				var f := add_structure("field", q, null)
+				f.owner_name = G.agents[i].nick
+				f.progress = 1.0 if i % 2 == 0 else 0.5
+				G.clear_plot(q)
+			print("FIELDS ", G.field_count()))
 	if args.has("elect"):
 		get_tree().create_timer(float(args.elect)).timeout.connect(func(): G.start_campaign())
 	if args.has("renew"):
@@ -295,7 +313,7 @@ func save_game() -> void:
 	var st := []
 	G.structures = G.structures.filter(func(x): return is_instance_valid(x) and not x.is_queued_for_deletion())
 	for x in G.structures:
-		st.append({"k": x.kind, "x": x.position.x, "y": x.position.y, "p": x.progress, "f": x.fuel, "o": x.owner_name, "n": x.note, "r": x.roof.to_html(), "sk": x.stock, "tl": x.till})
+		st.append({"k": x.kind, "x": x.position.x, "y": x.position.y, "p": x.progress, "f": x.fuel, "o": x.owner_name, "n": x.note, "r": x.roof.to_html(), "sk": x.stock, "tl": x.till, "fl": x.flour, "fi": x.fire, "bh": x.bhp})
 	var ag := []
 	for a in G.agents:
 		ag.append(a.to_dict())
@@ -347,6 +365,10 @@ func load_game() -> bool:
 		s2.note = x.get("n", "")
 		s2.stock = int(x.get("sk", 0))
 		s2.till = int(x.get("tl", 0))
+		s2.flour = int(x.get("fl", 0))
+		s2.bhp = float(x.get("bh", 1.0))
+		s2.fire = float(x.get("fi", 0.0))
+		if s2.fire > 0.0: s2.set_process(true)
 		s2.roof = Color(x.r)
 		if s2.kind == "city":
 			G.clear_plot(s2.position)
@@ -593,14 +615,14 @@ func send_away(a: Agent, shore: Vector2, dir: Vector2, kind := 0) -> void:
 	a.remove()
 
 ## Take a person by boat to the other island.
-func voyage(a: Agent, from_arr: Array) -> void:
+func voyage(a: Agent, from_arr: Array, ferry := false) -> void:
 	var there := 1 - maxi(0, G.region_at(a.position))
 	var fp := Vector2(from_arr[0], from_arr[1])
 	var dest: Array = G.regions[there].info.arrivals[0]
 	for r in G.regions[there].info.arrivals:
 		if Vector2(r[0], r[1]).distance_to(fp) < Vector2(dest[0], dest[1]).distance_to(fp):
 			dest = r
-	G.log_event("%s tekneyle %s yola çıktı" % [a.nick, G.dat(G.regions[there].name)], Color("#9be7ff"))
+	G.log_event("%s %s %s yola çıktı" % [a.nick, "feribotla" if ferry else "tekneyle", G.dat(G.regions[there].name)], Color("#9be7ff"))
 	for o in G.agents:
 		if o != a and typeof(o.tgt) == TYPE_OBJECT and o.tgt == a:
 			o.finish()
@@ -650,6 +672,7 @@ func _process(delta: float) -> void:
 			_log_state()
 	var dt := delta * G.speed
 	G.war_tick(dt)
+	G.fire_tick(dt)
 	G.mayor_tick(dt)
 	chief_t -= delta
 	if chief_t <= 0.0:

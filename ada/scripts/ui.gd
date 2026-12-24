@@ -294,10 +294,10 @@ func _update_agent() -> void:
 	var hp := "yok"
 	if a.house and is_instance_valid(a.house):
 		hp = "%%%d" % int(a.house.progress * 100)
-	p_inv.text = "Ev %s · Odun %d · Taş %d · Et %d" % [hp, a.wood, a.stone, a.meat]
+	p_inv.text = "Ev %s · Odun %d · Taş %d · Et %d · Buğday %d" % [hp, a.wood, a.stone, a.meat, a.wheat]
 	var sh = G.shop_of(a)
 	if sh:
-		p_inv.text += "\n%s: %d %s · kasada %d odun" % [G.CITY_NAMES[sh.note].capitalize(), sh.stock, G.SHOP_ITEM[sh.note], sh.till]
+		p_inv.text += "\n%s: %d %s · kasada %d odun%s" % [G.CITY_NAMES[sh.note].capitalize(), sh.stock, G.SHOP_ITEM[sh.note], sh.till, (" · depoda %d buğday" % sh.flour) if sh.note == "firin" else ""]
 	p_btns.shop.visible = sh != null
 	p_btns.request.visible = a.nick == G.mayor and G.mayor != ""
 	p_btns.police.text = "Polislikten al" if a.police else "Polis yap"

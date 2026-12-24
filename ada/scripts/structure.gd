@@ -10,6 +10,11 @@ var progress := 0.0
 var fuel := 0.0
 var stock := 0     # goods on the shelf (shops)
 var till := 0      # wood paid by customers, waiting for the owner
+var flour := 0     # wheat stored at a bakery
+var fire := 0.0    # 0 = not burning, 1 = fully ablaze
+var bhp := 1.0     # how much of the building is left (burns down at 0)
+var spread_t := 5.0
+var fdraw := 0.0
 var t := 0.0
 var roof := Color("#c0503f")
 var light: PointLight2D
@@ -34,7 +39,7 @@ func _ready() -> void:
 		light.energy = 1.1
 		light.position = Vector2(0, -10)
 		add_child(light)
-	set_process(kind == "fire" or kind == "snowman" or kind == "secret" or kind == "city")
+	set_process(kind == "fire" or kind == "snowman" or kind == "secret" or kind == "city" or kind == "field" or fire > 0.0)
 
 func burning() -> bool:
 	return kind == "fire" and fuel > 0
@@ -44,6 +49,19 @@ func done() -> bool:
 
 var check := 1.0
 func _process(delta: float) -> void:
+	if fire > 0.0:
+		_burn(delta)
+		if not is_instance_valid(self) or is_queued_for_deletion():
+			return
+	if kind == "house" or kind == "grave":
+		return
+	if kind == "field":
+		if progress < 1.0 and G.snow < 0.5:
+			var before := progress
+			progress = minf(1.0, progress + delta * G.speed / 450.0 * (1.6 if G.rainy() else 1.0))
+			if int(before * 8) != int(progress * 8):
+				queue_redraw()
+		return
 	if kind == "secret":
 		_search(delta)
 		return
@@ -75,7 +93,94 @@ func _process(delta: float) -> void:
 		queue_free()
 	queue_redraw()
 
+func _burn(delta: float) -> void:
+	var dt := delta * G.speed
+	fire = minf(1.0, fire + dt * (0.012 if not G.rainy() else -0.02))
+	bhp -= dt * fire * 0.006
+	modulate = Color(1, 1, 1).lerp(Color(0.42, 0.37, 0.34), 1.0 - bhp)
+	fdraw -= delta
+	if fdraw <= 0.0:
+		fdraw = 0.07
+		queue_redraw()
+	if fire > 0.6:
+		spread_t -= dt
+		if spread_t <= 0.0:
+			spread_t = 6.0
+			for s in G.structures:
+				if s != self and G.can_burn(s) and s.fire <= 0.0 and s.position.distance_to(position) < 200.0 and randf() < 0.3:
+					G.ignite(s, " Yangın yandaki binaya sıçradı.")
+					break
+	if fire <= 0.0:
+		put_out()
+	elif bhp <= 0.0:
+		G.log_event("%s yanıp kül oldu!" % G.place_name(self), Color("#ff5252"))
+		for a in G.agents:
+			if a.house == self:
+				a.house = null
+			if typeof(a.tgt) == TYPE_OBJECT and a.tgt == self:
+				a.finish()
+		G.structures.erase(self)
+		queue_free()
+
+func put_out() -> void:
+	if fire <= 0.0 and has_meta("out"):
+		return
+	fire = 0.0
+	set_meta("out", true)
+	G.log_event("Yangın söndürüldü: %s kurtarıldı!" % G.place_name(self), Color("#81d4fa"))
+	set_process(kind in ["fire", "snowman", "secret", "city", "field"])
+	queue_redraw()
+
+func _flames() -> void:
+	var tt := Time.get_ticks_msec() / 1000.0
+	var w := 90.0 if kind == "city" else 70.0
+	var n := 2 + int(fire * 5)
+	for i in n:
+		var x := -w / 2 + (i + 0.5) * w / n
+		var h := (24.0 + fire * 38.0) * (0.75 + 0.25 * sin(tt * 9.0 + i * 1.7))
+		var base := -30.0 - 20.0 * fire
+		var pts := PackedVector2Array([Vector2(x - 11, base + 10), Vector2(x - 6, base - h * 0.5), Vector2(x + sin(tt * 7 + i) * 4, base - h), Vector2(x + 6, base - h * 0.5), Vector2(x + 11, base + 10)])
+		draw_colored_polygon(pts, Color("#ff6d00"))
+		var inner := PackedVector2Array([Vector2(x - 5, base + 8), Vector2(x, base - h * 0.55), Vector2(x + 5, base + 8)])
+		draw_colored_polygon(inner, Color("#ffd54f"))
+	for i in 3:
+		var k := fmod(tt * 0.5 + i / 3.0, 1.0)
+		draw_circle(Vector2(sin(tt + i * 2.0) * 14, -70 - fire * 30 - k * 70), 10 + k * 14, Color(0.3, 0.3, 0.3, 0.45 * (1.0 - k)))
+
+func _field() -> void:
+	if Spr.pending:
+		return
+	var w := 120.0
+	var h := 60.0
+	Art.rect_ol(self, Rect2(-w / 2, -h / 2, w, h), Color("#7b5a3a"), 2.5)
+	var rows := 5
+	for r in rows:
+		var y := -h / 2 + 7 + r * (h - 14) / (rows - 1)
+		draw_line(Vector2(-w / 2 + 5, y), Vector2(w / 2 - 5, y), Color("#5d4128"), 2.0)
+		if progress > 0.05:
+			var ripe := progress >= 1.0
+			var col := Color("#e8c547") if ripe else Color("#6abf4b").lerp(Color("#c9c24a"), clampf((progress - 0.5) * 2.0, 0.0, 1.0))
+			var hh := 4.0 + 14.0 * progress
+			for i in 9:
+				var x := -w / 2 + 10 + i * (w - 20) / 8.0
+				draw_line(Vector2(x, y), Vector2(x - 1.5, y - hh), col.darkened(0.25), 2.0)
+				if progress > 0.55:
+					Art.ellipse(self, Vector2(x - 1.5, y - hh), 2.2, 4.0, col)
+	# little fence posts
+	for x in [-w / 2, w / 2]:
+		for y in [-h / 2, h / 2]:
+			Art.rect_ol(self, Rect2(x - 3, y - 10, 6, 12), Color("#a07040"), 1.5)
+	var txt := "%s tarlası" % G.gen(owner_name) if owner_name != "" else "Sahipsiz tarla"
+	if progress >= 1.0:
+		txt += " · Hasat zamanı!"
+	Art.pill(self, Vector2(0, -h / 2 - 16), txt, 10, Color(1, 1, 1, 0.85), Color("#333"))
+
 func _draw() -> void:
+	_draw_kind()
+	if fire > 0.0:
+		_flames()
+
+func _draw_kind() -> void:
 	match kind:
 		"house": _house()
 		"fire": _fire()
@@ -83,6 +188,7 @@ func _draw() -> void:
 		"snowman": _snowman()
 		"secret": _secret()
 		"city": _city()
+		"field": _field()
 
 func _house() -> void:
 	var w := 74.0
@@ -180,6 +286,29 @@ func _city() -> void:
 				Art.rect_ol(self, Rect2(-15, -106, 30, 30), Color("#ffffff"), 2.0)
 				draw_rect(Rect2(-4, -102, 8, 22), Color("#e53935"))
 				draw_rect(Rect2(-11, -95, 22, 8), Color("#e53935"))
+			"liman", "iskele":
+				var arr: Array = G.nearest_arrival(position)
+				var dv := Vector2(arr[2], arr[3])
+				var side := Vector2(-dv.y, dv.x)
+				var tip := dv * 120.0
+				var pier := PackedVector2Array([side * 12, side * 12 + tip, -side * 12 + tip, -side * 12])
+				Art.poly_ol(self, pier, Color("#b07a45"), 2.5)
+				for i in 6:
+					var q := dv * (12.0 + i * 20.0)
+					draw_line(q + side * 12, q - side * 12, Color("#8c5a33"), 1.5)
+				# docked ferry
+				var bp := tip + side * 34 - dv * 20
+				var hull := PackedVector2Array([bp - dv * 38 - side * 12, bp + dv * 38 - side * 12, bp + dv * 46, bp + dv * 38 + side * 12, bp - dv * 38 + side * 12])
+				Art.poly_ol(self, hull, Color("#eceff1"), 2.5)
+				Art.rect_ol(self, Rect2(bp.x - 12, bp.y - 24, 24, 16), Color("#4fc3f7"), 2.0)
+				draw_rect(Rect2(bp.x - 2, bp.y - 40, 4, 16), Color("#e53935"))
+				if note == "liman":
+					Art.rect_ol(self, Rect2(-28, -44, 56, 44), Color("#d7ccc8"), 2.5)
+					Art.poly_ol(self, PackedVector2Array([Vector2(-34, -44), Vector2(0, -66), Vector2(34, -44)]), Color("#1565c0"), 2.5)
+					Art.rect_ol(self, Rect2(-8, -26, 16, 26), Color("#7a4b2a"), 2.0)
+					Art.pill(self, Vector2(0, -82), "LİMAN · Volkan Adası feribotu", 10, Color("#81d4fa"), Color("#0d2a3a"))
+				else:
+					Art.pill(self, Vector2(0, -40), "İSKELE · Ana Ada feribotu", 10, Color("#81d4fa"), Color("#0d2a3a"))
 			"lamba":
 				Art.rect_ol(self, Rect2(-3, -80, 6, 80), Color("#37474f"), 1.5)
 				Art.rect_ol(self, Rect2(-9, -94, 18, 16), Color("#ffe08a") if night else Color("#cfd8dc"), 2.0)

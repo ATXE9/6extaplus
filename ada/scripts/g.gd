@@ -31,10 +31,10 @@ var weather_t := 200.0
 var snow := 0.0
 var town := Vector2.INF   # centre of the city on Ana Ada (chosen when the first building goes up)
 const CITY_COST := 5      # wood for one city building
-const CITY_ORDER := ["belediye", "cesme", "dukkan", "hastane", "firin", "pazar", "lamba", "dukkan", "kule", "pazar", "lamba", "firin", "dukkan",
+const CITY_ORDER := ["belediye", "cesme", "dukkan", "hastane", "firin", "pazar", "liman", "lamba", "dukkan", "kule", "pazar", "lamba", "firin", "dukkan",
 	"cesme", "lamba", "kule", "dukkan", "pazar", "firin", "lamba", "dukkan", "kule", "pazar", "lamba", "dukkan"]
-const CITY_ACC := {"hastane": "hastaneyi", "belediye": "belediye binasını", "cesme": "çeşmeyi", "dukkan": "dükkanı", "firin": "fırını", "pazar": "pazar tezgahını", "lamba": "sokak lambasını", "kule": "saat kulesini"}
-const CITY_NAMES := {"hastane": "hastane", "belediye": "belediye binası", "cesme": "çeşme", "dukkan": "dükkan", "firin": "fırın", "pazar": "pazar tezgahı", "lamba": "sokak lambası", "kule": "saat kulesi"}
+const CITY_ACC := {"liman": "limanı", "hastane": "hastaneyi", "belediye": "belediye binasını", "cesme": "çeşmeyi", "dukkan": "dükkanı", "firin": "fırını", "pazar": "pazar tezgahını", "lamba": "sokak lambasını", "kule": "saat kulesini"}
+const CITY_NAMES := {"liman": "liman", "iskele": "iskele", "hastane": "hastane", "belediye": "belediye binası", "cesme": "çeşme", "dukkan": "dükkan", "firin": "fırın", "pazar": "pazar tezgahı", "lamba": "sokak lambası", "kule": "saat kulesi"}
 var war_t := 0.0        # seconds of team war left (0 = peace)
 var war_logged := false
 var elect_next := 900.0   # seconds until the next election campaign (about 3 days)
@@ -350,7 +350,7 @@ func next_city_plot() -> Vector2:
 func city_count() -> int:
 	var n := 0
 	for s in structures:
-		if is_instance_valid(s) and s.kind == "city":
+		if is_instance_valid(s) and s.kind == "city" and s.note != "iskele":
 			n += 1
 	return n
 
@@ -405,10 +405,157 @@ func shop_from(s) -> String:
 		return gen(s.owner_name) + " " + {"firin": "Fırınından", "pazar": "Pazarından", "dukkan": "Dükkanından"}[s.note]
 	return {"firin": "sahipsiz fırından", "pazar": "sahipsiz pazardan", "dukkan": "sahipsiz dükkandan"}[s.note]
 
+## "Ali'nin Fırınına" / "sahipsiz fırına"
+func shop_to(s) -> String:
+	if s.owner_name != "":
+		return gen(s.owner_name) + " " + {"firin": "Fırınına", "pazar": "Pazarına", "dukkan": "Dükkanına"}[s.note]
+	return {"firin": "sahipsiz fırına", "pazar": "sahipsiz pazara", "dukkan": "sahipsiz dükkana"}[s.note]
+
 func next_city_type() -> String:
 	if req_type != "" and city_count() > 0:
 		return req_type
-	return CITY_ORDER[city_count() % CITY_ORDER.size()]
+	var t: String = CITY_ORDER[city_count() % CITY_ORDER.size()]
+	if t == "liman" and _has_city("liman"):
+		t = "dukkan"
+	return t
+
+func _has_city(t: String) -> bool:
+	for s in structures:
+		if is_instance_valid(s) and s.kind == "city" and s.note == t:
+			return true
+	return false
+
+# ------------------------------------------------------------------ port
+## Ana Ada's beach spot that faces Volkan Adası.
+func port_arrival(ri: int) -> Array:
+	var other := island_center(1 - ri)
+	var best: Array = regions[ri].info.arrivals[0]
+	for a in regions[ri].info.arrivals:
+		if Vector2(a[0], a[1]).distance_to(other) < Vector2(best[0], best[1]).distance_to(other):
+			best = a
+	return best
+
+func island_center(ri: int) -> Vector2:
+	var r: Region = regions[ri]
+	return r.off + Vector2(r.size / 2, r.size / 2)
+
+func port_site(ri: int) -> Vector2:
+	var a := port_arrival(ri)
+	var p := Vector2(a[0], a[1])
+	var d := Vector2(a[2], a[3])
+	for k in 12:
+		var q := p - d * (40.0 + k * 10.0)
+		if tile(q) in [1, 2, 3, 5, 6]:
+			return q
+	return p
+
+## Finished port (liman / iskele) on this island, or null.
+func port_in(ri: int):
+	for s in structures:
+		if is_instance_valid(s) and s.kind == "city" and (s.note == "liman" or s.note == "iskele") and s.done() and region_at(s.position) == ri:
+			return s
+	return null
+
+func open_ferry() -> void:
+	if port_in(1) == null:
+		var s = main.add_structure("city", port_site(1), null)
+		s.note = "iskele"
+		s.progress = 1.0
+	log_event("Liman açıldı! Artık Volkan Adası'na feribot var", Color("#81d4fa"))
+
+# ------------------------------------------------------------------ fields
+func field_of(a):
+	for s in structures:
+		if is_instance_valid(s) and s.kind == "field" and s.owner_name == a.nick:
+			return s
+	return null
+
+func field_count() -> int:
+	var n := 0
+	for s in structures:
+		if is_instance_valid(s) and s.kind == "field": n += 1
+	return n
+
+func field_site(near: Vector2) -> Vector2:
+	for k in 40:
+		var q := random_land_near(near, 340.0, [1, 2, 5])
+		if q == near or region_at(q) != region_at(near):
+			continue
+		var ok := q.distance_to(main.jail_pos) > 280.0
+		for d in [Vector2(-60, -25), Vector2(60, -25), Vector2(-60, 30), Vector2(60, 30)]:
+			if not tile(q + d) in [1, 2, 3, 5]:
+				ok = false
+		for s in structures:
+			if is_instance_valid(s) and s.position.distance_to(q) < 140.0:
+				ok = false
+		if ok:
+			return q
+	return Vector2.INF
+
+func bakery_near(p: Vector2):
+	var best = null
+	var bd := 4000.0
+	for s in structures:
+		if is_shop(s) and s.note == "firin" and region_at(s.position) == region_at(p):
+			var d: float = s.position.distance_to(p)
+			if d < bd:
+				bd = d
+				best = s
+	return best
+
+# ------------------------------------------------------------------ fire
+var fire_check := 1.0
+
+func can_burn(s) -> bool:
+	if not is_instance_valid(s) or not s.done():
+		return false
+	if s.kind == "house":
+		return true
+	return s.kind == "city" and not s.note in ["cesme", "lamba", "iskele"]
+
+func burning_near(p: Vector2, r: float):
+	var best = null
+	var bd := r
+	for s in structures:
+		if is_instance_valid(s) and s.fire > 0.0 and region_at(s.position) == region_at(p):
+			var d: float = s.position.distance_to(p)
+			if d < bd:
+				bd = d
+				best = s
+	return best
+
+func place_name(s) -> String:
+	if s.kind == "house":
+		return (gen(s.owner_name) + " evi") if s.owner_name != "" else "Terk edilmiş bir ev"
+	if is_shop(s):
+		return shop_title(s)
+	return CITY_NAMES.get(s.note, "bina").capitalize()
+
+func ignite(s, why := "") -> void:
+	if not can_burn(s) or s.fire > 0.0:
+		return
+	s.fire = 0.25
+	if s.has_meta("out"): s.remove_meta("out")
+	s.set_process(true)
+	log_event("YANGIN! %s yanıyor!%s" % [place_name(s), why], Color("#ff7043"))
+
+## Now and then a building catches fire; storms make it likelier, rain and snow rarer.
+func fire_tick(dt: float) -> void:
+	fire_check -= dt
+	if fire_check > 0.0:
+		return
+	fire_check = 1.0
+	var list := structures.filter(func(s): return can_burn(s))
+	if list.size() < 4 or burning_near(island_center(0), 99999.0) != null:
+		return
+	var p := 0.33 / DAY_LEN   # checked once a game second: about one fire every three days
+	if weather == "Fırtına": p *= 4.0
+	elif weather == "Yağmurlu": p *= 0.2
+	elif weather == "Karlı": p *= 0.3
+	elif weather == "Güneşli": p *= 1.4
+	if randf() < p:
+		ignite(list[randi() % list.size()], " (fırtınada yıldırım düştü)" if weather == "Fırtına" else "")
+
 
 # ------------------------------------------------------------------ hospital
 func hospital_near(p: Vector2):
@@ -576,6 +723,9 @@ func mayor_request(typ := "") -> void:
 			if is_instance_valid(s) and s.kind == "city":
 				have[s.note] = have.get(s.note, 0) + 1
 		var pool := ["firin", "pazar", "dukkan", "cesme", "lamba", "kule", "hastane"]
+		if port_in(0) == null and not _has_city("liman"):
+			pool.append("liman")
+			have["liman"] = -1
 		pool.sort_custom(func(a, b): return have.get(a, 0) < have.get(b, 0))
 		typ = pool[randi() % 3]   # one of the three rarest
 	req_type = typ

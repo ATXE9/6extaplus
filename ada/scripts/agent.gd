@@ -77,6 +77,7 @@ var dead := false
 var kill_mode := false   # this fight goes on until the other one is dead
 var murder_arrest := false
 var police := false
+var wheat := 0
 var crime := ""         # what the police want them for ("" = clean)
 var wanted := false     # murder found out while at sea
 
@@ -265,10 +266,18 @@ func _near_fire(r: float) -> bool:
 	return false
 
 func _emergency() -> void:
-	if ordered or task in ["fight", "flee", "chat", "jail", "knocked"] or jailed > 0.0:
+	if ordered or task in ["fight", "flee", "chat", "jail", "knocked", "firefight", "travel"] or jailed > 0.0 or not landed:
 		return
 	if mode == "sleep":
 		return
+	var bz = G.burning_near(position, 1500.0)
+	if bz:
+		if pers == "Korkak":
+			if randf() < 0.2: say("Yangın var! Kaçın!", 1.5)
+		elif health > 30.0:
+			task = ""
+			_start_firefight(bz)
+			return
 	if G.is_night() and energy < 12.0:
 		start_sleep()
 	elif water < 15.0 and water < food and task != "drink":
@@ -338,6 +347,13 @@ func decide() -> void:
 			if G.is_shop(s) and G.shop_owner(s) == null and G.region_at(s.position) == 0:
 				opts.append([0.6, "takeshop"])
 				break
+	var fld = G.field_of(self)
+	if fld and fld.progress >= 1.0 and G.region_at(fld.position) == G.region_at(position):
+		opts.append([1.25, "harvest"])
+	elif fld == null and house and house.done() and G.region_at(position) == 0 and not night and G.field_count() < maxi(3, G.agents.size() / 2):
+		opts.append([(1.0 if wood >= 2 else 0.45) * maxf(work, 0.5) + (0.5 if G.bakery_near(position) else 0.0), "plantfield"])
+	if wheat >= 2 and G.bakery_near(position):
+		opts.append([1.1, "sellwheat"])
 	if G.campaign_t > 0.0 and nick in G.candidates and not night and G.town != Vector2.INF:
 		opts.append([1.6, "campaign"])
 	if police and not night and G.town != Vector2.INF and G.region_at(position) == 0:
@@ -393,6 +409,13 @@ func decide() -> void:
 		"city": _do_city()
 		"shopwork": _do_shopwork()
 		"takeshop": _take_shop()
+		"harvest":
+			var f2 = G.field_of(self)
+			if f2: begin("field", f2, f2.position + Vector2(randf_range(-40, 40), 20), "Hasada gidiyor")
+		"plantfield": _do_plant()
+		"sellwheat":
+			var bk = G.bakery_near(position)
+			if bk: begin("sellwheat", bk, bk.position + Vector2(randf_range(-25, 25), 26), "Fırına buğday götürüyor")
 		"campaign":
 			begin("campaign", null, G.town + Vector2(randf_range(-160, 160), randf_range(60, 160)), "Miting yapmaya gidiyor")
 		"patrol":
@@ -529,6 +552,31 @@ func police_arrest(by) -> void:
 	by.say("Tutuklusun!", 2.0)
 	by.joy += 6.0
 
+func _do_plant() -> void:
+	if wood < 2:
+		_do_gather("wood")
+		activity = "Tarla çiti için odun topluyor"
+		return
+	var q := G.field_site(house.position if house and is_instance_valid(house) else position)
+	if q == Vector2.INF:
+		_do_wander(); return
+	var f = G.main.add_structure("field", q, null)
+	f.owner_name = nick
+	f.progress = 0.0
+	G.clear_plot(q)
+	wood -= 2
+	G.log_event("%s tarla açıp buğday ekti" % nick, Color("#e8c547"))
+	begin("field", f, q + Vector2(randf_range(-40, 40), 20), "Buğday ekiyor")
+
+func _start_firefight(s) -> void:
+	var w := G.nearest_water(s.position)
+	if w == Vector2.INF:
+		return
+	begin("firefight", s, w, "Yangın için su almaya koşuyor")
+	running = true
+	set_meta("bucket", false)
+	if randf() < 0.5: say(["Yangın var! Su getirin!", "Kovaları alın!", "Çabuk, söndürelim!"][randi() % 3], 1.8)
+
 func _go_buy(sh) -> void:
 	begin("buy", sh, sh.position + Vector2(randf_range(-25, 25), 26), "%s %s almaya gidiyor" % [G.shop_from(sh), G.SHOP_ITEM[sh.note]])
 
@@ -645,15 +693,15 @@ func _do_city() -> void:
 			_do_gather("wood")
 			activity = "Şehir için odun topluyor"
 			return
-		var p := G.next_city_plot()
+		var typ := G.next_city_type()
+		var p := G.port_site(0) if typ == "liman" else G.next_city_plot()
 		if p == Vector2.INF:
 			if ordered: say("Şehirde yer kalmadı!")
 			_do_wander()
 			return
-		var typ := G.next_city_type()
 		b = G.main.add_structure("city", p, null)
 		b.note = typ
-		G.clear_plot(p)
+		if typ != "liman": G.clear_plot(p)
 		wood -= G.CITY_COST
 		if typ == "belediye" and G.mayor == "":
 			G.mayor = nick
@@ -739,6 +787,13 @@ func _do_raft() -> void:
 
 ## Sail to the other island.
 func _do_travel() -> void:
+	var here0 := maxi(0, G.region_at(position))
+	var port = G.port_in(here0)
+	if port and G.port_in(1 - here0):
+		begin("travel", G.port_arrival(here0), port.position + Vector2(randf_range(-20, 20), 20), "Feribota gidiyor (%s)" % G.regions[1 - here0].name)
+		set_meta("ferry", true)
+		return
+	if has_meta("ferry"): remove_meta("ferry")
 	if wood < 8:
 		_do_gather("wood")
 		activity = "Yolculuk için odun topluyor"
@@ -840,6 +895,82 @@ func _run(dt: float) -> void:
 						water = minf(100.0, water + 30.0)   # coconut water
 					joy += 5.0
 					if randf() < 0.5: say(G.say_line("eat"))
+					finish()
+		"firefight":
+			if not is_instance_valid(tgt) or tgt.fire <= 0.0:
+				finish(); return
+			running = true
+			if phase == "go":
+				if _move(dt):
+					phase = "act"; timer = 1.5
+			else:
+				timer -= dt
+				if timer <= 0.0:
+					if not get_meta("bucket", false):
+						set_meta("bucket", true)
+						activity = "Yangına su taşıyor"
+						goal = tgt.position + Vector2(randf_range(-50, 50), randf_range(20, 45))
+					else:
+						set_meta("bucket", false)
+						tgt.fire -= 0.07 * (1.3 if police else 1.0)
+						if randf() < 0.15: say(["Bir kova daha!", "Söndü mü?", "Dayan!"][randi() % 3], 1.2)
+						if tgt.fire <= 0.0:
+							tgt.put_out()
+							joy += 10.0
+							say("Söndürdük!", 1.5)
+							finish(); return
+						activity = "Yangın için su almaya koşuyor"
+						goal = G.nearest_water(tgt.position)
+						if goal == Vector2.INF:
+							finish(); return
+					path = G.find_path(position, goal)
+					phase = "go"
+		"field":
+			if not is_instance_valid(tgt) or tgt.kind != "field":
+				finish(); return
+			if phase == "go":
+				if _move(dt):
+					phase = "act"; timer = 6.0; activity = "Tarlada çalışıyor"
+			else:
+				timer -= dt
+				walk_phase += dt * 6.0
+				if timer <= 0.0:
+					if tgt.progress >= 1.0:
+						wheat += 4
+						tgt.progress = 0.0
+						tgt.queue_redraw()
+						if randf() < 0.5:
+							G.log_event("%s tarladan 4 buğday hasat etti" % nick, Color("#e8c547"))
+						say(["Bereketli bir hasat!", "Buğdaylar altın gibi!", "Fırına götüreyim."][randi() % 3], 1.8)
+						joy += 6.0
+					finish()
+		"sellwheat":
+			if not G.is_shop(tgt) or tgt.note != "firin":
+				finish(); return
+			if phase == "go":
+				if _move(dt):
+					phase = "act"; timer = 2.0; activity = "Fırına buğday satıyor"
+			else:
+				timer -= dt
+				if timer <= 0.0:
+					var n := wheat
+					wheat = 0
+					var own = G.shop_owner(tgt)
+					tgt.flour += n
+					var pay := 0
+					if own != self:
+						pay = mini(n, tgt.till)
+						tgt.till -= pay
+						if pay < n and own and own.wood > 0:   # the baker pays the rest from their own wood
+							var more: int = mini(n - pay, own.wood)
+							own.wood -= more
+							pay += more
+						wood += pay
+					tgt.queue_redraw()
+					if own == self:
+						G.log_event("%s, kendi fırınına %d buğday getirdi" % [nick, n], Color("#e8c547"))
+					else:
+						G.log_event("%s, %s %d buğday sattı (%d odun)" % [nick, G.shop_to(tgt), n, pay], Color("#e8c547"))
 					finish()
 		"arrest":
 			if not is_instance_valid(tgt) or tgt.crime == "" or tgt.jailed > 0.0 or not tgt.landed or G.region_at(tgt.position) != G.region_at(position):
@@ -956,6 +1087,14 @@ func _run(dt: float) -> void:
 				walk_phase += dt * 6.0
 				if timer <= 0.0:
 					var add := 3
+					if tgt.note == "firin":
+						if wheat > 0:
+							tgt.flour += wheat
+							wheat = 0
+						var use := mini(2, tgt.flour)
+						tgt.flour -= use
+						add = 1 + use * 3
+						if use == 0 and randf() < 0.5: say("Buğday yok, az ekmek çıktı...", 2.0)
 					if tgt.note == "pazar":
 						add = 3 if has_meta("picked") else 0
 						if has_meta("picked"): remove_meta("picked")
@@ -988,6 +1127,8 @@ func _run(dt: float) -> void:
 					finish()
 				elif tgt.done():
 					tgt.set_meta("open", true)
+					if tgt.note == "liman":
+						G.open_ferry()
 					if G.SHOP_ITEM.has(tgt.note):
 						tgt.stock = 3
 					if tgt.note == "belediye":
@@ -1320,14 +1461,17 @@ func _run(dt: float) -> void:
 		"travel":
 			if phase == "go":
 				if _move(dt):
-					phase = "act"; timer = 6.0; activity = "Tekne yapıyor"
+					var fer: bool = has_meta("ferry")
+					phase = "act"; timer = 2.0 if fer else 6.0; activity = "Feribota biniyor" if fer else "Tekne yapıyor"
 			else:
 				timer -= dt
-				walk_phase += dt * 10.0
+				if not has_meta("ferry"): walk_phase += dt * 10.0
 				if timer <= 0.0:
-					wood = maxi(0, wood - 8)
+					var fer2: bool = has_meta("ferry")
+					if has_meta("ferry"): remove_meta("ferry")
+					if not fer2: wood = maxi(0, wood - 8)
 					travel_goal = false
-					G.main.voyage(self, tgt)
+					G.main.voyage(self, tgt, fer2)
 		"bury":
 			if not is_instance_valid(tgt) or tgt.kind != "secret":
 				finish(); return
@@ -1790,7 +1934,7 @@ func to_dict() -> Dictionary:
 	for k in aff:
 		af[str(k)] = aff[k]
 	return {"id": id, "nick": nick, "g": gender, "beard": beard, "shirt": shirt.to_html(), "pants": pants.to_html(),
-		"skin": skin.to_html(), "hair": hair.to_html(), "hs": hair_style, "pers": pers, "team": team, "tv": 2, "chief": chief, "police": police, "crime": crime, "ship": ship,
+		"skin": skin.to_html(), "hair": hair.to_html(), "hs": hair_style, "pers": pers, "team": team, "tv": 2, "chief": chief, "police": police, "crime": crime, "wheat": wheat, "ship": ship,
 		"full": photo_full, "photo": ph, "health": health, "food": food, "water": water, "energy": energy, "joy": joy,
 		"psych": psych, "temp": temp, "wood": wood, "stone": stone, "meat": meat, "house": hidx, "aff": af,
 		"x": position.x, "y": position.y, "jailed": jailed, "sick": sick, "leave": leave_goal, "travel": travel_goal}
@@ -1798,7 +1942,7 @@ func to_dict() -> Dictionary:
 func from_dict(d: Dictionary) -> void:
 	id = int(d.id); nick = d.nick; gender = d.get("g", "m"); beard = d.get("beard", false)
 	shirt = Color(d.shirt); pants = Color(d.pants); skin = Color(d.skin); hair = Color(d.hair)
-	hair_style = int(d.hs); pers = d.pers; team = int(d.team); chief = bool(d.get("chief", false)); police = bool(d.get("police", false)); crime = str(d.get("crime", "")); ship = int(d.ship); photo_full = d.full
+	hair_style = int(d.hs); pers = d.pers; team = int(d.team); chief = bool(d.get("chief", false)); police = bool(d.get("police", false)); wheat = int(d.get("wheat", 0)); crime = str(d.get("crime", "")); ship = int(d.ship); photo_full = d.full
 	if not d.has("tv") and team != 0:
 		team = 1 if team == 2 else 2   # old colours: Mavi stays blue, the rest join Beyaz
 	if d.photo != "":
