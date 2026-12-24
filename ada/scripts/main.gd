@@ -234,6 +234,10 @@ func _ready() -> void:
 			if G.agents.size() > 0: G.mayor = G.agents[0].nick
 			print("CITY at ", G.town, " n=", G.city_count())
 			if not args.has("at"): cam.position = G.town + Vector2(0, -40))
+	if args.has("season"):
+		G.day = int(args.season) * G.SEASON_LEN + 1
+	if args.has("quake"):
+		get_tree().create_timer(float(args.quake)).timeout.connect(func(): G.earthquake(7.2))
 	if args.has("goto"):
 		get_tree().create_timer(9.0).timeout.connect(func():
 			var a: Agent = G.agents[0]
@@ -336,7 +340,7 @@ func save_game() -> void:
 	var hist := []
 	for h in G.history:
 		hist.append([h[0], h[1].to_html(), h[2], h[3]])
-	var d := {"v": 1, "weather": G.weather, "weather_t": G.weather_t, "snow": G.snow, "erupt": G.erupt_next, "auto": G.auto_arrive, "mayor": G.mayor, "eln": G.elect_next, "camp": G.campaign_t, "cand": G.candidates, "req": G.req_type, "reqn": G.req_next, "war": G.war_t, "town": ([G.town.x, G.town.y] if G.town != Vector2.INF else []), "day": G.day, "hours": G.hours, "next_id": G.next_id, "st": st, "ag": ag, "res": res,
+	var d := {"v": 1, "weather": G.weather, "weather_t": G.weather_t, "snow": G.snow, "erupt": G.erupt_next, "auto": G.auto_arrive, "mayor": G.mayor, "eln": G.elect_next, "camp": G.campaign_t, "cand": G.candidates, "req": G.req_type, "reqn": G.req_next, "war": G.war_t, "town": ([G.town.x, G.town.y] if G.town != Vector2.INF else []), "day": G.day, "hours": G.hours, "quake": G.quake_next, "next_id": G.next_id, "st": st, "ag": ag, "res": res,
 		"hist": hist, "cam": [cam.position.x, cam.position.y, cam.zoom.x]}
 	var f := FileAccess.open(SAVE + ".tmp", FileAccess.WRITE)
 	if f == null:
@@ -365,6 +369,7 @@ func load_game() -> bool:
 	var tw: Array = d.get("town", [])
 	G.town = Vector2(tw[0], tw[1]) if tw.size() == 2 else Vector2.INF
 	G.hours = float(d.hours)
+	G.quake_next = float(d.get("quake", 1500.0))
 	G.next_id = int(d.next_id)
 	var res: Array = d.res
 	for i in min(res.size(), G.resources.size()):
@@ -382,6 +387,7 @@ func load_game() -> bool:
 		s2.bhp = float(x.get("bh", 1.0))
 		s2.fire = float(x.get("fi", 0.0))
 		if s2.fire > 0.0: s2.set_process(true)
+		if s2.bhp < 1.0: s2.refresh_look()
 		s2.roof = Color(x.r)
 		if s2.kind == "city":
 			G.clear_plot(s2.position)
@@ -676,6 +682,18 @@ func select(a: Agent) -> void:
 
 # ------------------------------------------------------------------ time
 var chief_t := 2.0
+var last_season := -1
+
+## Season colours: autumn leaves, cold winter light, dry summer grass.
+func _apply_season() -> void:
+	var s := G.season()
+	var leaf: Color = [Color(1, 1, 1), Color(1.08, 1.05, 0.85), Color(1.75, 0.92, 0.38), Color(0.9, 0.95, 1.05)][s]
+	var grd: Color = [Color(1, 1, 1), Color(1.04, 1.02, 0.93), Color(1.07, 1.0, 0.88), Color(0.96, 0.98, 1.05)][s]
+	for r in G.resources:
+		if is_instance_valid(r) and r.kind in ["tree", "fruit", "bush", "reed"]:
+			r.modulate = leaf
+	ground.modulate = grd
+	if vground: vground.modulate = grd
 func _process(delta: float) -> void:
 	if boot_ok_t > 0.0:
 		frames += 1
@@ -685,6 +703,12 @@ func _process(delta: float) -> void:
 			_log_state()
 	var dt := delta * G.speed
 	G.war_tick(dt)
+	G.quake_tick(dt, delta)
+	if G.season() != last_season:
+		if last_season >= 0:
+			G.log_event(G.SEASON_MSG[G.season()], Color("#a5d6a7"))
+		last_season = G.season()
+		_apply_season()
 	G.fire_tick(dt)
 	G.mayor_tick(dt)
 	chief_t -= delta
@@ -709,10 +733,11 @@ func _process(delta: float) -> void:
 	G.weather_t -= dt
 	if G.weather_t <= 0.0:
 		G.next_weather()
+	var snow_floor := 0.3 if G.season() == 3 else 0.0   # winter frost stays on the ground
 	if G.weather == "Karlı":
 		G.snow = minf(1.0, G.snow + dt / (G.DAY_LEN * 0.08))
 	else:
-		G.snow = maxf(0.0, G.snow - dt / (G.DAY_LEN * (0.12 if G.weather == "Güneşli" else 0.3)))
+		G.snow = maxf(snow_floor, G.snow - dt / (G.DAY_LEN * (0.12 if G.weather == "Güneşli" else 0.3)))
 	snow_layer.visible = G.snow > 0.01
 	snow_layer.modulate.a = G.snow * 0.8
 	snow_layer2.visible = snow_layer.visible

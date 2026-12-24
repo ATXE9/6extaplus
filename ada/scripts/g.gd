@@ -51,6 +51,17 @@ var drawn := {}          # first-draw breadcrumbs already written this run
 var prev_boot := ""     # where the previous start stopped ("ok" = fine)
 
 const WEATHER := {"Güneşli": 0.38, "Bulutlu": 0.24, "Yağmurlu": 0.18, "Fırtına": 0.07, "Karlı": 0.13}
+# ---- seasons: each lasts SEASON_LEN days
+const SEASON_LEN := 4
+const SEASONS := ["İlkbahar", "Yaz", "Sonbahar", "Kış"]
+const SEASON_WEATHER := [
+	{"Güneşli": 0.40, "Bulutlu": 0.27, "Yağmurlu": 0.25, "Fırtına": 0.06, "Karlı": 0.02},
+	{"Güneşli": 0.68, "Bulutlu": 0.17, "Yağmurlu": 0.08, "Fırtına": 0.07, "Karlı": 0.0},
+	{"Güneşli": 0.26, "Bulutlu": 0.32, "Yağmurlu": 0.26, "Fırtına": 0.12, "Karlı": 0.04},
+	{"Güneşli": 0.18, "Bulutlu": 0.24, "Yağmurlu": 0.08, "Fırtına": 0.08, "Karlı": 0.42}]
+const SEASON_TEMP := [0.0, 12.0, -5.0, -14.0]
+const SEASON_MSG := ["İlkbahar geldi! Çiçekler açıyor, her şey daha hızlı büyüyor.", "Yaz geldi! Sıcaklar başladı, su daha çok lazım.",
+	"Sonbahar geldi! Yapraklar sararıyor, yağmurlar başlıyor.", "Kış geldi! Soğuklar ve kar başladı, tarlalar büyümüyor."]
 const WEATHER_MSG := {"Güneşli": "Güneş açtı", "Bulutlu": "Hava bulutlandı", "Yağmurlu": "Yağmur başladı",
 	"Fırtına": "Fırtına çıktı!", "Karlı": "Kar yağmaya başladı!"}
 
@@ -181,6 +192,82 @@ func renew_resources() -> void:
 		if is_instance_valid(r) and not r.has_meta("cleared"):
 			r.renew()
 	log_event("Ada yenilendi: ağaçlar, çalılar ve taşlar geri geldi!", Color("#b9fbc0"))
+
+# ------------------------------------------------------------------ earthquake
+var quake_next := 1500.0   # game seconds until the next one (about 5 days)
+var quake_t := 0.0         # real seconds of shaking left
+var quake_mag := 0.0
+
+func quake_tick(dt: float, real_dt: float) -> void:
+	if quake_t > 0.0:
+		quake_t -= real_dt
+		main.shake = maxf(main.shake, 3.0 + quake_mag * 2.2 * clampf(quake_t / 2.0, 0.3, 1.0))
+	quake_next -= dt
+	if quake_next <= 0.0:
+		quake_next = randf_range(6.0, 9.0) * DAY_LEN
+		earthquake(snappedf(randf_range(4.2, 7.4), 0.1))
+
+func earthquake(mag: float) -> void:
+	quake_mag = mag
+	quake_t = 4.0 + (mag - 4.0) * 1.2
+	var k := clampf((mag - 4.0) / 3.5, 0.0, 1.0)
+	log_event("DEPREM! Büyüklük %.1f, ada sallanıyor!" % mag, Color("#ffab40"))
+	var hit := 0
+	var fell := 0
+	var hurt := 0
+	var dmg_list := []
+	for s in structures.duplicate():
+		if not is_instance_valid(s) or not s.done() or not (s.kind == "house" or s.kind == "city") or s.note == "iskele":
+			continue
+		if randf() < 0.12 + 0.55 * k:
+			s.bhp -= randf_range(0.2, 0.55) * (0.4 + k)
+			hit += 1
+			if s.bhp <= 0.0:
+				fell += 1
+				for a in agents:
+					if a.landed and a.position.distance_to(s.position) < 110.0:
+						a.health -= randf_range(25.0, 45.0)
+						a.cause = "depremde enkaz altında kaldı"
+						hurt += 1
+						log_event("%s enkaz altında kaldı!" % a.nick, Color("#ff8a65"))
+				s.destroy("%s depremde yıkıldı!" % place_name(s))
+			else:
+				s.refresh_look()
+				dmg_list.append(s)
+	for r in resources:
+		if is_instance_valid(r) and r.amount > 0 and not r.is_food_kind() and r.kind != "rock" and randf() < 0.05 * k:
+			r.amount = 0
+			r.queue_redraw()
+	if dmg_list.size() > 0 and randf() < 0.25 + 0.2 * k:
+		ignite(dmg_list[randi() % dmg_list.size()], " Depremden sonra yangın çıktı.")
+	if mag >= 5.8 and erupt_next > 20.0:
+		erupt_next = 20.0   # the volcano wakes up
+	for a in agents:
+		if not a.landed or a.jailed > 0.0:
+			continue
+		a.joy -= 6.0 + 10.0 * k
+		a.psych -= 4.0 + 8.0 * k
+		if a.task in ["fight", "travel", "knocked", "jail", "firefight"]:
+			continue
+		a.finish()
+		a.begin("wander", null, random_land_near(a.position, 220.0, [1, 2, 5]), "Depremden kaçıyor")
+		a.running = true
+		if randf() < 0.6: a.say(["Deprem!", "Yer sallanıyor!", "Açık alana çıkın!", "İmdat!"][randi() % 4], 2.0)
+	var sum := "Depremde %d bina hasar gördü" % hit
+	if fell > 0: sum += ", %d bina yıkıldı" % fell
+	if hurt > 0: sum += ", %d kişi yaralandı" % hurt
+	log_event(sum + "." if hit > 0 else "Deprem atlatıldı, hasar yok.", Color("#ffcc80"))
+
+func damaged_near(p: Vector2):
+	var best = null
+	var bd := 3000.0
+	for s in structures:
+		if is_instance_valid(s) and s.bhp < 0.99 and s.fire <= 0.0 and s.done() and (s.kind == "city" or (s.kind == "house" and s.owner_name != "")) and region_at(s.position) == region_at(p):
+			var d: float = s.position.distance_to(p)
+			if d < bd:
+				bd = d
+				best = s
+	return best
 
 # ------------------------------------------------------------------ teams
 func chief_of(team: int):
@@ -530,6 +617,16 @@ func place_name(s) -> String:
 	if is_shop(s):
 		return shop_title(s)
 	return CITY_NAMES.get(s.note, "bina").capitalize()
+
+## Accusative: "Ali'nin evini", "Belediye binasını", "Ece'nin Fırınını"
+func place_acc(s) -> String:
+	if s.kind == "house":
+		return (gen(s.owner_name) + " evini") if s.owner_name != "" else "terk edilmiş bir evi"
+	if is_shop(s):
+		if s.owner_name == "":
+			return {"firin": "sahipsiz fırını", "pazar": "sahipsiz pazarı", "dukkan": "sahipsiz dükkanı"}[s.note]
+		return gen(s.owner_name) + " " + {"firin": "Fırınını", "pazar": "Pazarını", "dukkan": "Dükkanını"}[s.note]
+	return CITY_ACC.get(s.note, "binayı")
 
 func ignite(s, why := "") -> void:
 	if not can_burn(s) or s.fire > 0.0:
@@ -900,7 +997,20 @@ func find_path(from: Vector2, to: Vector2) -> PackedVector2Array:
 	return p
 
 func temp_offset() -> float:
-	return {"Yağmurlu": -12.0, "Fırtına": -18.0, "Karlı": -30.0, "Bulutlu": -4.0}.get(weather, 0.0)
+	return {"Yağmurlu": -12.0, "Fırtına": -18.0, "Karlı": -30.0, "Bulutlu": -4.0}.get(weather, 0.0) + SEASON_TEMP[season()]
+
+func season() -> int:
+	return int(maxi(0, day - 1) / SEASON_LEN) % 4
+
+func season_name() -> String:
+	return SEASONS[season()]
+
+func season_days_left() -> int:
+	return SEASON_LEN - (maxi(0, day - 1) % SEASON_LEN)
+
+## How fast plants grow this season.
+func grow_rate() -> float:
+	return [1.4, 1.0, 0.7, 0.0][season()]
 
 func rainy() -> bool:
 	return weather == "Yağmurlu" or weather == "Fırtına"
@@ -909,8 +1019,9 @@ func next_weather() -> void:
 	var r := randf()
 	var acc := 0.0
 	var w := "Güneşli"
-	for k in WEATHER:
-		acc += WEATHER[k]
+	var table: Dictionary = SEASON_WEATHER[season()]
+	for k in table:
+		acc += table[k]
 		if r <= acc:
 			w = k
 			break

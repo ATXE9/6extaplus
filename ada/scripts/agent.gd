@@ -347,6 +347,10 @@ func decide() -> void:
 			if G.is_shop(s) and G.shop_owner(s) == null and G.region_at(s.position) == 0:
 				opts.append([0.6, "takeshop"])
 				break
+	if wood >= 2 and not night:
+		var dm = G.damaged_near(position)
+		if dm:
+			opts.append([(1.1 if dm == house else 0.7) * maxf(work, 0.5), "repair"])
 	var fld = G.field_of(self)
 	if fld and fld.progress >= 1.0 and G.region_at(fld.position) == G.region_at(position):
 		opts.append([1.25, "harvest"])
@@ -413,6 +417,10 @@ func decide() -> void:
 			var f2 = G.field_of(self)
 			if f2: begin("field", f2, f2.position + Vector2(randf_range(-40, 40), 20), "Hasada gidiyor")
 		"plantfield": _do_plant()
+		"repair":
+			var dm2 = G.damaged_near(position)
+			if dm2:
+				begin("repair", dm2, dm2.position + Vector2(randf_range(-35, 35), 26), "Hasarlı binayı onarmaya gidiyor")
 		"sellwheat":
 			var bk = G.bakery_near(position)
 			if bk: begin("sellwheat", bk, bk.position + Vector2(randf_range(-25, 25), 26), "Fırına buğday götürüyor")
@@ -895,6 +903,26 @@ func _run(dt: float) -> void:
 						water = minf(100.0, water + 30.0)   # coconut water
 					joy += 5.0
 					if randf() < 0.5: say(G.say_line("eat"))
+					finish()
+		"repair":
+			if not is_instance_valid(tgt) or tgt.fire > 0.0 or tgt.bhp >= 0.99:
+				finish(); return
+			if phase == "go":
+				if _move(dt):
+					phase = "act"; timer = 7.0; activity = "Binayı onarıyor"
+			else:
+				timer -= dt
+				walk_phase += dt * 10.0
+				if timer <= 0.0:
+					if wood >= 2:
+						wood -= 2
+						tgt.bhp = 1.0
+						tgt.refresh_look()
+						var what := G.place_acc(tgt)
+						if tgt.owner_name == nick:
+							what = "kendi " + ("evini" if tgt.kind == "house" else {"firin": "fırınını", "pazar": "pazarını", "dukkan": "dükkanını"}.get(tgt.note, "binasını"))
+						G.log_event("%s, %s onardı" % [nick, what], Color("#c5e1a5"))
+						joy += 5.0
 					finish()
 		"goto":
 			if _move(dt):

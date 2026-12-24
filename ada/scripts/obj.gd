@@ -48,7 +48,7 @@ func tick(dt: float) -> void:
 		return  # cut trees and broken rocks do not come back (use "Malzemeleri yenile")
 	if G.snow > 0.5:
 		return  # nothing grows under the snow
-	regrow += dt
+	regrow += dt * maxf(0.3, G.grow_rate())
 	if regrow > 240.0:
 		regrow = 0.0
 		amount += 1

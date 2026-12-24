@@ -211,7 +211,7 @@ func _process(delta: float) -> void:
 	if upd > 0:
 		return
 	upd = 0.25
-	day_lbl.text = "Gün %d · %s · %s%s" % [G.day, G.clock(), G.weather, " · Gece" if G.is_night() else ""]
+	day_lbl.text = "Gün %d · %s · %s · %s%s" % [G.day, G.season_name(), G.clock(), G.weather, " · Gece" if G.is_night() else ""]
 	if G.war_t > 0.0:
 		day_lbl.text = "SAVAŞ! " + day_lbl.text
 	day_lbl.modulate = Color(1, 0.55, 0.5) if G.war_t > 0.0 else Color(1, 1, 1)
@@ -678,6 +678,7 @@ func _fill_log() -> void:
 	var may := ""
 	if G.mayor != "":
 		may = "\nBelediye başkanı: %s%s" % [G.mayor, (" · İstek: " + G.CITY_NAMES[G.req_type]) if G.req_type != "" else ""]
+	may = "\nMevsim: %s (%d gün kaldı)" % [G.season_name(), G.season_days_left()] + may
 	res_lbl.text = "Kalan malzeme:\nAğaç %%%d · Taş %%%d · Yiyecek %%%d" % [pct.call("wood"), pct.call("stone"), pct.call("food")] + may
 	for i in range(G.history.size() - 1, -1, -1):
 		var e: Array = G.history[i]

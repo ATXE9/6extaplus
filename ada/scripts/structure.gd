@@ -58,7 +58,7 @@ func _process(delta: float) -> void:
 	if kind == "field":
 		if progress < 1.0 and G.snow < 0.5:
 			var before := progress
-			progress = minf(1.0, progress + delta * G.speed / 450.0 * (1.6 if G.rainy() else 1.0))
+			progress = minf(1.0, progress + delta * G.speed / 450.0 * (1.6 if G.rainy() else 1.0) * G.grow_rate())
 			if int(before * 8) != int(progress * 8):
 				queue_redraw()
 		return
@@ -97,7 +97,7 @@ func _burn(delta: float) -> void:
 	var dt := delta * G.speed
 	fire = minf(1.0, fire + dt * (0.012 if not G.rainy() else -0.02))
 	bhp -= dt * fire * 0.006
-	modulate = Color(1, 1, 1).lerp(Color(0.42, 0.37, 0.34), 1.0 - bhp)
+	modulate = Color(1, 1, 1).lerp(Color(0.42, 0.37, 0.34), clampf(1.0 - bhp, 0.0, 1.0) * 0.8)
 	fdraw -= delta
 	if fdraw <= 0.0:
 		fdraw = 0.07
@@ -113,14 +113,33 @@ func _burn(delta: float) -> void:
 	if fire <= 0.0:
 		put_out()
 	elif bhp <= 0.0:
-		G.log_event("%s yanıp kül oldu!" % G.place_name(self), Color("#ff5252"))
-		for a in G.agents:
-			if a.house == self:
-				a.house = null
-			if typeof(a.tgt) == TYPE_OBJECT and a.tgt == self:
-				a.finish()
-		G.structures.erase(self)
-		queue_free()
+		destroy("%s yanıp kül oldu!" % G.place_name(self))
+
+func destroy(msg: String) -> void:
+	G.log_event(msg, Color("#ff5252"))
+	for a in G.agents:
+		if a.house == self:
+			a.house = null
+		if typeof(a.tgt) == TYPE_OBJECT and a.tgt == self:
+			a.finish()
+	G.structures.erase(self)
+	queue_free()
+
+func refresh_look() -> void:
+	modulate = Color(1, 1, 1).lerp(Color(0.42, 0.37, 0.34), clampf(1.0 - bhp, 0.0, 1.0) * 0.8)
+	queue_redraw()
+
+func _cracks() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = int(position.x * 7.0 + position.y * 13.0)
+	var n := 1 + int((1.0 - bhp) * 4.0)
+	for i in n:
+		var p := Vector2(rng.randf_range(-35, 35), rng.randf_range(-55, -12))
+		var pts := PackedVector2Array([p])
+		for j in 4:
+			p += Vector2(rng.randf_range(-7, 7), rng.randf_range(4, 9))
+			pts.append(p)
+		draw_polyline(pts, Color(0.15, 0.1, 0.08, 0.85), 2.0)
 
 func put_out() -> void:
 	if fire <= 0.0 and has_meta("out"):
@@ -177,6 +196,8 @@ func _field() -> void:
 
 func _draw() -> void:
 	_draw_kind()
+	if bhp < 0.97 and (kind == "house" or kind == "city") and progress >= 1.0:
+		_cracks()
 	if fire > 0.0:
 		_flames()
 
