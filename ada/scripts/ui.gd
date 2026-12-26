@@ -150,7 +150,7 @@ func _top() -> void:
 	speed_btn = _btn("1x", _speed)
 	h.add_child(speed_btn)
 	h.add_child(_btn("Olaylar", open_log))
-	h.add_child(_btn("Ada", func(): G.main.jump_island()))
+	h.add_child(_btn("3D Ada", func(): G.main.open_3d()))
 	h.add_child(_btn("+ Kişi", open_create, YEL))
 	feed = VBoxContainer.new()
 	feed.set_anchors_preset(Control.PRESET_TOP_WIDE)
@@ -724,6 +724,9 @@ func _close_title() -> void:
 
 ## Android back button: close the top-most window. Returns false if nothing was open.
 func back() -> bool:
+	if G.main.v3d:
+		G.main.close_3d()
+		return true
 	if G.main.pick_attacker or G.main.pick_goto:
 		G.main.pick_attacker = null
 		G.main.pick_goto = null

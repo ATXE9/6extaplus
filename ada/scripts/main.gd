@@ -236,6 +236,8 @@ func _ready() -> void:
 			if not args.has("at"): cam.position = G.town + Vector2(0, -40))
 	if args.has("season"):
 		G.day = int(args.season) * G.SEASON_LEN + 1
+	if args.has("3d"):
+		get_tree().create_timer(float(args["3d"])).timeout.connect(open_3d)
 	if args.has("quake"):
 		get_tree().create_timer(float(args.quake)).timeout.connect(func(): G.earthquake(7.2))
 	if args.has("goto"):
@@ -499,6 +501,25 @@ func island_center(idx := 0) -> Vector2:
 	return Vector2(G.WORLD / 2, G.WORLD / 2)
 
 ## Jump the camera to the other island.
+var v3d: Node = null
+
+## "3D Ada": the 3D view is built when opened and freed when closed.
+func open_3d() -> void:
+	if v3d:
+		return
+	select(null)
+	ui.hint("")
+	world.visible = false   # the 2D world is hidden while 3D is open: less to draw
+	v3d = preload("res://scripts/view3d.gd").new()
+	add_child(v3d)
+
+func close_3d() -> void:
+	if v3d == null:
+		return
+	v3d.queue_free()
+	v3d = null
+	world.visible = true
+
 func jump_island() -> void:
 	follow = null
 	var cur := G.region_at(cam.position)
