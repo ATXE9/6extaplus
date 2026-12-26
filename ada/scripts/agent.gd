@@ -80,6 +80,7 @@ var police := false
 var wheat := 0
 var crime := ""         # what the police want them for ("" = clean)
 var wanted := false     # murder found out while at sea
+var age := 25.0         # years; one year = one full cycle of seasons
 
 func _ready() -> void:
 	visible = false
@@ -105,7 +106,7 @@ func set_gender(g: String) -> void:
 		beard = randf() < 0.3
 
 func look() -> Dictionary:
-	return {"zz": sleepwalking, "g": gender, "beard": beard, "shirt": shirt, "pants": pants, "skin": skin, "hair": hair, "hs": hair_style,
+	return {"zz": sleepwalking, "g": gender, "beard": beard, "shirt": shirt, "pants": pants, "skin": skin, "hair": hair_now(), "hs": hair_style,
 		"photo": photo, "full": photo_full, "phase": walk_phase, "moving": moving, "facing": facing, "mode": mode}
 
 func land(p: Vector2) -> void:
@@ -137,6 +138,8 @@ func _process(delta: float) -> void:
 		return
 	var dt := delta * G.speed
 	_stats(dt)
+	if dead:
+		return
 	speech_t -= dt
 	hit_t = max(0.0, hit_t - delta)
 	fight_cd -= dt
@@ -190,10 +193,26 @@ func _stats(dt: float) -> void:
 	if lonely > 120.0:
 		joy -= dt * 0.08
 	psych += (joy - psych) * 0.004 * dt
+	# ---- aging
+	var old_y := int(age)
+	age += dt / (G.DAY_LEN * G.SEASON_LEN * 4.0)
+	if int(age) > old_y and landed:
+		G.log_event("%s %d yaşına girdi! İyi ki doğdun!" % [nick, int(age)], Color("#f8bbd0"))
+		joy += 10.0
+		if randf() < 0.5: say("Bugün doğum günüm!", 2.5)
+		if int(age) == 65:
+			G.log_event("%s artık yaşlandı, saçları ağardı ve yavaş yürüyor" % nick, Color("#e0e0e0"))
+	if age >= 72.0 and landed and jailed <= 0.0 and randf() < (age - 70.0) * 0.012 / G.DAY_LEN * dt:
+		die("%d yaşında yaşlılıktan hayatını kaybetti" % int(age))
+		return
+	if age >= 65.0:
+		energy -= dt * 0.04
 	if jailed > 0.0:
 		psych -= dt * 0.05
 		jailed -= dt
-		if jailed <= 0.0:
+		if jailed > 20.0 and landed and task == "jail" and randf() < _escape_rate() * dt:
+			_escape()
+		elif jailed <= 0.0:
 			jailed = 0.0
 			G.log_event("%s hapisten çıktı" % nick, Color("#ffd54a"))
 			say(G.say_line("free"))
@@ -554,6 +573,9 @@ func police_arrest(by) -> void:
 	murder_arrest = false
 	if what == "cinayet":
 		jailed = JAIL_TIME * 2.0
+	elif what == "kaçak":
+		jailed = JAIL_TIME * 1.6
+		say("Bir dahakine kaçarım!", 2.5)
 	elif what == "kavga":
 		jailed = JAIL_TIME * 0.6
 	G.log_event("Polis %s, %s tutukladı (%s)" % [by.nick, G.acc(nick), what], Color("#90caf9"))
@@ -834,7 +856,7 @@ func _move(dt: float) -> bool:
 		path.remove_at(0)
 		stuck = 0.0
 		return path.is_empty()
-	var spd := (95.0 if running else 52.0) * (1.2 if pers == "Avcı" and task == "hunt" else 1.0)
+	var spd := (95.0 if running else 52.0) * (1.2 if pers == "Avcı" and task == "hunt" else 1.0) * (0.72 if age >= 65.0 else 1.0)
 	if task == "sleepwalk":
 		spd = 30.0
 	if G.is_water(position):
@@ -1906,7 +1928,34 @@ func order(cmd: String, arg = null) -> void:
 
 func status_line() -> String:
 	var t: String = TEAMS[team] if team != 0 else "Yalnız"
-	return "%s · %s · %s%s · %s" % [G.region_name(position), t, pers, " · HASTA" if sick > 0.0 else "", activity]
+	return "%s · %d yaş · %s · %s%s · %s" % [G.region_name(position), int(age), t, pers, " · HASTA" if sick > 0.0 else "", activity]
+
+## Hair turns grey after 45 and white by 70.
+func hair_now() -> Color:
+	return hair.lerp(Color("#dcdcdc"), clampf((age - 45.0) / 25.0, 0.0, 1.0))
+
+func _escape_rate() -> float:
+	var r: float = {"Deli": 0.0035, "Hırsız": 0.003, "Agresif": 0.0025, "Korkak": 0.0002}.get(pers, 0.0006)
+	if age >= 65.0: r *= 0.4
+	if G.police_count() > 0: r *= 0.7
+	return r
+
+## Breaks out of jail: wanted, runs far away, police give chase.
+func _escape() -> void:
+	jailed = 0.0
+	crime = "kaçak"
+	finish()
+	var away := G.random_land_near(position, 900.0, [2, 3])
+	for i in 6:
+		if away.distance_to(G.main.jail_pos) > 500.0: break
+		away = G.random_land_near(position, 900.0, [2, 3])
+	begin("wander", null, away, "Hapisten kaçtı, saklanıyor")
+	running = true
+	say(["Özgürüm!", "Kaçıyorum!", "Beni yakalayamazsınız!"][randi() % 3], 2.5)
+	G.log_event("%s hapisten KAÇTI!%s" % [nick, " Polis peşinde." if G.police_count() > 0 else " Adada saklanıyor."], Color("#ff8a65"))
+	for o in G.agents:
+		if o != self and o.landed and o.position.distance_to(position) < 400.0 and randf() < 0.5:
+			o.say("Biri kaçıyor!", 2.0)
 
 # ------------------------------------------------------------------ drawing
 func _draw() -> void:
@@ -1990,7 +2039,7 @@ func to_dict() -> Dictionary:
 		"skin": skin.to_html(), "hair": hair.to_html(), "hs": hair_style, "pers": pers, "team": team, "tv": 2, "chief": chief, "police": police, "crime": crime, "wheat": wheat, "ship": ship,
 		"full": photo_full, "photo": ph, "health": health, "food": food, "water": water, "energy": energy, "joy": joy,
 		"psych": psych, "temp": temp, "wood": wood, "stone": stone, "meat": meat, "house": hidx, "aff": af,
-		"x": position.x, "y": position.y, "jailed": jailed, "sick": sick, "leave": leave_goal, "travel": travel_goal}
+		"x": position.x, "y": position.y, "age": age, "jailed": jailed, "sick": sick, "leave": leave_goal, "travel": travel_goal}
 
 func from_dict(d: Dictionary) -> void:
 	id = int(d.id); nick = d.nick; gender = d.get("g", "m"); beard = d.get("beard", false)
@@ -2007,6 +2056,7 @@ func from_dict(d: Dictionary) -> void:
 	for k in d.aff:
 		aff[int(k)] = d.aff[k]
 	position = Vector2(d.x, d.y)
+	age = float(d.get("age", randf_range(18.0, 70.0)))   # older saves: everyone gets an age
 	var hi := int(d.house)
 	if hi >= 0 and hi < G.structures.size():
 		house = G.structures[hi]

@@ -243,6 +243,16 @@ func _ready() -> void:
 			if args.has("3dfollow") and G.agents.size() > 0:
 				v3d.start_follow(G.agents[0])
 				if args.has("3deyes"): v3d._set_eyes(true))
+	if args.has("jailtest"):
+		get_tree().create_timer(float(args.jailtest)).timeout.connect(func():
+			for i in mini(3, G.agents.size()):
+				G.agents[i].pers = "Deli"
+				G.agents[i].order("jail")
+				G.agents[i].jailed = 400.0)
+	if args.has("oldtest"):
+		get_tree().create_timer(2.0).timeout.connect(func():
+			for i in G.agents.size():
+				G.agents[i].age = 76.0 + i * 0.3)
 	if args.has("quake"):
 		get_tree().create_timer(float(args.quake)).timeout.connect(func(): G.earthquake(7.2))
 	if args.has("goto"):
@@ -635,6 +645,7 @@ func spawn_agent(d: Dictionary) -> Agent:
 	if args.has("allpers") and not d.has("pers"):
 		a.pers = args.allpers if randf() < 0.6 else "Agresif"
 	a.ship = d.get("ship", randi() % 3)
+	a.age = float(d.get("age", randf_range(18.0, 55.0)))
 	a.food = randf_range(55, 85)
 	a.energy = randf_range(70, 95)
 	a.joy = randf_range(50, 80)

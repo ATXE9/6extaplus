@@ -666,7 +666,7 @@ func _person(a) -> Node3D:
 	hair.rings = 3
 	var hh := MeshInstance3D.new()
 	hh.mesh = hair
-	hh.material_override = mat(a.hair)
+	hh.material_override = mat(a.hair_now())
 	hh.position = Vector3(0, 1.33, 0)
 	n.add_child(hh)
 	if not lite:
@@ -763,7 +763,7 @@ func _process(delta: float) -> void:
 	_update_weather()
 
 func _info_text(a) -> String:
-	var t: String = a.nick + "  ·  " + a.pers
+	var t: String = a.nick + "  ·  %d yaş  ·  " % int(a.age) + a.pers
 	if a.chief: t += "  ·  Takım Başkanı"
 	if G.mayor_agent() == a: t += "  ·  Belediye Başkanı"
 	if a.police: t += "  ·  Polis"
