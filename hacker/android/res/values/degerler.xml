@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="ad">Gece Hattı</string>
+  <style name="Oyun" parent="@android:style/Theme.Material.NoActionBar">
+    <item name="android:windowBackground">#33285a</item>
+    <item name="android:statusBarColor">#33285a</item>
+    <item name="android:navigationBarColor">#33285a</item>
+  </style>
+</resources>

@@ -1,0 +1,1 @@
+{"name":"baykus-gece-hatti","private":true,"type":"module","scripts":{"build":"node derle.mjs"},"devDependencies":{"three":"0.188.0","esbuild":"0.28.2","@fontsource/caveat-brush":"6.0.0","@fontsource/balsamiq-sans":"6.0.0"}}
