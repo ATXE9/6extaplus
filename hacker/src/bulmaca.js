@@ -1,5 +1,6 @@
 // Dört mini oyun. Her biri: (kutu, zorluk, güç, bitti, hata) -> {kare?, coz}
 import {ses} from './ses.js';
+import {EK} from './bulmaca2.js';
 const el=(e,c,h='')=>{const d=document.createElement(e);d.className=c;d.innerHTML=h;return d;},ras=n=>Math.floor(Math.random()*n);
 const SEKIL=[['#e8604c','<circle cx="20" cy="20" r="13"/>'],['#f2b544','<path d="M20 5 35 33 5 32Z"/>'],['#5b9fd0','<path d="M7 8 33 7 32 33 8 32Z"/>'],['#5f9e62','<path d="M20 4 34 20 20 36 6 20Z"/>'],['#9a72c9','<path d="M20 4l4 11 12 1-9 8 3 12-10-7-10 7 3-12-9-8 12-1Z"/>'],['#f2a7a0','<path d="M14 5h12v9h9v12h-9v9H14v-9H5V14h9Z"/>']];
 const sek=i=>`<svg viewBox="0 0 40 40" fill="${SEKIL[i][0]}" stroke="#241a35" stroke-width="2.6" stroke-linejoin="round">${SEKIL[i][1]}</svg>`;
@@ -59,4 +60,6 @@ export const BULMACA={
      H.forEach((b,i)=>{b.firstChild.style.transform=`rotate(${aci[i]}deg)`;b.classList.toggle('dolu',d.has(i));});const c=n-1+sonY*n;if(d.has(c)&&(m[c]&2)&&!bit){bit=true;setTimeout(bitti,350);}};ciz();
    return {coz:()=>bitti(),yolVar:()=>taban,m,H};
   }},
+ ...EK,
 };
+export {sek};

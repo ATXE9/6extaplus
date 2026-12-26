@@ -1,0 +1,30 @@
+const r=(a,b)=>a+Math.floor(Math.random()*(b-a+1)),sec=a=>a[Math.floor(Math.random()*a.length)];
+export const DERS={mat:'Matematik',fen:'Fen',tur:'Türkçe',ing:'İngilizce'};
+// [soru, doğru, yanlış, yanlış, yanlış]
+const B={
+ fen:[['Suyun kimyasal formülü nedir?','H₂O','CO₂','O₂','NaCl'],['Bitkiler besinini hangi olayla üretir?','Fotosentez','Solunum','Sindirim','Boşaltım'],['Güneş\'e en yakın gezegen hangisi?','Merkür','Venüs','Mars','Dünya'],['Kuvvetin birimi nedir?','Newton','Joule','Watt','Volt'],['Kanı vücuda pompalayan organ hangisi?','Kalp','Akciğer','Karaciğer','Böbrek'],['Sesin yayılamadığı ortam hangisi?','Boşluk','Su','Hava','Demir'],['Hücrenin enerji üreten organeli hangisi?','Mitokondri','Ribozom','Koful','Çekirdek zarı'],['Deniz seviyesinde su kaç °C\'de kaynar?','100','90','80','120'],['Elektrik akımının birimi nedir?','Amper','Volt','Ohm','Newton'],['Hangisi memelidir?','Yunus','Köpek balığı','Penguen','Timsah'],['Katıdan doğrudan gaza geçişe ne denir?','Süblimleşme','Erime','Yoğuşma','Donma'],['Dünya\'nın uydusu hangisi?','Ay','Titan','Europa','Phobos'],['pH değeri 3 olan madde nasıldır?','Asidik','Bazik','Nötr','Tuzsuz'],['Havada en çok bulunan gaz hangisi?','Azot','Oksijen','Karbondioksit','Argon']],
+ tur:[['"Kara" sözcüğünün zıt anlamlısı hangisi?','Ak','Siyah','Koyu','Gece'],['"Okul" ile eş anlamlı sözcük hangisi?','Mektep','Sınıf','Kitap','Talebe'],['Hangisinin yazımı doğrudur?','Herkes','Herkez','Herkeş','Her kes'],['Hangisinin yazımı doğrudur?','Yalnız','Yanlız','Yannız','Yalınız'],['"Hızlı koştu." cümlesinde "hızlı" sözcüğünün türü nedir?','Zarf','İsim','Zamir','Bağlaç'],['Soru cümlesinin sonuna ne konur?','?','!',';',':'],['"Küplere binmek" deyiminin anlamı nedir?','Çok kızmak','Çok sevinmek','Yola çıkmak','Yorulmak'],['"Kitaplık" sözcüğü nasıl bir sözcüktür?','Türemiş','Basit','Birleşik','Yansıma'],['Hangisi zamirdir?','Ben','Masa','Güzel','Koşmak'],['Hangisi ünlü harftir?','Ö','Ğ','Y','Ş'],['"Damlaya damlaya göl olur" hangi konuyu anlatır?','Birikim','Dostluk','Yalan','Cesaret'],['Hangisinin yazımı doğrudur?','Şoför','Şöför','Şöfor','Şofor'],['"Gözlükçü" sözcüğünün kökü hangisi?','Göz','Gözlük','Gö','Lükçü'],['"Türk\'ün" sözcüğünde kesme işareti neden kullanılır?','Özel ada gelen eki ayırmak için','Soru sormak için','Cümleyi bitirmek için','Vurgu yapmak için']],
+ ing:[['"Owl" ne demek?','Baykuş','Balina','Kedi','Martı'],['"Dün" İngilizce nasıl söylenir?','Yesterday','Tomorrow','Today','Tonight'],['She ___ a student.','is','are','am','be'],['"Go" fiilinin geçmiş zamanı hangisi?','Went','Goed','Gone','Going'],['"Window" ne demek?','Pencere','Kapı','Duvar','Rüzgâr'],['They ___ playing football now.','are','is','am','was'],['"Child" sözcüğünün çoğulu hangisi?','Children','Childs','Childes','Child'],['"Homework" ne demek?','Ev ödevi','Ev işi','İş yeri','Ev sahibi'],['"Big" sözcüğünün zıttı hangisi?','Small','Large','Tall','Fast'],['I have ___ apple.','an','a','two','are'],['"Whale" ne demek?','Balina','Çark','Tekerlek','Baykuş'],['Çarşamba İngilizce hangisi?','Wednesday','Tuesday','Thursday','Monday'],['He ___ coffee every day.','drinks','drink','drinking','is drink'],['"Key" ne demek?','Anahtar','Kilit','Diz','Kapı']],
+};
+function mat(z){const t=r(0,z>1?6:4);let s,d,y;
+ if(t===0){const a=r(6,12+z*3),b=r(4,12);s=`${a} × ${b} = ?`;d=a*b;y=[d+b,d-a,d+10];}
+ else if(t===1){const a=r(25,90),b=r(15,80);s=`${a} + ${b} = ?`;d=a+b;y=[d+10,d-10,d+1];}
+ else if(t===2){const x=r(2,12),a=r(2,6),b=r(1,15);s=`${a}x + ${b} = ${a*x+b} ise x kaçtır?`;d=x;y=[x+1,x-1,x+a];}
+ else if(t===3){const p=sec([10,20,25,50]),n=r(2,12)*20;s=`${n} sayısının %${p}'${{10:'u',20:'si',25:'i',50:'si'}[p]} kaçtır?`;d=n*p/100;y=[d*2,d+5,n-d===d*2||n-d===d?d+12:n-d];}
+ else if(t===4){const a=r(3,14),b=r(3,12);s=`Kenarları ${a} cm ve ${b} cm olan dikdörtgenin çevresi kaç cm'dir?`;d=2*(a+b);y=[a*b===d?d+3:a*b,a+b,d+2];}
+ else if(t===5){const a=r(4,15);s=`√${a*a} kaçtır?`;d=a;y=[a+1,a-1,a+2];}
+ else{const a=r(2,5),b=r(2,4);s=`${a} üzeri ${b} kaçtır?`;d=a**b;y=[d+a,d+1,d-1];}
+ const Y=[];for(let q of y){while(q===d||Y.includes(q)||q<0)q+=3;Y.push(q);}return [s,d,...Y].map(String);}
+export function sorular(ders,n,z=1){const h=ders==='mat'?(()=>{const L=[];while(L.length<n){const q=mat(z);if(!L.some(x=>x[0]===q[0]))L.push(q);}return L;})():[...B[ders]].sort(()=>Math.random()-.5).slice(0,n);
+ return h.map(([s,...c])=>({s,d:c[0],c:c.slice().sort(()=>Math.random()-.5)}));}
+export const BANKA=B;
+export const TENEFFUS=[
+ {m:'Defne telefonunun ekran kilidini unutmuş. "Sen anlarsın bunlardan" diyor.',c:[['Yardım et',{para:45},'Üç denemede açtın. Defne sana tost parası verdi.'],['Bilmem de',{aranma:-4},'Kimse senden şüphelenmiyor.']]},
+ {m:'Kantinde son tost kalmış. Fiyatı ₺15.',c:[['Al',{para:-15,ders:3},'Karnın doydu, kafan çalıştı. Bütün notların arttı.'],['Vazgeç',{},'Karnın guruldadı. Sınıf duydu.']]},
+ {m:'Laboratuvarda tozlu, eski bir radyo buldun. Öğretmen "alabilirsin" diyor.',c:[['Al',{arac:'yem'},'Çantana 1 Yem eklendi.'],['Öğretmene tamir et',{fen:6},'Fen öğretmeni çok etkilendi. Fen notun arttı.']]},
+ {m:'Bilgi yarışması için sınıftan bir kişi aranıyor.',c:[['Ben varım',{para:60,aranma:4},'Kazandın, ama artık herkes seni tanıyor.'],['Sessiz kal',{},'Defne katıldı, ikinci oldu.']]},
+ {m:'Müdürün bilgisayarı donmuş. Kapıdan sana bakıyor.',c:[['Düzelt',{para:30,aranma:3},'Fişi çekip taktın. Müdür seni dâhi sanıyor.'],['Görmezden gel',{},'Zil imdadına yetişti.']]},
+ {m:'Arkadaşın matematikten hiçbir şey anlamamış.',c:[['Ona anlat',{mat:6},'Anlatırken sen de öğrendin. Matematik notun arttı.'],['Bahçeye çık',{aranma:-5},'Biraz güneş iyi geldi.']]},
+ {m:'Bahçede bir kedi kablolarla oynuyor. Ağzında küçük bir anahtar var.',c:[['Yaklaş',{arac:'maymun'},'Anahtarı önüne bıraktı. 1 Maymuncuk kazandın.'],['Kediyi sev',{aranma:-6},'Mırrr. Bütün derdini unuttun.']]},
+ {m:'Kütüphanede kitap düzenlemeye gönüllü aranıyor.',c:[['Gönüllü ol',{tur:5,ing:3},'Araya birkaç kitap sıkıştırdın. Türkçe ve İngilizce notun arttı.'],['Uyukla',{aranma:-3},'Kütüphane, uyumak için en iyi yer.']]},
+];

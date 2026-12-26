@@ -1,6 +1,23 @@
 // Oyunun çizim stilinde ikonlar (emoji yok)
 const s=(h)=>`<svg class="ik" viewBox="0 0 48 48" fill="none" stroke="#241a35" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${h}</svg>`;
 export const IK={
+ vantilator:s('<circle fill="#8fd0b5" cx="24" cy="18" r="14"/><path fill="#fff6e0" d="M24 18Q15 14 19 7 26 8 24 18 33 14 35 20 32 26 24 18 26 28 18 29 14 23 24 18Z"/><path d="M24 32v9M15 43h18"/>'),
+ telsiz:s('<path fill="#5f9e62" d="M12 16 34 15 35 43 13 44Z"/><path d="M17 15V4M18 21h12M18 26h12"/><circle fill="#f2b544" cx="24" cy="35" r="4"/>'),
+ akvaryum:s('<path fill="#7fb3d8" d="M5 12 43 11 42 39 6 40Z"/><path fill="#e8604c" d="M15 26Q22 18 30 26L35 21V31L30 26Q22 33 15 26Z"/><path d="M12 18h.1M10 14v1"/>'),
+ kapi:s('<path fill="#8d86a3" d="M11 5 37 4 38 43 11 44Z"/><path d="M16 11l16-1v11l-16 1ZM16 28l16-1v10l-16 1Z"/><circle fill="#f2b544" cx="34" cy="25" r="2.500"/>'),
+ kumbara:s('<path fill="#f2a7a0" d="M8 24Q9 13 24 13 33 13 36 18L42 17 40 25 43 27 41 32 36 34 35 41H29V37H19V41H13L12 34Q8 30 8 24Z"/><path d="M19 17h8M34 24h.1"/>'),
+ robot:s('<path fill="#f7ead0" d="M4 29Q5 18 24 18 43 18 44 29L42 37H6Z"/><path d="M4 29h40"/><circle fill="#8fd0b5" cx="24" cy="23" r="3"/><circle fill="#241a35" cx="14" cy="38" r="3"/><circle fill="#241a35" cx="34" cy="38" r="3"/>'),
+ maymun:s('<circle fill="#f2b544" cx="14" cy="17" r="9"/><path fill="#f2b544" d="M20 21 42 38 38 43 34 39 31 42 27 38 29 35 17 25Z"/><circle fill="#fff6e0" cx="13" cy="16" r="3"/>'),
+ sis:s('<path fill="#d9cfe6" d="M10 36Q3 34 6 27 8 22 13 23 14 12 24 12 34 12 35 21 44 20 44 29 44 36 36 36Z"/><path d="M17 27q4-4 7 0t7 0"/>'),
+ supurge:s('<path d="M37 5 22 25"/><path fill="#f2b544" d="M17 21 27 29 21 43Q10 42 5 34Z"/><path d="M14 27l6 5M12 38l4-5"/>'),
+ kapi2:s('<path fill="#9a72c9" d="M24 4Q38 6 38 24T24 44Q10 42 10 24T24 4Z"/><path fill="#fff6e0" d="M24 12q7 1 7 12T24 36q-7-1-7-12t7-12Z"/><path d="M4 24h12M12 19l5 5-5 5"/>'),
+ isik:s('<path d="M3 9Q24 24 45 9"/><path fill="#e8604c" d="M9 14l6 2-4 9Z"/><path fill="#f2b544" d="M21 17h6l-3 10Z"/><path fill="#8fd0b5" d="M33 16l6-2-2 11Z"/>'),
+ neon:s('<path fill="#33285a" d="M5 6 43 5 42 42 6 43Z"/><g stroke="#f2b544"><circle cx="17" cy="21" r="6"/><circle cx="31" cy="21" r="6"/><path d="M22 29l2 4 2-4"/></g>'),
+ lav:s('<path fill="#e8604c" d="M18 6h12l5 26H13Z"/><circle fill="#f2b544" cx="22" cy="24" r="4"/><circle fill="#f2b544" cx="27" cy="14" r="2.500"/><path fill="#5b3f78" d="M13 32h22l3 10H10Z"/>'),
+ gitar:s('<path fill="#c8674a" d="M22 22Q30 18 31 26 40 30 33 38 25 46 18 40 10 34 15 28 20 28 22 22Z"/><path d="M27 27 41 6M38 4l6 4"/><circle fill="#241a35" cx="24" cy="32" r="3"/>'),
+ pikap:s('<path fill="#b9774a" d="M4 11 44 10 43 39 5 40Z"/><circle fill="#241a35" cx="20" cy="25" r="11"/><circle fill="#e8604c" cx="20" cy="25" r="4"/><path d="M38 15 35 28 29 30"/>'),
+ arcade:s('<path fill="#2f6f78" d="M12 4 36 3 36 18 40 25 38 44H11L9 25 12 18Z"/><path fill="#8fd0b5" d="M16 8h16v10H16Z"/><path d="M19 28v-4M28 27h.1M33 27h.1M16 34h16"/>'),
+ puf:s('<path fill="#9a72c9" d="M24 8Q38 12 43 34 43 42 24 42T5 34Q10 12 24 8Z"/><path d="M24 8Q20 24 24 42M20 6h8"/>'),
  kayit:s('<path fill="#5b9fd0" d="M7 8 35 6 42 13 41 41 8 42Z"/><path fill="#fff6e0" d="M15 7 31 6 32 18 16 19ZM13 27 35 26 35 41 14 42Z"/><path d="M27 10v4M19 33h10"/>'),
  islemci:s('<path fill="#5b3f78" d="M5 9 43 7 42 33 6 34Z"/><path fill="#8fd0b5" d="M10 13 38 12 37 28 11 29Z"/><path d="M15 18h11M15 23h7M24 34v6M14 41l20-1"/>'),
  modem:s('<path fill="#f2a7a0" d="M6 28 42 27 41 40 7 41Z"/><path d="M14 28 11 10M34 27 37 9"/><circle fill="#e8604c" cx="11" cy="9" r="3.4"/><circle fill="#e8604c" cx="37" cy="8" r="3.4"/><path d="M14 35h6M27 34h.5M33 34h.5"/>'),

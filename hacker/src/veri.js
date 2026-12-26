@@ -21,10 +21,23 @@ export const GELISIM={
  sozluk:{ad:'Şifre defteri',f:[120,360,800],e:'Kilitte ilk şekil hazır gelir, sonra ek deneme'},
  kahve:{ad:'Kahve makinesi',f:[130,380,850],e:'Radar yavaşlar, ışıkları izlemek kolaylaşır'},
  perde:{ad:'Perde',f:[100,300,700],e:'Aranma daha yavaş artar'},
+ vantilator:{ad:'Vantilatör',f:[160,420,900],e:'Alarm çalarken iz %20 yavaş artar'},
+ telsiz:{ad:'Polis telsizi',f:[220,560,1250],e:'Bekçiler göreve 2 tur uykuda başlar'},
+ robot:{ad:'Robot süpürge',f:[180,480,1000],e:'Çıkarken 1 ayak izini kendisi siler'},
+ kumbara:{ad:'Kumbara',f:[200,520,1100],e:'İşlerden %8 fazla para kazanırsın'},
+ akvaryum:{ad:'Akvaryum',f:[120,340,780],e:'Uyuyunca aranma 8 daha çok düşer'},
+ kapi:{ad:'Sağlam kapı',f:[150,400,850],e:'Baskında daha az para kaybedersin'},
  kedi:{ad:'Kedi',f:[200,450,900],e:'Her işte 1 hatanı siler (seviye başına +1)'},
 };
 export const ARAC={
  golge:{ad:'Pelerin',f:40,e:'3 tur bekçiler seni görmez'},
  yem:{ad:'Yem',f:35,e:'4 tur bekçiler radyoya koşar'},
+ maymun:{ad:'Maymuncuk',f:90,e:'Bir mini oyunu hemen geçer'},
+ sis:{ad:'Sis',f:65,e:'Bütün bekçiler 3 tur uyur'},
+ supurge:{ad:'Süpürge',f:60,e:'Bütün ayak izlerini siler'},
+ kapi2:{ad:'Işınla',f:75,e:'Seni hemen giriş kapısına götürür'},
  buz:{ad:'Buz',f:50,e:'İzi hemen 20 düşürür'},
+};
+export const SUS={
+ isik:{ad:'Işık zinciri',f:80},puf:{ad:'Puf koltuk',f:110},lav:{ad:'Lav lambası',f:140},gitar:{ad:'Gitar',f:220},pikap:{ad:'Pikap',f:300},neon:{ad:'Neon baykuş',f:400},arcade:{ad:'Atari makinesi',f:750},
 };

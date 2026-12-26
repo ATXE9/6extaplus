@@ -1,22 +1,24 @@
 import {THREE,ortak} from './cizim.js';
 import {odaKur} from './oda.js';
 import {agUret,agSahne,mesafe,TUR} from './ag.js';
-import {BULMACA} from './bulmaca.js';
-import {HIKAYE,YAN,GELISIM,ARAC} from './veri.js';
+import {okulKur} from './okul.js';
+import {DERS,sorular,TENEFFUS} from './sorular.js';
+import {BULMACA,sek} from './bulmaca.js';
+import {HIKAYE,YAN,GELISIM,ARAC,SUS} from './veri.js';
 import {IK} from './ikon.js';
 import {ses} from './ses.js';
 const $=s=>document.querySelector(s),KAYIT='baykus-gece-hatti-',ras=a=>a[Math.floor(Math.random()*a.length)],kis=(x,a,b)=>Math.min(b,Math.max(a,x));
-const VARS={para:60,gun:1,aranma:0,bolum:0,g:{islemci:0,modem:0,sozluk:0,kahve:0,perde:0,kedi:0},arac:{golge:1,yem:1,buz:1},yan:[],ses:true,gor:{},biten:0};
-let N=null;
+const VARS={para:60,gun:1,aranma:0,bolum:0,g:Object.fromEntries(Object.keys(GELISIM).map(k=>[k,0])),arac:{...Object.fromEntries(Object.keys(ARAC).map(k=>[k,0])),golge:1,yem:1,buz:1,maymun:1},sus:{},okul:{gitti:false,ziyaret:0,sinav:0,yok:0,ceza:0,odev:null,not:{mat:50,fen:50,tur:50,ing:50},karne:[]},yan:[],ses:true,gor:{},biten:0};
+let N=null;const esya=()=>({...D.g,...D.sus});
 // ---- kayıt: 3 yer, her biri kendiliğinden kaydedilir ----
-const oku=n=>{try{const k=JSON.parse(localStorage.getItem(KAYIT+n));return k&&k.g?{...structuredClone(VARS),...k,g:{...VARS.g,...k.g},arac:{...VARS.arac,...k.arac},gor:{...k.gor}}:null;}catch{return null;}};
+const oku=n=>{try{const k=JSON.parse(localStorage.getItem(KAYIT+n));return k&&k.g?{...structuredClone(VARS),...k,g:{...VARS.g,...k.g},arac:{...VARS.arac,...k.arac},gor:{...k.gor},okul:{...structuredClone(VARS.okul),...k.okul,not:{...VARS.okul.not,...(k.okul||{}).not}}}:null;}catch{return null;}};
 let yer=1;try{yer=kis(+localStorage.getItem(KAYIT+'yer')||1,1,3);}catch{}
 let D=oku(yer)||structuredClone(VARS);
 function kaydet(){if(N)D.gorev=N.bitti?null:{...N,mesgul:false};D.tarih=Date.now();try{localStorage.setItem(KAYIT+yer,JSON.stringify(D));localStorage.setItem(KAYIT+'yer',yer);return true;}catch{return false;}}
 // Kod dışarıdan gelir: yalnızca sayıları al, metinleri asla
-const kodYap=()=>'BAYKUS1.'+btoa(JSON.stringify({p:D.para,n:D.gun,a:D.aranma,b:D.bolum,t:D.biten,g:D.g,r:D.arac}));
+const kodYap=()=>'BAYKUS1.'+btoa(JSON.stringify({p:D.para,n:D.gun,a:D.aranma,b:D.bolum,t:D.biten,g:D.g,r:D.arac,s:Object.keys(D.sus),o:[D.okul.ziyaret,D.okul.sinav,D.okul.yok],d:D.okul.not}));
 function kodOku(m){try{const k=JSON.parse(atob(m.trim().replace(/^BAYKUS1\./,''))),s=(x,b)=>{x=Math.round(Number(x));if(!Number.isFinite(x))throw 0;return kis(x,0,b);},d=structuredClone(VARS);
-  d.para=s(k.p,1e7);d.gun=Math.max(1,s(k.n,1e5));d.aranma=s(k.a,99);d.bolum=s(k.b,HIKAYE.length);d.biten=s(k.t,1e5);for(const i in d.g)d.g[i]=s(k.g[i],3);for(const i in d.arac)d.arac[i]=s(k.r[i],999);d.gor={giris:1};return d;}catch{return null;}}
+  d.para=s(k.p,1e7);d.gun=Math.max(1,s(k.n,1e5));d.aranma=s(k.a,99);d.bolum=s(k.b,HIKAYE.length);d.biten=s(k.t,1e5);for(const i in d.g)d.g[i]=s(k.g[i]??0,3);for(const i in d.arac)d.arac[i]=s(k.r[i]??0,999);for(const i in SUS)if(Array.isArray(k.s)&&k.s.includes(i))d.sus[i]=1;const O=k.o||[0,0,0];d.okul.ziyaret=s(O[0],1e5);d.okul.sinav=s(O[1],1e5);d.okul.yok=s(O[2],4);for(const i in d.okul.not)d.okul.not[i]=s((k.d||{})[i]??50,100);d.gor={giris:1};return d;}catch{return null;}}
 const tl=n=>'₺'+Math.round(n).toLocaleString('tr-TR');
 
 // ---- görüntü ----
@@ -24,7 +26,7 @@ const cv=$('#sahne');let ren;
 try{ren=new THREE.WebGLRenderer({canvas:cv,antialias:true,powerPreference:'high-performance'});}catch{$('#yukle').innerHTML='<p>Bu cihazda 3D (WebGL) açılamadı.<br>Tarayıcını güncelleyip tekrar dene.</p>';throw new Error('webgl');}
 ren.outputColorSpace=THREE.LinearSRGBColorSpace;
 let oran=Math.min(devicePixelRatio||1,2);const kam=new THREE.PerspectiveCamera(30,1,.5,160);
-const oda=odaKur();let ag=null,mod='oda',bul=null,dalis=0,mir=0;
+const oda=odaKur();let okul=null,ag=null,mod='oda',bul=null,dalis=0,mir=0;
 const sur={x:0,y:0,zum:1};
 function boyut(){const w=innerWidth,h=innerHeight;ren.setPixelRatio(oran);ren.setSize(w,h,false);kam.aspect=w/h;kam.updateProjectionMatrix();}
 addEventListener('resize',boyut);boyut();
@@ -32,12 +34,12 @@ addEventListener('resize',boyut);boyut();
 const bak=new THREE.Vector3(),hdf=new THREE.Vector3(),kp=new THREE.Vector3(.1,1,-.5);let otele=0;
 function kamera(dt){
   const as=kam.aspect,tn=Math.tan(Math.PI/12);
-  if(mod==='oda'){
+  if(mod!=='ag'){
     const d=Math.max(10.4/(2*tn*as),15/(2*tn))*(1-dalis*.72),a=.72+sur.x+Math.sin(ortak.uT.value*.2)*.03,e=.48+sur.y;
     const ac=$('#kagit').classList.contains('acik')&&as<1?1:0;otele+=(ac-otele)*Math.min(1,dt*6);
-    kp.set(0,as<1?.4:1.6,0).lerp(hdf.set(.3,2.5,-3.4),dalis);bak.copy(kp);bak.y-=otele*(d*tn*.46);
+    kp.set(0,as<1?.4:1.6,0).lerp(hdf.set(.3,2.5,-3.4),dalis);bak.copy(kp);bak.y-=otele*(d*tn*(mod==='okul'?.36:.46));
     kam.position.set(bak.x+Math.sin(a)*Math.cos(e)*d,bak.y+Math.sin(e)*d,bak.z+Math.cos(a)*Math.cos(e)*d);kam.lookAt(bak);
-    oda.gok.material.uniforms.uO.value=as;
+    (mod==='okul'?okul:oda).gok.material.uniforms.uO.value=as;
   }else if(ag){
     const d=kis(10.6/(2*tn*as),19,44)*sur.zum,p=ag.oy.position;hdf.set(p.x*.45+sur.x,p.y*.5,p.z-4+sur.y);kp.lerp(hdf,Math.min(1,dt*5));
     kam.position.set(kp.x+d*.13,kp.y+d*.72,kp.z+d*.69);kam.lookAt(kp);ag.gok.material.uniforms.uO.value=as;
@@ -47,22 +49,23 @@ let son=performance.now(),yavas=0,kareS=0;const az=matchMedia('(prefers-reduced-
 function kare(z){requestAnimationFrame(kare);const ham=(z-son)/1000,dt=Math.min(.05,Math.max(0,ham));son=z;const t=ortak.uT.value+=dt;if(!az)ortak.uBoil.value=Math.floor(t*5)%64;
   if(++kareS>40&&ham<.5){yavas=yavas*.96+ham*.04;if(yavas>.03&&oran>1){oran=Math.max(1,oran-.25);yavas=0;boyut();}}
   if(mod==='oda'){mir=Math.max(0,mir-dt);oda.kare(t,dt,mir>0);}
-  else if(ag&&N){ag.kare(t,dt,N);if(!N.bitti&&!$('#pencere').classList.contains('acik')){if(bul)izArt(dt*.3*N.hiz*(1-.15*D.g.islemci));else if(N.veri)izArt(dt*.22*N.hiz);}}
+  else if(mod==='okul')okul.kare(t);
+  else if(ag&&N){ag.kare(t,dt,N);if(!N.bitti&&!$('#pencere').classList.contains('acik')){if(bul)izArt(dt*.3*N.hiz*(1-.15*D.g.islemci)*(1-.04*iyiDers()));else if(N.veri)izArt(dt*.22*N.hiz*(1-.2*D.g.vantilator));}}
   if(bul&&bul.o&&bul.o.kare)bul.o.kare(t,dt);
-  kamera(dt);ren.render(mod==='oda'?oda.S:ag.S,kam);}
+  kamera(dt);ren.render(mod==='oda'?oda.S:mod==='okul'?okul.S:ag.S,kam);}
 
 // ---- arayüz parçaları ----
 let tz;function soz(m,c=''){const b=$('#soz');b.textContent=m;b.className='acik '+c;clearTimeout(tz);tz=setTimeout(()=>b.className='',2300);}
 function pencere(h,dug){const p=$('#pencere');p.innerHTML=`<div class="kart">${h}<div class="dug"></div></div>`;dug.forEach(([y,f,c])=>{const b=document.createElement('button');b.className='d '+(c||'');b.textContent=y;b.onclick=()=>{ses.cal('tik');p.classList.remove('acik');f&&f();};p.querySelector('.dug').append(b);});p.classList.add('acik');}
 function ust(){
-  if(mod==='oda'){$('#ust').innerHTML=`<div class="rozet para">${tl(D.para)}</div><div class="rozet">${D.gun}. gün</div><button class="rozet yuv" id="kayit" aria-label="Kayıtlar">${IK.kayit}</button><button class="rozet" id="ayar" aria-label="Ayarlar">☰</button><div class="cubuk ${D.aranma>69?'cok':''}"><span>Aranma</span><div><i style="width:${D.aranma}%"></i></div><b>${Math.round(D.aranma)}</b></div>`;$('#ayar').onclick=ayar;$('#kayit').onclick=kayitlar;}
+  if(mod==='oda'){$('#ust').innerHTML=`<div class="rozet para">${tl(D.para)}</div><div class="rozet">${D.gun}. gün <small>${GUN[haft()]}</small></div><button class="rozet yuv" id="kayit" aria-label="Kayıtlar">${IK.kayit}</button><button class="rozet" id="ayar" aria-label="Ayarlar">☰</button><div class="cubuk ${D.aranma>69?'cok':''}"><span>Aranma</span><div><i style="width:${D.aranma}%"></i></div><b>${Math.round(D.aranma)}</b></div>`;$('#ayar').onclick=ayar;$('#kayit').onclick=kayitlar;}
 }
 function izCiz(){const i=$('#izd');if(i){i.style.width=N.iz+'%';$('#izs').textContent=Math.floor(N.iz);$('#izk').classList.toggle('cok',N.iz>65);}}
-function altOda(){$('#alt').className='oda';$('#alt').innerHTML=`<button class="d" data-b="dukkan">Dükkân</button><button class="d ana" data-b="is">İşler</button><button class="d" data-b="uyu">Uyu</button>`;$('#alt').querySelectorAll('button').forEach(b=>b.onclick=()=>git(b.dataset.b));}
-const git=b=>{ses.cal('tik');({is:isler,dukkan,uyu})[b]();};
+function altOda(){$('#alt').className='oda';$('#alt').innerHTML=`<button class="d ${okulVar()?'cagri':''}" data-b="okul">Okul</button><button class="d ana" data-b="is">İşler</button><button class="d" data-b="dukkan">Dükkân</button><button class="d" data-b="uyu">Uyu</button>`;$('#alt').querySelectorAll('button').forEach(b=>b.onclick=()=>git(b.dataset.b));}
+const git=b=>{ses.cal('tik');({is:isler,dukkan,uyu,okul:okulSayfa})[b]();};
 function kagit(b,h){const k=$('#kagit');k.innerHTML=`<header><h2>${b}</h2><button class="kapa" aria-label="Kapat">✕</button></header><div class="ic">${h}</div>`;k.classList.add('acik');k.querySelector('.kapa').onclick=kapat;return k;}
 const kapat=()=>$('#kagit').classList.remove('acik');
-function ayar(){pencere(`<h2>Baykuş: Gece Hattı</h2><p>İlerlemen otomatik kaydedilir. Oyundaki kişiler, şirketler ve sistemler hayal ürünüdür.</p>`,[[D.ses?'Sesi kapat':'Sesi aç',()=>{D.ses=!D.ses;ses.ayar(D.ses);kaydet();}],['Kayıtlar',kayitlar],['Baştan başla',()=>pencere('<h2>Emin misin?</h2><p>Paran, eşyaların ve kedin silinir.</p>',[['Vazgeç'],['Her şeyi sil',()=>{D=structuredClone(VARS);yanUret();kaydet();oda.guncelle(D.g);ust();},'kir']])],['Kapat',null,'ana']]);}
+function ayar(){pencere(`<h2>Baykuş: Gece Hattı</h2><p>İlerlemen otomatik kaydedilir. Oyundaki kişiler, şirketler ve sistemler hayal ürünüdür.</p>`,[[D.ses?'Sesi kapat':'Sesi aç',()=>{D.ses=!D.ses;ses.ayar(D.ses);kaydet();}],['Kayıtlar',kayitlar],['Baştan başla',()=>pencere('<h2>Emin misin?</h2><p>Paran, eşyaların ve kedin silinir.</p>',[['Vazgeç'],['Her şeyi sil',()=>{D=structuredClone(VARS);yanUret();kaydet();oda.guncelle(esya());ust();},'kir']])],['Kapat',null,'ana']]);}
 
 function kayitlar(){kapat();ses.cal('tik');
   const L=[1,2,3].map(n=>[n,n===yer?D:oku(n)]);
@@ -76,10 +79,47 @@ function kodEkrani(){pencere(`<h2>Kayıt kodu</h2><p>Bu kodu sakla ya da öbür 
   const [a,b]=$('#pencere').querySelectorAll('.dug button'),k=$('#kod');k.onfocus=()=>k.select();
   a.onclick=async()=>{k.select();let o=false;try{await navigator.clipboard.writeText(k.value);o=true;}catch{try{o=document.execCommand('copy');}catch{}}soz(o?'Kod kopyalandı.':'Kopyalanamadı. Kodu basılı tutup kopyala.');};
   b.onclick=()=>{const d=kodOku(k.value);if(!d){ses.cal('hata');soz('Bu kod geçerli değil.','kot');return;}pencere(`<h2>${yer}. kaydın üstüne yazılsın mı?</h2><p>Koddaki oyun: ${d.gun}. gün, ${tl(d.para)}. Şu an açık olan kayıt silinir.</p>`,[['Vazgeç',kodEkrani],['Yükle',()=>{d.ses=D.ses;degis(d);},'ana']]);};}
-function degis(d){perde(()=>{D=d;if(!D.yan.length)yanUret();kaydet();ses.ayar(D.ses);oda.guncelle(D.g);ust();altOda();},()=>{soz(`${yer}. kayıt açıldı.`);acilis();});}
+function degis(d){perde(()=>{D=d;if(!D.yan.length)yanUret();kaydet();ses.ayar(D.ses);oda.guncelle(esya());ust();altOda();},()=>{soz(`${yer}. kayıt açıldı.`);acilis();});}
 function acilis(){
   if(D.gorev){const g=D.gorev;pencere(`<h2>Yarım kalan iş var</h2><p><b>${g.is.ad}</b> görevinin ortasında çıkmışsın. İz: ${Math.floor(g.iz)}.</p>`,[['Bırak',()=>{D.gorev=null;aran(g.d.filter(x=>x.iz).length*2.5);kaydet();ust();}],['Devam et',()=>dal(g.is,g),'ana']]);}
-  else if(!D.gor.giris)pencere(`<h2>Baykuş: Gece Hattı</h2><p>Apartmanın en üst katındasın. Elinde eski bir laptop ve bir sürü merak var.</p><p>Balina Holding mahallenin her şeyini yutuyor. Ağlarına sız, çalınanı geri al, <b>ayak izini silmeden çıkma.</b></p>`,[['Bilgisayarı aç',()=>{D.gor.giris=1;kaydet();isler();},'ana']]);}
+  else if(!D.gor.giris)pencere(`<h2>Baykuş: Gece Hattı</h2><p>Gündüz öğrencisin, gece hacker. Nermin Teyze'nin apartmanında, en üst katta oturuyorsun.</p><p>Balina Holding mahallenin her şeyini yutuyor. Ağlarına sız, çalınanı geri al, <b>ayak izini silmeden çıkma.</b></p>`,[['Bilgisayarı aç',()=>{D.gor.giris=1;kaydet();isler();},'ana']]);}
+
+// ---- okul ----
+const GUN=['Pzt','Sal','Çar','Per','Cum','Cmt','Paz'],haft=()=>(D.gun-1)%7,okulVar=()=>haft()<5&&!D.okul.gitti,iyiDers=()=>Object.values(D.okul.not).filter(x=>x>=70).length,DK=Object.keys(DERS),sinavDersi=()=>DK[D.okul.sinav%4],kalan=()=>2-D.okul.ziyaret%3;
+const notEkle=(d,x)=>D.okul.not[d]=kis(Math.round(D.okul.not[d]+x),0,100);
+function gunGec(){const o=D.okul;if(okulVar()&&++o.yok>=5){o.yok=0;DK.forEach(d=>notEkle(d,-5));D.para=Math.max(0,D.para-50);D.haber='Beş gün okula gitmedin. Okul evi aramış. Nermin Teyze ₺50 kesti, bütün notların 5 düştü.';}
+  D.gun++;o.gitti=false;if(o.ceza>0)o.ceza--;}
+function haberVer(){if(!D.haber)return;const m=D.haber;D.haber=null;kaydet();ust();pencere(`<h2>Nermin Teyze kızgın</h2><p>${m}</p>`,[['Tamam',null,'ana']]);}
+const notlar=()=>`<div class="notlar">${DK.map(d=>`<div><span>${DERS[d]}</span><div class="nb"><i class="${D.okul.not[d]>=70?'iyi':D.okul.not[d]<50?'kotu':''}" style="width:${D.okul.not[d]}%"></i></div><b>${D.okul.not[d]}</b></div>`).join('')}</div>`;
+function okulSayfa(){const o=D.okul,ha=haft()>4,v=okulVar(),kl=kalan();
+  const k=kagit('Okul',`${notlar()}<p>70 ve üstündeki her ders, mini oyunlarda izi %4 yavaşlatır.</p><article class="is ${kl===0?'hik':''}"><div><h3>${kl===0?`Sıradaki ders günü sınav var: ${DERS[sinavDersi()]}`:`${DERS[sinavDersi()]} sınavına ${kl} ders günü kaldı`}</h3><p>Devamsızlık: ${o.yok}/5${o.ceza?` · Ceza: ${o.ceza} gün iz hızlı artar`:''}</p></div><button class="d ana" id="git" ${v?'':'disabled'}>${ha?'Hafta sonu, okul yok':v?'Okula git':'Bugün gittin'}</button></article>`+
+    (o.odev?`<article class="is"><div><h3>Ödev: ${DERS[o.odev.d]}</h3><p>${o.odev.bitti?'Bitti. Okula gidince teslim edeceksin.':'3 soru. Okula gitmeden bitirmezsen notun düşer.'}</p></div>${o.odev.bitti?'':'<button class="d" id="odv">Ödevi yap</button>'}</article>`:'<p>Şu an ödevin yok.</p>'));
+  k.querySelector('#git').onclick=okulaGit;const q=k.querySelector('#odv');if(q)q.onclick=odevYap;}
+// Sayfanın altında soru-cevap; seçilen düğmenin sırasını döndürür
+function sor(b,h,dg){return new Promise(ok=>{const k=kagit(b,`${h}<div class="secen">${dg.map(([y,c],i)=>`<button class="d ${c||''}" data-n="${i}">${y}</button>`).join('')}</div>`);k.querySelector('.kapa').hidden=true;k.querySelectorAll('[data-n]').forEach(x=>x.onclick=()=>{ses.cal('tik');ok(+x.dataset.n);});});}
+function tekSoru(b,q,sure,kopya){return new Promise(ok=>{const k=kagit(b,`${sure?'<div class="nb sure"><i class="iyi"></i></div>':''}<h3 class="srm"></h3><div class="secen iki">${q.c.map((_,i)=>`<button class="d" data-n="${i}"></button>`).join('')}</div>${kopya?'<button class="d kucuk" id="kpy">Kopya çek (riskli)</button>':''}`);k.querySelector('.kapa').hidden=true;k.querySelector('.srm').textContent=q.s;
+  const B=[...k.querySelectorAll('[data-n]')];B.forEach((x,i)=>x.textContent=q.c[i]);let bit=false,kal=sure,on=performance.now();
+  const son=i=>{if(bit)return;bit=true;clearInterval(z);const d=q.c.indexOf(q.d),o=i===d;B[d].classList.add('dogru');if(!o&&i>=0)B[i].classList.add('yanl');ses.cal(o?'iyi':'hata');setTimeout(()=>ok(o),o?700:1500);};
+  const z=sure?setInterval(()=>{const s=performance.now();if(!document.hidden)kal-=Math.min(.5,(s-on)/1000);on=s;k.querySelector('.sure i').style.width=Math.max(0,kal/sure*100)+'%';if(kal<=0)son(-1);},100):0;
+  B.forEach((x,i)=>x.onclick=()=>son(i));const p=k.querySelector('#kpy');if(p)p.onclick=()=>{p.remove();if(kopya())return;let n=2;B.forEach((x,i)=>{if(n&&q.c[i]!==q.d){x.disabled=true;n--;}});};});}
+const zrl=()=>1+Math.floor(D.okul.sinav/4);
+async function odevYap(){const o=D.okul.odev;let n=0,i=0;for(const q of sorular(o.d,3,zrl()))n+=await tekSoru(`${DERS[o.d]} ödevi ${++i}/3`,q,0)?1:0;o.bitti=true;notEkle(o.d,n*2);kaydet();soz(`Ödev bitti: ${n}/3 doğru.`,'iyi');okulSayfa();}
+function okulaGit(){if(mesgul)return;mesgul=true;kapat();perde(()=>{okul=okul||okulKur();mod='okul';sur.x=sur.y=0;$('#alt').innerHTML='';mesgul=false;},gunOkul);}
+async function gunOkul(){const o=D.okul,rapor=[];ses.cal('kazan');
+  if(o.odev){const b=o.odev.bitti;notEkle(o.odev.d,b?4:-6);rapor.push(b?`Ödev teslim edildi: ${DERS[o.odev.d]} +4`:`Ödev yapılmadı: ${DERS[o.odev.d]} −6`);o.odev=null;}
+  const snv=o.ziyaret%3===2;let karne='';
+  if(snv){const d=sinavDersi();await sor(`${DERS[d]} sınavı`,'<p>5 soru var. Her soru için 20 saniye. Boş kalan yanlış sayılır.</p>',[['Kâğıdı çevir','ana']]);
+    let n=0,i=0,ck=false,yk=false;for(const q of sorular(d,5,zrl())){n+=await tekSoru(`Soru ${++i}/5`,q,20,ck?null:()=>{ck=true;if(Math.random()<.4){yk=true;ses.cal('yakala');soz('Öğretmen gördü! Sınavdan 30 puan gitti.','kot');return true;}soz('Yan sıradan iki şıkkı eledin.');return false;})?1:0;}
+    const p=Math.max(0,n*20-(yk?30:0));o.not[d]=Math.round(o.not[d]*.4+p*.6);o.karne.push(p);o.sinav++;rapor.push(`${DERS[d]} sınavı: ${p}`);ses.cal(p>=60?'kazan':'hata');
+    if(o.karne.length>=4){const ort=Math.round(DK.reduce((a,x)=>a+o.not[x],0)/4);o.karne=[];
+      if(ort>=85){D.para+=600;karne=`Karne günü! Ortalaman ${ort}: takdir belgesi. Nermin Teyze ₺600 verdi.`;}else if(ort>=70){D.para+=300;karne=`Karne günü! Ortalaman ${ort}: teşekkür belgesi. Nermin Teyze ₺300 verdi.`;}else if(ort>=50)karne=`Karne günü. Ortalaman ${ort}. Geçtin, ama Nermin Teyze kaşını kaldırdı.`;else{o.ceza=4;karne=`Karne günü. Ortalaman ${ort}. Nermin Teyze modemi kısmış: 4 gün boyunca iz %20 hızlı artar.`;}}
+  }else{const s=await sor('Hangi derse gireceksin?',notlar()+`<p>Yaklaşan sınav: <b>${DERS[sinavDersi()]}</b></p>`,DK.map(d=>[DERS[d],d===sinavDersi()?'ana':'']));const d=DK[s];let n=0,i=0;for(const q of sorular(d,3,zrl()))n+=await tekSoru(`${DERS[d]} ${++i}/3`,q,0)?1:0;notEkle(d,n*3);rapor.push(`${DERS[d]} dersi: ${n}/3 doğru, not +${n*3}`);}
+  const t=ras(TENEFFUS),c=await sor('Teneffüs',`<p>${t.m}</p>`,t.c.map(x=>[x[0]])),[,e,m]=t.c[c];
+  if(e.para)D.para=Math.max(0,D.para+e.para);if(e.aranma)D.aranma=kis(D.aranma+e.aranma,0,99);if(e.arac)D.arac[e.arac]++;DK.forEach(d=>{if(e[d]||e.ders)notEkle(d,(e[d]||0)+(e.ders||0));});rapor.unshift(m);
+  if(!snv){o.odev={d:ras(DK),bitti:false};rapor.push(`Yeni ödev: ${DERS[o.odev.d]}`);}
+  o.ziyaret++;o.gitti=true;kaydet();ust();
+  await sor('Zil çaldı!',(karne?`<p class="hk">${karne}</p>`:'')+`<ul class="fis">${rapor.map(x=>`<li>${x}</li>`).join('')}</ul>`,[['Eve dön','ana']]);
+  kapat();perde(()=>{mod='oda';sur.x=sur.y=0;ust();altOda();},()=>soz('Eve geldin. Gece senin.'));}
 
 // ---- işler ----
 function yanUret(){const z=Math.max(1,Math.min(14,D.bolum+Math.floor(Math.max(0,D.biten-D.bolum*2)/6)));const s=[...YAN.is].sort(()=>Math.random()-.5);D.yan=[0,1].map(i=>{const q=kis(z-1+i,1,14);return {ad:s[i][0],m:s[i][1],kim:ras(YAN.kim),z:q,ode:Math.round((55+q*32)*(.9+Math.random()*.3)/5)*5};});}
@@ -89,13 +129,18 @@ function isler(){
   const k=kagit('İşler',L.map((x,i)=>`<article class="is ${x.hik?'hik':''}"><div><small>${x.hik?`Bölüm ${D.bolum+1}/${HIKAYE.length}`:'Yan iş'} · ${zor(x.z)}</small><h3>${x.ad}</h3><p><b>${x.kim}:</b> ${x.m}</p></div><button class="d ana" data-i="${i}">Sız<span>${tl(x.ode)}</span></button></article>`).join(''));
   k.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{kapat();dal(L[b.dataset.i]);});
 }
+let sekme='g';
 function dukkan(){
-  const k=kagit('Dükkân',`<div class="para2">${tl(D.para)}</div>`+Object.entries(GELISIM).map(([id,g])=>{const s=D.g[id],f=g.f[s];return `<article class="mal">${IK[id]}<div><h3>${g.ad} <span class="nk">${'●'.repeat(s)}${'○'.repeat(3-s)}</span></h3><p>${g.e}</p></div>${f?`<button class="d" data-g="${id}" ${D.para<f?'disabled':''}>${tl(f)}</button>`:'<em>Tamam</em>'}</article>`;}).join('')+'<h3 class="ara">Tek kullanımlık</h3>'+Object.entries(ARAC).map(([id,a])=>`<article class="mal">${IK[id]}<div><h3>${a.ad} <span class="nk">×${D.arac[id]}</span></h3><p>${a.e}</p></div><button class="d" data-a="${id}" ${D.para<a.f?'disabled':''}>${tl(a.f)}</button></article>`).join(''));
+  const nk=(v,x)=>v?`<button class="d" ${x} ${D.para<v?'disabled':''}>${tl(v)}</button>`:'<em>Tamam</em>',sat=(id,ad,n,e,b)=>`<article class="mal">${IK[id]}<div><h3>${ad} <span class="nk">${n}</span></h3>${e?`<p>${e}</p>`:''}</div>${b}</article>`;
+  const ic={g:()=>Object.entries(GELISIM).map(([id,g])=>{const s=D.g[id];return sat(id,g.ad,'●'.repeat(s)+'○'.repeat(3-s),g.e,nk(g.f[s],`data-g="${id}"`));}),a:()=>Object.entries(ARAC).map(([id,a])=>sat(id,a.ad,'×'+D.arac[id],a.e,nk(a.f,`data-a="${id}"`))),s:()=>['<p>Süsler bir işe yaramaz, sadece odanı güzelleştirir.</p>',...Object.entries(SUS).map(([id,x])=>sat(id,x.ad,'','',nk(D.sus[id]?0:x.f,`data-s="${id}"`)))]}[sekme]().join('');
+  const k=kagit('Dükkân',`<nav class="sek">${[['g','Eşya'],['a','Araç'],['s','Süs']].map(([a,b])=>`<button data-k="${a}" class="${a===sekme?'sec':''}">${b}</button>`).join('')}</nav>${ic}`);
+  k.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{ses.cal('tik');sekme=b.dataset.k;dukkan();k.querySelector('.ic').scrollTop=0;});
   const yenile=()=>{const y=k.querySelector('.ic').scrollTop;kaydet();ust();dukkan();k.querySelector('.ic').scrollTop=y;ses.cal('para');};
-  k.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{const id=b.dataset.g;D.para-=GELISIM[id].f[D.g[id]];D.g[id]++;oda.guncelle(D.g,id);soz(id==='kedi'&&D.g.kedi===1?'Miyav! Artık bir kedin var.':'Odana yerleşti!');yenile();});
+  k.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{const id=b.dataset.g;D.para-=GELISIM[id].f[D.g[id]];D.g[id]++;oda.guncelle(esya(),id);soz(id==='kedi'&&D.g.kedi===1?'Miyav! Artık bir kedin var.':'Odana yerleşti!');yenile();});
   k.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{const id=b.dataset.a;D.para-=ARAC[id].f;D.arac[id]++;yenile();});
+  k.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{const id=b.dataset.s;D.para-=SUS[id].f;D.sus[id]=1;oda.guncelle(esya(),id);soz('Odana yerleşti!');yenile();});
 }
-function uyu(){kapat();pencere(`<h2>Bir gün yat, unut gitsin</h2><p>Aranma <b>25</b> düşer ve yeni yan işler gelir. Günlük kira <b>${tl(30)}</b>.</p>`,[['Vazgeç'],['Uyu',()=>{D.gun++;D.para=Math.max(0,D.para-30);D.aranma=Math.max(0,D.aranma-25);yanUret();kaydet();perde(()=>{ust();},()=>soz('Günaydın! Kira ödendi.'));},'ana']]);}
+function uyu(){kapat();pencere(`<h2>Bir gün yat, unut gitsin</h2><p>Aranma <b>${25+8*D.g.akvaryum}</b> düşer ve yeni yan işler gelir. Ev masrafı <b>${tl(30)}</b>.</p>`,[['Vazgeç'],['Uyu',()=>{gunGec();D.para=Math.max(0,D.para-30);D.aranma=Math.max(0,D.aranma-25-8*D.g.akvaryum);yanUret();kaydet();perde(()=>{ust();altOda();},()=>{soz('Günaydın! Ev masrafı ödendi.');haberVer();});},'ana']]);}
 function perde(orta,sonra){const p=$('#perde');p.classList.add('kapali');setTimeout(()=>{orta();requestAnimationFrame(()=>setTimeout(()=>{p.classList.remove('kapali');sonra&&sonra();},120));},480);}
 
 // ---- ağ görevi ----
@@ -105,12 +150,12 @@ function dal(is,eski){if(mesgul)return;mesgul=true;ses.cal('kazan');$('#alt').in
 function agBasla(is,eski){
   if(eski){N={...eski,bitti:false,mesgul:false};const y=N.d[N.n];if(!y.acik)N.n=N.onc=y.k.find(x=>N.d[x].acik)??0;sahneAc();return;} // çözülmemiş adada kalındıysa bir adım geri
   const d=agUret(is.z),n=is.z<3?0:is.z<6?1:is.z<10?2:3,uz=mesafe(d,0),aday=d.filter(x=>x.id&&uz[x.id]>=2).sort(()=>Math.random()-.5);
-  N={is,d,n:0,onc:0,iz:0,veri:false,ganimet:0,golge:0,yem:0,yemN:0,uyku:0,kedi:D.g.kedi,hiz:1+is.z*.05,b:aday.slice(0,n).map(x=>({n:x.id,sonra:x.id,g:-1})),bitti:false,mesgul:false,hata:0};
+  N={is,d,n:0,onc:0,iz:0,veri:false,ganimet:0,golge:0,yem:0,yemN:0,uyku:2*D.g.telsiz,kedi:D.g.kedi,hiz:(1+is.z*.05)*(D.okul.ceza>0?1.2:1),b:aday.slice(0,n).map(x=>({n:x.id,sonra:x.id,g:-1})),bitti:false,mesgul:false,hata:0};
   sahneAc();}
 function sahneAc(){N.b.forEach(niyet);ag=agSahne(N.d,N.b);mod='ag';ses.gerilim=true;sur.x=sur.y=0;sur.zum=1;kp.copy(ag.oy.position);
   $('#ust').innerHTML=`<div class="cubuk iz" id="izk"><span>İz</span><div><i id="izd"></i></div><b id="izs">0</b></div><p id="ipucu"></p>`;izCiz();altAg();ipucu();}
 function altAg(){if(!N)return;kaydet();const y=N.d[N.n],A=$('#alt');A.className='ag';
-  A.innerHTML=`<div class="arac">${Object.entries(ARAC).map(([id,a])=>`<button data-a="${id}" ${D.arac[id]?'':'disabled'} title="${a.e}">${IK[id]}${a.ad}<b>${D.arac[id]}</b></button>`).join('')}</div><div class="eylem">${N.n===0?`<button class="d ${N.veri?'ana':''}" id="cik">${N.veri?'Veriyle kaç!':'Bağlantıyı kes'}</button>`:''}${y.iz?'<button class="d ana" id="temiz">İzi sil</button>':''}<button class="d" id="bekle">Bekle</button></div>`;
+  A.innerHTML=`<div class="arac">${Object.entries(ARAC).filter(([id])=>id!=='maymun'&&D.arac[id]>0).map(([id,a])=>`<button data-a="${id}" title="${a.e}">${IK[id]}${a.ad}<b>${D.arac[id]}</b></button>`).join('')}</div><div class="eylem">${N.n===0?`<button class="d ${N.veri?'ana':''}" id="cik">${N.veri?'Veriyle kaç!':'Bağlantıyı kes'}</button>`:''}${y.iz?'<button class="d ana" id="temiz">İzi sil</button>':''}<button class="d" id="bekle">Bekle</button></div>`;
   A.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>arac(b.dataset.a));const c=$('#cik');if(c)c.onclick=()=>N.veri?kazan():pencere('<h2>Eli boş mu dönelim?</h2><p>İş listede kalır, ama para yok.</p>',[['Devam et'],['Çık',()=>birakis()]]);
   const t=$('#temiz');if(t)t.onclick=()=>{if(kilit())return;y.iz=false;ses.cal('iyi');soz('Ayak izin silindi.');tur(1);};$('#bekle').onclick=()=>{if(!kilit())tur(1);};}
 const kilit=()=>!N||N.bitti||N.mesgul||bul;
@@ -133,27 +178,29 @@ function tur(bedel=2){ // oyuncu oynadı, sıra bekçilerde
 function yuru(i){if(kilit())return;const y=N.d[i];if(i===N.n)return;
   if(!N.d[N.n].k.includes(i)){soz(`${TUR[y.tur].ad}: ${TUR[y.tur].not}`);return;}
   N.onc=N.n;const geri=N.n;N.n=i;sur.x=sur.y=0;ses.cal('adim');if(tur(2))return;
-  if(y.acik)return;N.mesgul=true;setTimeout(()=>{if(!N||N.bitti)return;N.mesgul=false;const t=TUR[y.tur];t.b?ac(t.b,y,geri):cozuldu(y);},420);}
-function ac(tip,y,geri){const B=BULMACA[tip],K=$('#bulmaca');K.innerHTML=`<div class="kart b-${tip}"><header><div><small>${TUR[y.tur].ad}</small><h2>${B.ad}</h2></div><button class="d kucuk">Geri çekil</button></header><p>${B.not}</p><div class="alan"></div></div>`;$('#soz').className='';K.classList.add('acik');document.body.classList.add('bulmacada');
+  if(y.acik)return;N.mesgul=true;setTimeout(()=>{if(!N||N.bitti)return;N.mesgul=false;const t=TUR[y.tur];t.b?ac(y.b||t.b,y,geri):cozuldu(y);},420);}
+function ac(tip,y,geri){const B=BULMACA[tip],K=$('#bulmaca');K.innerHTML=`<div class="kart b-${tip}"><header><div><small>${TUR[y.tur].ad}</small><h2>${B.ad}</h2></div><button class="d kucuk">Geri çekil</button></header><p>${B.not}</p><div class="alan"></div>${D.arac.maymun>0?`<button class="d kucuk" id="mym">Maymuncuk kullan (${D.arac.maymun})</button>`:''}</div>`;$('#soz').className='';K.classList.add('acik');document.body.classList.add('bulmacada');
   let bitti=false;bul={kapat(){bitti=true;bul.o&&bul.o.kapat&&bul.o.kapat();bul=null;K.classList.remove('acik');document.body.classList.remove('bulmacada');}};
   K.querySelector('header button').onclick=()=>{if(bitti)return;bul.kapat();N.n=N.onc=geri;N.b.forEach(niyet);izArt(4);if(!N.bitti){altAg();ipucu();}};
-  bul.o=B.kur(K.querySelector('.alan'),N.is.z,D.g,()=>{if(bitti)return;bul.kapat();cozuldu(y);},(x,m)=>{if(!bitti)hata(x,m);});}
+  const my=$('#mym');if(my)my.onclick=()=>{if(bitti)return;D.arac.maymun--;bul.kapat();cozuldu(y);};
+  bul.o=B.kur(K.querySelector('.alan'),N.is.z,D.g,()=>{if(bitti)return;bul.kapat();cozuldu(y);},(x,m)=>{if(!bitti)hata(x,m);},sek);}
 function cozuldu(y){y.acik=true;y.iz=true;ag.zipla();ses.cal('iyi');
   if(y.tur==='kasa'){const p=20+N.is.z*12;N.ganimet+=p;ses.cal('para');soz(`Kasadan ${tl(p)} çıktı!`,'iyi');}
   else if(y.tur==='kamera'){N.uyku=3;soz('Bekçiler 3 tur uyuyor.','iyi');}
   else if(y.tur==='hedef'){N.veri=true;ses.cal('alarm');soz('Veri sende! Şimdi kaç!','iyi');}
   else soz(y.tur==='role'?'Röle boştu, geçtin.':'Açıldı!','iyi');
   altAg();ipucu();}
-function arac(id){if(kilit()||!D.arac[id])return;if(id==='buz'&&N.iz<5){soz('İz zaten çok düşük.');return;}D.arac[id]--;ses.cal('iyi');if(id==='golge'){N.golge=3;soz('3 tur görünmezsin.');}if(id==='yem'){N.yem=4;N.yemN=N.n;soz('Radyo çalıyor. Şimdi uzaklaş!');}if(id==='buz'){N.iz=Math.max(0,N.iz-20);izCiz();soz('İz 20 düştü.');}N.b.forEach(niyet);kaydet();altAg();}
+function arac(id){if(kilit()||!D.arac[id])return;if(id==='buz'&&N.iz<5){soz('İz zaten çok düşük.');return;}if(id==='supurge'&&!N.d.some(x=>x.iz)){soz('Silinecek ayak izi yok.');return;}if(id==='kapi2'&&N.n===0){soz('Zaten kapıdasın.');return;}if(id==='sis'&&!N.b.length){soz('Burada bekçi yok.');return;}D.arac[id]--;ses.cal('iyi');if(id==='golge'){N.golge=3;soz('3 tur görünmezsin.');}if(id==='yem'){N.yem=4;N.yemN=N.n;soz('Radyo çalıyor. Şimdi uzaklaş!');}if(id==='buz'){N.iz=Math.max(0,N.iz-20);izCiz();soz('İz 20 düştü.');}if(id==='sis'){N.uyku=Math.max(N.uyku,0)+3;soz('Bekçiler 3 tur uyuyor.');}if(id==='supurge'){N.d.forEach(x=>x.iz=false);soz('Bütün izler silindi.');}if(id==='kapi2'){N.n=N.onc=0;sur.x=sur.y=0;soz('Giriş kapısındasın!');}N.b.forEach(niyet);kaydet();altAg();ipucu();}
 const aran=x=>{const e=D.aranma;D.aranma=kis(D.aranma+x*(1-.2*D.g.perde),0,100);return Math.round(D.aranma-e);};
 const topla=()=>{const k=N.d.filter(x=>x.iz).length;return aran(k*2.5);};
-function kazan(){if(N.bitti)return;N.bitti=true;const k=N.d.filter(x=>x.iz).length,a=topla(),tem=k===0?Math.round(N.is.ode*.35):0,top=N.is.ode+N.ganimet+tem;D.para+=top;D.gun++;D.biten++;const h=N.is.hik,s=N.is;if(h)D.bolum++;yanUret();kaydet();ses.cal('kazan');
+function kazan(){if(N.bitti)return;N.bitti=true;const k0=N.d.filter(x=>x.iz).length;let rb=D.g.robot;N.d.forEach(x=>{if(x.iz&&rb>0){x.iz=false;rb--;}});const k=N.d.filter(x=>x.iz).length,a=topla(),tem=k0===0?Math.round(N.is.ode*.35):0,kum=Math.round((N.is.ode+N.ganimet)*.08*D.g.kumbara),top=N.is.ode+N.ganimet+tem+kum;D.para+=top;gunGec();D.biten++;const h=N.is.hik,s=N.is;if(h)D.bolum++;yanUret();kaydet();ses.cal('kazan');
   const fin=h&&D.bolum===HIKAYE.length;
-  pencere(`<h2>${fin?'Balina battı!':'Sızdın, aldın, çıktın!'}</h2>${h?`<p class="hk">${s.s}</p>`:''}<ul class="fis"><li>İş ücreti<b>${tl(s.ode)}</b></li>${N.ganimet?`<li>Kasalar<b>${tl(N.ganimet)}</b></li>`:''}${tem?`<li>Hayalet primi, hiç iz yok<b>${tl(tem)}</b></li>`:`<li>Kalan ayak izi: ${k}<b>Aranma +${a}</b></li>`}<li class="tp">Toplam<b>${tl(top)}</b></li></ul>${fin?'<p>Hikâye bitti, ama gece bitmez. Yan işler zorlaşarak sürüyor.</p>':''}`,[['Odaya dön',donus,'ana']]);}
+  pencere(`<h2>${fin?'Balina battı!':'Sızdın, aldın, çıktın!'}</h2>${h?`<p class="hk">${s.s}</p>`:''}<ul class="fis"><li>İş ücreti<b>${tl(s.ode)}</b></li>${N.ganimet?`<li>Kasalar<b>${tl(N.ganimet)}</b></li>`:''}${tem?`<li>Hayalet primi, hiç iz yok<b>${tl(tem)}</b></li>`:`<li>Kalan ayak izi: ${k}<b>Aranma +${a}</b></li>`}${kum?`<li>Kumbara<b>${tl(kum)}</b></li>`:''}<li class="tp">Toplam<b>${tl(top)}</b></li></ul>${fin?'<p>Hikâye bitti, ama gece bitmez. Yan işler zorlaşarak sürüyor.</p>':''}`,[['Odaya dön',donus,'ana']]);}
 function yakalan(){N.bitti=true;if(bul)bul.kapat();const a=topla()+aran(12);kaydet();ses.cal('yakala');pencere(`<h2>Bağlantı koptu!</h2><p>İz 100 oldu, seni ağdan attılar. Aranma <b>+${a}</b>. İş hâlâ listede duruyor.</p><p>İpucu: ${ras(['Buz, izi hemen düşürür.','Bekçinin oku gideceği yeri gösterir. Bir tur beklemek bazen yeter.','Daha iyi bir bilgisayar, mini oyunlarda izi yavaşlatır.','Kedi hatalarını siler.'])}</p>`,[['Odaya dön',donus,'ana']]);}
 function birakis(){topla();N.bitti=true;kaydet();donus();}
 function donus(){perde(()=>{const e=ag;mod='oda';ag=null;N=null;ses.gerilim=false;sur.x=sur.y=0;e&&e.sil();ust();altOda();},()=>{
-  if(D.aranma>=100){const c=Math.round(D.para*.4);D.para-=c;D.aranma=35;kaydet();ust();ses.cal('alarm');pencere(`<h2>Kapı çalıyor!</h2><p>Siber polis baskın yaptı. Avukat masrafı <b>${tl(c)}</b> tuttu. Eşyaların sende kaldı.</p><p>Aranma yükselince uyu, ayak izlerini sil.</p>`,[['Dersimi aldım',null,'ana']]);}
+  if(D.aranma>=100){const c=Math.round(D.para*(.4-.1*D.g.kapi));D.para-=c;D.aranma=35;kaydet();ust();ses.cal('alarm');pencere(`<h2>Kapı çalıyor!</h2><p>Siber polis baskın yaptı. Avukat masrafı <b>${tl(c)}</b> tuttu. Eşyaların sende kaldı.</p><p>Aranma yükselince uyu, ayak izlerini sil.</p>`,[['Dersimi aldım',null,'ana']]);}
+  else haberVer();
   kaydet();});}
 
 // ---- dokunma ----
@@ -163,7 +210,7 @@ cv.addEventListener('pointerdown',e=>{ses.baslat();cv.setPointerCapture(e.pointe
 cv.addEventListener('pointermove',e=>{const p=pr.get(e.pointerId);if(!p)return;const dx=e.clientX-p[0],dy=e.clientY-p[1];p[0]=e.clientX;p[1]=e.clientY;
   if(pr.size===2){const [a,b]=[...pr.values()],m=Math.hypot(a[0]-b[0],a[1]-b[1]);if(ara&&m)sur.zum=kis(sur.zum*ara/m,.6,1.7);ara=m;return;}
   tas=Math.max(tas,Math.hypot(e.clientX-bx,e.clientY-by));if(tas<9)return;
-  if(mod==='oda'){sur.x=kis(sur.x-dx*.004,-.5,.5);sur.y=kis(sur.y+dy*.003,-.28,.35);}else{const k=18*sur.zum/innerHeight*1.4;sur.x=kis(sur.x-dx*k,-8,8);sur.y=kis(sur.y-dy*k*1.3,-30,10);}});
+  if(mod!=='ag'){sur.x=kis(sur.x-dx*.004,-.5,.5);sur.y=kis(sur.y+dy*.003,-.28,.35);}else{const k=18*sur.zum/innerHeight*1.4;sur.x=kis(sur.x-dx*k,-8,8);sur.y=kis(sur.y-dy*k*1.3,-30,10);}});
 const birak=e=>{const v=pr.delete(e.pointerId);if(!v||e.type!=='pointerup'||tas>=9)return;const x=e.clientX,y=e.clientY;
   const yak=(L,r)=>{let i=-1,m=r;L.forEach((p,n)=>{const [a,b]=ekr(p),d=Math.hypot(a-x,b-y);if(d<m){m=d;i=n;}});return i;};
   if(mod==='ag'&&N){const i=yak(N.d.map(d=>[d.x,d.y+.35,d.z]),64);if(i>=0)yuru(i);}
@@ -173,10 +220,10 @@ cv.addEventListener('wheel',e=>{if(mod==='ag')sur.zum=kis(sur.zum*(1+e.deltaY*.0
 document.addEventListener('visibilitychange',()=>{ses.duraklat(document.hidden);if(document.hidden)kaydet();});
 addEventListener('pointerdown',()=>ses.baslat(),{capture:true});
 // Android geri tuşu
-window.geri=()=>{if($('#pencere').classList.contains('acik'))return true;if(bul){$('#bulmaca header button').click();return true;}if($('#kagit').classList.contains('acik')){kapat();return true;}if(mod==='ag'){if(N&&!N.bitti)pencere('<h2>Bağlantıyı keselim mi?</h2><p>İş listede kalır, ama para yok.</p>',[['Devam et',null,'ana'],['Çık',()=>birakis()]]);return true;}return false;};
+window.geri=()=>{if($('#pencere').classList.contains('acik'))return true;if(bul){$('#bulmaca header button').click();return true;}if($('#kagit').classList.contains('acik')){kapat();return true;}if(mod==='okul'){soz('Zil çalmadan çıkamazsın!');return true;}if(mod==='ag'){if(N&&!N.bitti)pencere('<h2>Bağlantıyı keselim mi?</h2><p>İş listede kalır, ama para yok.</p>',[['Devam et',null,'ana'],['Çık',()=>birakis()]]);return true;}return false;};
 addEventListener('keydown',e=>{if(e.key==='Escape')window.geri();});
 
-if(!D.yan.length)yanUret();ses.ayar(D.ses);oda.guncelle(D.g);ust();altOda();requestAnimationFrame(kare);
+if(!D.yan.length)yanUret();ses.ayar(D.ses);oda.guncelle(esya());ust();altOda();requestAnimationFrame(kare);
 document.fonts.ready.then(()=>{$('#yukle').classList.add('git');setTimeout(()=>$('#yukle').remove(),600);
   acilis();});
-if(location.hash==='#test')window.__o={get D(){return D;},get N(){return N;},get bul(){return bul;},yuru,oda,ust,isler,dukkan,dal,kazan,ekr,ren,mesafe,set(g){Object.assign(D,g);oda.guncelle(D.g);ust();}};
+if(location.hash==='#test')window.__o={get D(){return D;},get N(){return N;},get bul(){return bul;},get mod(){return mod;},okulSayfa,sorular,yuru,oda,ust,isler,dukkan,dal,kazan,ekr,ren,mesafe,set(g){Object.assign(D,g);oda.guncelle(esya());ust();}};
