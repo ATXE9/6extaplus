@@ -1,7 +1,7 @@
 // Evin yürünebilen odaları: mutfak ve salon
 import {THREE,Kit,R,malzemeler,gokyuzu} from './cizim.js';
 import {binaKur,kediModel} from './oda.js';
-const N=17,AD=.5,hc=v=>Math.max(0,Math.min(N-1,Math.round((v+4)/AD))),ko=i=>i*AD-4;
+import {yuruyucu} from './yuru.js';
 function kapi(k,x,renk){k.kutu(1.25,3,.12,R.kagit,{p:[x,1.5,-4.14]}).kutu(1.02,2.8,.12,renk,{p:[x,1.42,-4.06]}).kutu(.7,.9,.06,R.kagit,{p:[x,2,-3.99],nl:1}).kutu(.6,.8,.07,renk,{p:[x,2,-3.98],nl:1}).top(.08,R.hardal,{p:[x-.36,1.35,-3.96]}).golge(x,-3.4,.7,.4,'#7d4a44',.05);}
 function pencere(k,z){k.kutu(.2,2.3,2.4,R.kagit,{p:[-4.18,3.1,z]}).kutu(.2,1.9,2,'#6c5aa8',{p:[-4.12,3.1,z],e:.8}).kutu(.12,1.9,.1,R.kagit,{p:[-3.99,3.1,z]}).kutu(.12,.1,2,R.kagit,{p:[-3.99,3.1,z]}).kutu(.1,.8,.5,'#3a3163',{p:[-4.01,2.5,z-.5],nl:1}).kutu(.45,.12,2.7,'#e3b483',{p:[-3.98,1.9,z]});}
 function kabuk(k,arka,sol){k.kutu(9,.35,9,'#8b4a3d',{p:[0,-.18,0]}).kutu(9,5.3,.3,arka,{p:[0,2.6,-4.35]}).kutu(.3,5.3,8.7,sol,{p:[-4.35,2.6,0]}).kutu(9.3,.22,.55,'#e3b483',{p:[0,5.3,-4.35]}).kutu(.55,.22,9,'#e3b483',{p:[-4.35,5.3,.1]});}
@@ -70,29 +70,11 @@ export function evKur(ad){
   const M=malzemeler({gunes:[.35,.85,.62],golge:'#4a3272',golgeGuc:.52,sis:'#7d4d80',sisBas:9,sisSon:42,isiklar:ad==='mutfak'?[{p:[-1.8,3.6,1.5],c:'#5c3a12',r:6},{p:[-.3,2.6,-2.6],c:'#5a3010',r:3.5}]:[{p:[3.6,2.9,-.4],c:'#704412',r:6},{p:[-.3,1.8,-2.2],c:'#1d5552',r:3.4}]});
   const k=new Kit(.06),sus={};binaKur(k);
   const b=(ad==='mutfak'?mutfak:salon)(k,(id,f)=>{const q=new Kit(.05);f(q);const m=q.mesh(M);m.visible=false;S.add(m);sus[id]=m;},S,M);S.add(k.mesh(M));
-  // yürüyen karakter (yüzü +z)
-  const ben=new THREE.Group(),gv=new Kit(.04).sil(.34,.46,.85,R.hardal,{p:[0,1.05,0]}).simit(.3,.1,'#d9962f',{p:[0,1.46,0],r:[1.5,0,0]}).kutu(.42,.22,.05,'#d9962f',{p:[0,.88,.42]}).mesh(M);ben.add(gv);
-  const kf=new Kit(.04).top(.44,'#f0b58c',{s:[1,.96,.95]}).top(.48,R.murekkep,{p:[0,.11,-.09],s:[1.02,.93,.95]}).koni(.14,.32,R.murekkep,{p:[.1,.55,0],r:[0,0,-.5]}).top(.055,R.murekkep,{p:[-.15,-.02,.41],nl:1}).top(.055,R.murekkep,{p:[.15,-.02,.41],nl:1}).top(.07,R.pembe,{p:[-.26,-.13,.34],nl:1}).top(.07,R.pembe,{p:[.26,-.13,.34],nl:1}).kutu(.13,.035,.04,R.mercan,{p:[0,-.17,.4],nl:1})
-    .simit(.51,.06,R.mercan,{p:[0,.05,0],yay:Math.PI}).sil(.17,.17,.15,R.mercan,{p:[.49,.02,0],r:[0,0,Math.PI/2]}).sil(.17,.17,.15,R.mercan,{p:[-.49,.02,0],r:[0,0,Math.PI/2]}).mesh(M);kf.position.y=1.92;ben.add(kf);
-  const uz=(s,y,f)=>{const q=new Kit(.03);f(q);const m=q.mesh(M);m.position.set(s,y,0);ben.add(m);return m;};
-  const bc=[-1,1].map(s=>uz(s*.2,.66,q=>q.kutu(.26,.55,.28,'#4a5f9a',{p:[0,-.28,0]}).kutu(.28,.16,.42,R.mercan,{p:[0,-.57,.06]})));
-  const kl=[-1,1].map(s=>uz(s*.42,1.35,q=>q.sil(.11,.13,.6,R.hardal,{p:[s*.05,-.27,0],r:[0,0,s*.16],n:7}).top(.12,'#f0b58c',{p:[s*.1,-.6,0]})));
-  ben.add(new Kit(.03).golge(0,0,.5,.45,'#6b3b3f',.035).mesh(M));S.add(ben);
   const kd=kediModel(M);kd.kedi.scale.setScalar(.9);S.add(kd.kedi);
-  const dolu=[];for(let z=0;z<N;z++)for(let x=0;x<N;x++){const X=ko(x),Z=ko(z);dolu.push(X<-3.6||Z<-3.3||X>3.9||Z>3.9||b.engel.some(([a,c,d,e])=>X>a-.22&&X<c+.22&&Z>d-.22&&Z<e+.22));}
-  const serbest=(x,z)=>{let i=-1,m=1e9;dolu.forEach((d,j)=>{if(d)return;const q=(ko(j%N)-x)**2+(ko((j/N)|0)-z)**2;if(q<m){m=q;i=j;}});return i;};
-  const rota=(a,h)=>{const o=Array(N*N).fill(-2),q=[a];o[a]=-1;while(q.length){const c=q.shift();if(c===h)break;const x=c%N,z=(c/N)|0;for(const [i,j] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]){const X=x+i,Z=z+j,n=X+Z*N;if(X<0||Z<0||X>=N||Z>=N||dolu[n]||o[n]!==-2||(i&&j&&(dolu[x+Z*N]||dolu[X+z*N])))continue;o[n]=c;q.push(n);}}if(o[h]===-2)return [];const r=[];for(let c=h;c>=0;c=o[c])r.unshift([ko(c%N),ko((c/N)|0)]);return r;};
-  {const a=serbest(...b.bas),ulas=dolu.map((d,i)=>!d&&(i===a||rota(a,i).length>0));ulas.forEach((u,i)=>{if(!u)dolu[i]=true;});} // kapalı köşeler hedef olamaz
-  let yol=[],var_=null,faz=0,hiz=0;const kon=(x,z)=>{const i=serbest(x,z);ben.position.set(ko(i%N),0,ko((i/N)|0));};kon(...b.bas);
-  return {S,gok,ben,pin:b.pin,dolu,serbest,rota,
-    gir(nereden){const p=b.pin.find(x=>x.id===nereden)||b.pin.find(x=>x.kapi);kon(p.d[0],p.d[1]+.5);ben.rotation.y=.2;yol=[];var_=null;kd.kedi.position.set(ben.position.x-.7,0,ben.position.z+.6);},
-    git(x,z,f){const a=serbest(ben.position.x,ben.position.z),h=serbest(x,z);yol=rota(a,h);if(yol.length>1)yol.shift();var_=f||null;if(!yol.length&&f){var_=null;f();}},
+  const y=yuruyucu(S,M,b,kd);
+  return {S,gok,pin:b.pin,ben:y.ben,serbest:y.serbest,rota:y.rota,git:y.git,get dolu(){return y.dolu;},get yuruyor(){return y.yuruyor;},
+    gir(nereden){const p=b.pin.find(x=>x.id===nereden)||b.pin.find(x=>x.kapi);y.kon(p.d[0],p.d[1]+.5);kd.kedi.position.set(y.ben.position.x-.7,0,y.ben.position.z+.6);},
     guncelle(g){for(const i in sus)sus[i].visible=!!g[i];kd.kedi.visible=g.kedi>0;kd.tasma.visible=g.kedi>1;kd.sapka.visible=g.kedi>2;},
-    get yuruyor(){return yol.length>0;},
-    kare(t,dt,mir){b.kare&&b.kare(t);const p=ben.position;let git=0;
-      if(yol.length){const [x,z]=yol[0],dx=x-p.x,dz=z-p.z,u=Math.hypot(dx,dz),s=3.4*dt;if(u<=s){p.x=x;p.z=z;yol.shift();if(!yol.length&&var_){const f=var_;var_=null;f();}}else{p.x+=dx/u*s;p.z+=dz/u*s;}
-        if(u>.01){let a=Math.atan2(dx,dz)-ben.rotation.y;a=Math.atan2(Math.sin(a),Math.cos(a));ben.rotation.y+=a*Math.min(1,dt*12);}git=1;}
-      hiz+=(git-hiz)*Math.min(1,dt*10);faz+=dt*11*hiz;const s=Math.sin(faz)*hiz;bc[0].rotation.x=s*.7;bc[1].rotation.x=-s*.7;kl[0].rotation.x=-s*.6;kl[1].rotation.x=s*.6;gv.position.y=Math.abs(Math.cos(faz))*.05*hiz;kf.position.y=1.92+gv.position.y+Math.sin(t*2)*.012;kf.rotation.z=Math.sin(t*.9)*.05;
-      if(kd.kedi.visible){const q=kd.kedi.position,dx=p.x-q.x,dz=p.z-q.z,u=Math.hypot(dx,dz);if(u>1.15){q.x+=dx/u*Math.min(u-1.1,2.9*dt);q.z+=dz/u*Math.min(u-1.1,2.9*dt);kd.kedi.rotation.y=Math.atan2(dx,dz);q.y=Math.abs(Math.sin(t*11))*.09;}else q.y=0;kd.kkafa.rotation.z=mir?Math.sin(t*18)*.09:0;kd.kuyruk.rotation.y=Math.sin(t*2)*.5;}}
+    kare(t,dt,mir){b.kare&&b.kare(t);y.kare(t,dt,mir);}
   };
 }
