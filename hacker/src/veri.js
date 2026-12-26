@@ -40,4 +40,5 @@ export const ARAC={
 };
 export const SUS={
  isik:{ad:'Işık zinciri',f:80},puf:{ad:'Puf koltuk',f:110},lav:{ad:'Lav lambası',f:140},gitar:{ad:'Gitar',f:220},pikap:{ad:'Pikap',f:300},neon:{ad:'Neon baykuş',f:400},arcade:{ad:'Atari makinesi',f:750},
+ tablo:{ad:'Yelkenli tablo',f:160,o:'Salon'},cicek:{ad:'Dev çiçek',f:190,o:'Salon'},sarkit:{ad:'Sarkıt lamba',f:170,o:'Mutfak'},baharat:{ad:'Baharat rafı',f:130,o:'Mutfak'},
 };

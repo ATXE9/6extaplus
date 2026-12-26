@@ -1,12 +1,7 @@
 // Apartmanın en üst katındaki oda. Geliştirmeler odada gerçekten görünür.
 import {THREE,Kit,R,malzemeler,gokyuzu} from './cizim.js';
 const HARF={B:'110101110101110',A:'010101111101101',Y:'101101010010010',K:'101101110101101',U:'101101101101111','Ş':'011100010001110010'};
-export function odaKur(){
-  const S=new THREE.Scene();
-  const gok=gokyuzu('#2b2150','#5a3b7a','#e07a63',{yildiz:1,ay:1});S.add(gok);
-  const M=malzemeler({gunes:[.35,.85,.62],golge:'#43306e',golgeGuc:.6,sis:'#7d4d80',sisBas:9,sisSon:42,
-    isiklar:[{p:[3,3.4,-1.6],c:'#7a4c14',r:6.5},{p:[.4,2.6,-2],c:'#1c5a58',r:3.6}]});
-  const k=new Kit(.07);
+export function binaKur(k){
   // bina
   k.kutu(8.9,24,8.9,'#a9564e',{p:[0,-12.35,0]}).kutu(9.5,.5,9.5,'#e3b483',{p:[0,-.55,0]});
   for(let kat=0;kat<5;kat++)for(let i=0;i<3;i++){const y=-3-kat*3.6,x=-2.8+i*2.8,yan=(kat*3+i)%4;
@@ -23,6 +18,24 @@ export function odaKur(){
   sehir.forEach(([x,z,w,y],n)=>{k.kutu(w,30,w,['#5a4482','#6b4880','#4c4a86'][n%3],{p:[x,y-15,z]});
     for(let i=0;i<9;i++)if((i*7+n)%3)k.kutu(.5,.7,.1,R.hardal,{p:[x-w*.32+(i%3)*w*.32,y-1.5-Math.floor(i/3)*1.9,z+w/2+.04],e:.9,nl:1});
     if(n%2)k.sil(.08,.08,2.4,R.murekkep,{p:[x,y+1,z],n:4});});
+}
+export function kediModel(M){
+  const kedi=new THREE.Group();
+  const T='#f3a35c';kedi.add(new Kit(.04).top(.42,T,{p:[0,.38,0],s:[.9,.95,1.05]}).top(.2,R.kagit,{p:[0,.32,.3],s:[1,1.1,.7],nl:1}).sil(.09,.1,.34,T,{p:[-.14,.15,.36],n:6}).sil(.09,.1,.34,T,{p:[.14,.15,.36],n:6}).mesh(M));
+  const kkafa=new Kit(.03).top(.34,T,{s:[1.1,.95,1]}).koni(.13,.26,T,{p:[-.2,.32,0],r:[0,0,.25],n:4}).koni(.13,.26,T,{p:[.2,.32,0],r:[0,0,-.25],n:4}).top(.055,R.murekkep,{p:[-.13,.05,.32],nl:1}).top(.055,R.murekkep,{p:[.13,.05,.32],nl:1}).top(.12,R.kagit,{p:[0,-.09,.29],s:[1.2,.8,.7],nl:1}).top(.04,R.mercan,{p:[0,-.04,.38],nl:1}).mesh(M);
+  kkafa.position.set(0,.9,.18);kedi.add(kkafa);
+  const kuyruk=new Kit(.03).simit(.32,.08,T,{p:[0,.32,0],yay:Math.PI*1.1,r:[0,Math.PI/2,0]}).mesh(M);kuyruk.position.set(0,.1,-.45);kedi.add(kuyruk);
+  const tasma=new Kit(.02).simit(.24,.06,R.mercan,{r:[1.5,0,0]}).top(.08,R.hardal,{p:[0,-.05,.26],e:.5}).mesh(M);tasma.position.set(0,.68,.12);kedi.add(tasma);
+  const sapka=new Kit(.03).koni(.2,.42,'#7a5aa6',{p:[0,.5,0]}).top(.08,R.hardal,{p:[0,.72,0]}).mesh(M);kkafa.add(sapka);
+  return {kedi,kkafa,kuyruk,tasma,sapka};
+}
+export function odaKur(){
+  const S=new THREE.Scene();
+  const gok=gokyuzu('#2b2150','#5a3b7a','#e07a63',{yildiz:1,ay:1});S.add(gok);
+  const M=malzemeler({gunes:[.35,.85,.62],golge:'#43306e',golgeGuc:.6,sis:'#7d4d80',sisBas:9,sisSon:42,
+    isiklar:[{p:[3,3.4,-1.6],c:'#7a4c14',r:6.5},{p:[.4,2.6,-2],c:'#1c5a58',r:3.6}]});
+  const k=new Kit(.07);
+  binaKur(k);
   // oda kabuğu
   k.kutu(9,.35,9,'#8b4a3d',{p:[0,-.18,0]});
   for(let i=0;i<8;i++)k.kutu(1.08,.06,8.7,i%2?'#d07a52':'#c46c49',{p:[-3.85+i*1.1,.01,.05],nl:1,j:.03});
@@ -86,6 +99,7 @@ export function odaKur(){
   const perde=(q,c,n)=>{q.sil(.05,.05,3.3,R.hardal,{p:[-3.88,4.4,1.1],r:[Math.PI/2,0,0],n:6});for(let i=0;i<3+n;i++)[-1,1].forEach(s=>q.sil(.13,.17,2.7,c,{p:[-3.86,3,1.1+s*(1.5-i*.24)],n:7}));};
   P('perde',1,q=>perde(q,R.pembe,0));P('perde',2,q=>perde(q,R.mercan,1));P('perde',3,q=>perde(q,'#7a5aa6',2));
 
+  P('kapi',0,q=>q.kutu(1.2,3,.12,R.kagit,{p:[3.6,1.5,-4.14]}).kutu(1,2.8,.12,R.ahsap,{p:[3.6,1.42,-4.06]}).top(.08,R.hardal,{p:[3.25,1.4,-3.95]}));
   const raf2=q=>q.kutu(.65,.13,1.9,R.ahsap,{p:[-3.88,4.05,-2.9]});
   for(let n=1;n<4;n++){
     P('vantilator',n,q=>{q.golge(-2.5,-1.9,.5,.45,'#93503f',.05).sil(.3,.38,.12,R.kagit,{p:[-2.5,.12,-1.9]}).sil(.05,.05,1.3+n*.15,R.koyu,{p:[-2.5,.8,-1.9],n:5});const y=1.5+n*.15;q.simit(.42+n*.04,.05,[R.nane,R.mercan,R.hardal][n-1],{p:[-2.5,y,-1.8],r:[0,.6,0]}).sil(.12,.12,.3,R.koyu,{p:[-2.5,y,-1.85],r:[Math.PI/2,0,-.6]});for(let i=0;i<3;i++)q.kutu(.16,.62,.03,R.kagit,{p:[-2.47,y,-1.76],r:[0,.6,i*2.09+.3]});});
@@ -104,18 +118,12 @@ export function odaKur(){
   const at=P('arcade',1,q=>q.golge(-3.4,.35,.7,.6,'#93503f',.05).kutu(.9,1.1,.8,R.petrol,{p:[-3.6,.57,.35]}).kutu(.6,1,.8,R.petrol,{p:[-3.75,1.6,.35]}).kutu(.7,.28,.86,R.mercan,{p:[-3.68,2.15,.35]}).kutu(.06,.55,.6,'#a5f0cf',{p:[-3.42,1.6,.35],e:1}).kutu(.08,.1,.15,R.erik,{p:[-3.38,1.7,.25],nl:1}).sil(.03,.03,.2,R.murekkep,{p:[-3.3,1.2,.15],n:5}).top(.07,R.mercan,{p:[-3.3,1.32,.15]}).top(.05,R.hardal,{p:[-3.25,1.15,.5],nl:1}));
   at.scale.setScalar(1.35);at.position.set(1.45,0,-.12);
 
-  const kedi=new THREE.Group();kedi.position.set(1.7,.17,1.2);kedi.rotation.y=.5;kedi.visible=false;S.add(kedi);
-  const T='#f3a35c';kedi.add(new Kit(.04).top(.42,T,{p:[0,.38,0],s:[.9,.95,1.05]}).top(.2,R.kagit,{p:[0,.32,.3],s:[1,1.1,.7],nl:1}).sil(.09,.1,.34,T,{p:[-.14,.15,.36],n:6}).sil(.09,.1,.34,T,{p:[.14,.15,.36],n:6}).mesh(M));
-  const kkafa=new Kit(.03).top(.34,T,{s:[1.1,.95,1]}).koni(.13,.26,T,{p:[-.2,.32,0],r:[0,0,.25],n:4}).koni(.13,.26,T,{p:[.2,.32,0],r:[0,0,-.25],n:4}).top(.055,R.murekkep,{p:[-.13,.05,.32],nl:1}).top(.055,R.murekkep,{p:[.13,.05,.32],nl:1}).top(.12,R.kagit,{p:[0,-.09,.29],s:[1.2,.8,.7],nl:1}).top(.04,R.mercan,{p:[0,-.04,.38],nl:1}).mesh(M);
-  kkafa.position.set(0,.9,.18);kedi.add(kkafa);
-  const kuyruk=new Kit(.03).simit(.32,.08,T,{p:[0,.32,0],yay:Math.PI*1.1,r:[0,Math.PI/2,0]}).mesh(M);kuyruk.position.set(0,.1,-.45);kedi.add(kuyruk);
-  const tasma=new Kit(.02).simit(.24,.06,R.mercan,{r:[1.5,0,0]}).top(.08,R.hardal,{p:[0,-.05,.26],e:.5}).mesh(M);tasma.position.set(0,.68,.12);kedi.add(tasma);
-  const sapka=new Kit(.03).koni(.2,.42,'#7a5aa6',{p:[0,.5,0]}).top(.08,R.hardal,{p:[0,.72,0]}).mesh(M);kkafa.add(sapka);
+  const {kedi,kkafa,kuyruk,tasma,sapka}=kediModel(M);kedi.position.set(1.7,.17,1.2);kedi.rotation.y=.5;kedi.visible=false;S.add(kedi);
 
   // ekrandaki akan satırlar
   const sat=[];for(let i=0;i<5;i++){const m=new Kit(.01).kutu(1,.06,.02,[R.nane,R.hardal,R.pembe][i%3],{p:[.5,0,0],e:1,nl:1}).mesh(M);S.add(m);sat.push(m);}
   let sv={};
-  return {S,gok,kedi,noktalar:{is:[.3,2.5,-3.4],dukkan:[2.65,.3,2.7],uyu:[-3,1,2.6],kedi:[1.7,.7,1.2]},
+  return {S,gok,kedi,noktalar:{is:[.3,2.5,-3.4],dukkan:[2.65,.3,2.7],uyu:[-3,1,2.6],kedi:[1.7,.7,1.2],salon:[3.6,1.6,-4]},
     guncelle(g,zipla){sv={...g};for(const id in parca)parca[id].forEach((m,i)=>{const v=i===g[id];if(v&&zipla===id)m.userData.z=1;m.visible=v;});
       kedi.visible=g.kedi>0;tasma.visible=g.kedi>1;sapka.visible=g.kedi>2;if(zipla==='kedi')kedi.userData.z=1;},
     hedefMi:0,

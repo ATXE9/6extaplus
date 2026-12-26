@@ -1,6 +1,11 @@
 // Oyunun çizim stilinde ikonlar (emoji yok)
 const s=(h)=>`<svg class="ik" viewBox="0 0 48 48" fill="none" stroke="#241a35" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${h}</svg>`;
 export const IK={
+ yemek:s('<path fill="#e8604c" d="M7 21H41L38 41H10Z"/><path fill="#f2a7a0" d="M6 16H42V21H6Z"/><path d="M24 16v-4M3 27h4M41 27h4M16 8q-2-3 0-5M32 8q-2-3 0-5"/>'),
+ tablo:s('<path fill="#f2b544" d="M4 9 44 7 43 40 5 41Z"/><path fill="#5b9fd0" d="M10 14 38 13 37 35 11 35Z"/><path fill="#fff6e0" d="M14 34 23 20 31 34Z"/>'),
+ cicek:s('<path fill="#fff6e0" d="M14 30H34L31 44H17Z"/><path fill="#5f9e62" d="M24 30Q8 28 7 15 20 15 24 30 22 12 30 5 36 16 24 30 32 18 43 20 40 30 24 30Z"/>'),
+ sarkit:s('<path d="M24 3V15"/><path fill="#f2b544" d="M24 14Q40 18 42 33H6Q8 18 24 14Z"/><path fill="#fff6e0" d="M18 33h12q0 7-6 7t-6-7Z"/>'),
+ baharat:s('<path d="M4 41H44"/><path fill="#e8604c" d="M7 20H18V40H7Z"/><path fill="#5f9e62" d="M19 24H29V40H19Z"/><path fill="#9a72c9" d="M30 18H41V40H30Z"/><path fill="#fff6e0" d="M7 14H18V20H7ZM19 18H29V24H19ZM30 12H41V18H30Z"/>'),
  vantilator:s('<circle fill="#8fd0b5" cx="24" cy="18" r="14"/><path fill="#fff6e0" d="M24 18Q15 14 19 7 26 8 24 18 33 14 35 20 32 26 24 18 26 28 18 29 14 23 24 18Z"/><path d="M24 32v9M15 43h18"/>'),
  telsiz:s('<path fill="#5f9e62" d="M12 16 34 15 35 43 13 44Z"/><path d="M17 15V4M18 21h12M18 26h12"/><circle fill="#f2b544" cx="24" cy="35" r="4"/>'),
  akvaryum:s('<path fill="#7fb3d8" d="M5 12 43 11 42 39 6 40Z"/><path fill="#e8604c" d="M15 26Q22 18 30 26L35 21V31L30 26Q22 33 15 26Z"/><path d="M12 18h.1M10 14v1"/>'),
