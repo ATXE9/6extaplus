@@ -237,7 +237,12 @@ func _ready() -> void:
 	if args.has("season"):
 		G.day = int(args.season) * G.SEASON_LEN + 1
 	if args.has("3d"):
-		get_tree().create_timer(float(args["3d"])).timeout.connect(open_3d)
+		get_tree().create_timer(float(args["3d"])).timeout.connect(func():
+			open_3d()
+			if args.has("wx"): G.weather = String(args.wx)
+			if args.has("3dfollow") and G.agents.size() > 0:
+				v3d.start_follow(G.agents[0])
+				if args.has("3deyes"): v3d._set_eyes(true))
 	if args.has("quake"):
 		get_tree().create_timer(float(args.quake)).timeout.connect(func(): G.earthquake(7.2))
 	if args.has("goto"):

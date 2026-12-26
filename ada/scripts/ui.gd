@@ -725,7 +725,10 @@ func _close_title() -> void:
 ## Android back button: close the top-most window. Returns false if nothing was open.
 func back() -> bool:
 	if G.main.v3d:
-		G.main.close_3d()
+		if G.main.v3d.follow != null:
+			G.main.v3d._unfollow()
+		else:
+			G.main.close_3d()
 		return true
 	if G.main.pick_attacker or G.main.pick_goto:
 		G.main.pick_attacker = null
