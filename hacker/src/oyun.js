@@ -5,11 +5,18 @@ import {BULMACA} from './bulmaca.js';
 import {HIKAYE,YAN,GELISIM,ARAC} from './veri.js';
 import {IK} from './ikon.js';
 import {ses} from './ses.js';
-const $=s=>document.querySelector(s),KAYIT='baykus-gece-hatti-1',ras=a=>a[Math.floor(Math.random()*a.length)],kis=(x,a,b)=>Math.min(b,Math.max(a,x));
+const $=s=>document.querySelector(s),KAYIT='baykus-gece-hatti-',ras=a=>a[Math.floor(Math.random()*a.length)],kis=(x,a,b)=>Math.min(b,Math.max(a,x));
 const VARS={para:60,gun:1,aranma:0,bolum:0,g:{islemci:0,modem:0,sozluk:0,kahve:0,perde:0,kedi:0},arac:{golge:1,yem:1,buz:1},yan:[],ses:true,gor:{},biten:0};
-let D=structuredClone(VARS);
-try{const k=JSON.parse(localStorage.getItem(KAYIT));if(k&&k.g)D={...D,...k,g:{...D.g,...k.g},arac:{...D.arac,...k.arac},gor:{...k.gor}};}catch{}
-const kaydet=()=>{try{localStorage.setItem(KAYIT,JSON.stringify(D));}catch{}};
+let N=null;
+// ---- kayıt: 3 yer, her biri kendiliğinden kaydedilir ----
+const oku=n=>{try{const k=JSON.parse(localStorage.getItem(KAYIT+n));return k&&k.g?{...structuredClone(VARS),...k,g:{...VARS.g,...k.g},arac:{...VARS.arac,...k.arac},gor:{...k.gor}}:null;}catch{return null;}};
+let yer=1;try{yer=kis(+localStorage.getItem(KAYIT+'yer')||1,1,3);}catch{}
+let D=oku(yer)||structuredClone(VARS);
+function kaydet(){if(N)D.gorev=N.bitti?null:{...N,mesgul:false};D.tarih=Date.now();try{localStorage.setItem(KAYIT+yer,JSON.stringify(D));localStorage.setItem(KAYIT+'yer',yer);return true;}catch{return false;}}
+// Kod dışarıdan gelir: yalnızca sayıları al, metinleri asla
+const kodYap=()=>'BAYKUS1.'+btoa(JSON.stringify({p:D.para,n:D.gun,a:D.aranma,b:D.bolum,t:D.biten,g:D.g,r:D.arac}));
+function kodOku(m){try{const k=JSON.parse(atob(m.trim().replace(/^BAYKUS1\./,''))),s=(x,b)=>{x=Math.round(Number(x));if(!Number.isFinite(x))throw 0;return kis(x,0,b);},d=structuredClone(VARS);
+  d.para=s(k.p,1e7);d.gun=Math.max(1,s(k.n,1e5));d.aranma=s(k.a,99);d.bolum=s(k.b,HIKAYE.length);d.biten=s(k.t,1e5);for(const i in d.g)d.g[i]=s(k.g[i],3);for(const i in d.arac)d.arac[i]=s(k.r[i],999);d.gor={giris:1};return d;}catch{return null;}}
 const tl=n=>'₺'+Math.round(n).toLocaleString('tr-TR');
 
 // ---- görüntü ----
@@ -17,7 +24,7 @@ const cv=$('#sahne');let ren;
 try{ren=new THREE.WebGLRenderer({canvas:cv,antialias:true,powerPreference:'high-performance'});}catch{$('#yukle').innerHTML='<p>Bu cihazda 3D (WebGL) açılamadı.<br>Tarayıcını güncelleyip tekrar dene.</p>';throw new Error('webgl');}
 ren.outputColorSpace=THREE.LinearSRGBColorSpace;
 let oran=Math.min(devicePixelRatio||1,2);const kam=new THREE.PerspectiveCamera(30,1,.5,160);
-const oda=odaKur();let ag=null,N=null,mod='oda',bul=null,dalis=0,mir=0;
+const oda=odaKur();let ag=null,mod='oda',bul=null,dalis=0,mir=0;
 const sur={x:0,y:0,zum:1};
 function boyut(){const w=innerWidth,h=innerHeight;ren.setPixelRatio(oran);ren.setSize(w,h,false);kam.aspect=w/h;kam.updateProjectionMatrix();}
 addEventListener('resize',boyut);boyut();
@@ -48,14 +55,31 @@ function kare(z){requestAnimationFrame(kare);const ham=(z-son)/1000,dt=Math.min(
 let tz;function soz(m,c=''){const b=$('#soz');b.textContent=m;b.className='acik '+c;clearTimeout(tz);tz=setTimeout(()=>b.className='',2300);}
 function pencere(h,dug){const p=$('#pencere');p.innerHTML=`<div class="kart">${h}<div class="dug"></div></div>`;dug.forEach(([y,f,c])=>{const b=document.createElement('button');b.className='d '+(c||'');b.textContent=y;b.onclick=()=>{ses.cal('tik');p.classList.remove('acik');f&&f();};p.querySelector('.dug').append(b);});p.classList.add('acik');}
 function ust(){
-  if(mod==='oda'){$('#ust').innerHTML=`<div class="rozet para">${tl(D.para)}</div><div class="rozet">${D.gun}. gün</div><button class="rozet yuv" id="ayar" aria-label="Ayarlar">☰</button><div class="cubuk ${D.aranma>69?'cok':''}"><span>Aranma</span><div><i style="width:${D.aranma}%"></i></div><b>${Math.round(D.aranma)}</b></div>`;$('#ayar').onclick=ayar;}
+  if(mod==='oda'){$('#ust').innerHTML=`<div class="rozet para">${tl(D.para)}</div><div class="rozet">${D.gun}. gün</div><button class="rozet yuv" id="kayit" aria-label="Kayıtlar">${IK.kayit}</button><button class="rozet" id="ayar" aria-label="Ayarlar">☰</button><div class="cubuk ${D.aranma>69?'cok':''}"><span>Aranma</span><div><i style="width:${D.aranma}%"></i></div><b>${Math.round(D.aranma)}</b></div>`;$('#ayar').onclick=ayar;$('#kayit').onclick=kayitlar;}
 }
 function izCiz(){const i=$('#izd');if(i){i.style.width=N.iz+'%';$('#izs').textContent=Math.floor(N.iz);$('#izk').classList.toggle('cok',N.iz>65);}}
 function altOda(){$('#alt').className='oda';$('#alt').innerHTML=`<button class="d" data-b="dukkan">Dükkân</button><button class="d ana" data-b="is">İşler</button><button class="d" data-b="uyu">Uyu</button>`;$('#alt').querySelectorAll('button').forEach(b=>b.onclick=()=>git(b.dataset.b));}
 const git=b=>{ses.cal('tik');({is:isler,dukkan,uyu})[b]();};
 function kagit(b,h){const k=$('#kagit');k.innerHTML=`<header><h2>${b}</h2><button class="kapa" aria-label="Kapat">✕</button></header><div class="ic">${h}</div>`;k.classList.add('acik');k.querySelector('.kapa').onclick=kapat;return k;}
 const kapat=()=>$('#kagit').classList.remove('acik');
-function ayar(){pencere(`<h2>Baykuş: Gece Hattı</h2><p>İlerlemen otomatik kaydedilir. Oyundaki kişiler, şirketler ve sistemler hayal ürünüdür.</p>`,[[D.ses?'Sesi kapat':'Sesi aç',()=>{D.ses=!D.ses;ses.ayar(D.ses);kaydet();}],['Baştan başla',()=>pencere('<h2>Emin misin?</h2><p>Paran, eşyaların ve kedin silinir.</p>',[['Vazgeç'],['Her şeyi sil',()=>{D=structuredClone(VARS);yanUret();kaydet();oda.guncelle(D.g);ust();},'kir']])],['Kapat',null,'ana']]);}
+function ayar(){pencere(`<h2>Baykuş: Gece Hattı</h2><p>İlerlemen otomatik kaydedilir. Oyundaki kişiler, şirketler ve sistemler hayal ürünüdür.</p>`,[[D.ses?'Sesi kapat':'Sesi aç',()=>{D.ses=!D.ses;ses.ayar(D.ses);kaydet();}],['Kayıtlar',kayitlar],['Baştan başla',()=>pencere('<h2>Emin misin?</h2><p>Paran, eşyaların ve kedin silinir.</p>',[['Vazgeç'],['Her şeyi sil',()=>{D=structuredClone(VARS);yanUret();kaydet();oda.guncelle(D.g);ust();},'kir']])],['Kapat',null,'ana']]);}
+
+function kayitlar(){kapat();ses.cal('tik');
+  const L=[1,2,3].map(n=>[n,n===yer?D:oku(n)]);
+  pencere(`<h2>Kayıtlar</h2><div class="yerler">${L.map(([n,k])=>`<div class="yer ${n===yer?'bu':''}"><div><h3>${n}. kayıt${n===yer?' (açık)':''}</h3><p>${k?`${k.bolum>=HIKAYE.length?'Hikâye bitti':`Bölüm ${k.bolum+1}`} · ${k.gun}. gün · ${tl(k.para)}${k.tarih?`<br>${new Date(k.tarih).toLocaleString('tr-TR',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})}`:''}`:'Boş'}</p></div>${n===yer?'':`<button class="d kucuk" data-ac="${n}">${k?'Aç':'Yeni oyun'}</button>${k?`<button class="sil" data-sil="${n}">Sil</button>`:''}`}</div>`).join('')}</div><p>Oyun kendiliğinden de kaydeder. Başka telefona geçmek için kodu kullan.</p>`,
+    [['Kaydet',()=>soz(kaydet()?`${yer}. kayda kaydedildi!`:'Bu cihaz kayda izin vermiyor. Kayıt kodunu sakla.',''),'ana'],['Kayıt kodu',kodEkrani],['Kapat']]);
+  const P=$('#pencere');
+  P.querySelectorAll('[data-ac]').forEach(b=>b.onclick=()=>{kaydet();P.classList.remove('acik');yer=+b.dataset.ac;degis(oku(yer)||structuredClone(VARS));});
+  P.querySelectorAll('[data-sil]').forEach(b=>b.onclick=()=>{const n=b.dataset.sil;pencere(`<h2>${n}. kayıt silinsin mi?</h2><p>Bu kayıt geri gelmez.</p>`,[['Vazgeç',kayitlar],['Sil',()=>{try{localStorage.removeItem(KAYIT+n);}catch{}kayitlar();},'kir']]);});}
+function kodEkrani(){pencere(`<h2>Kayıt kodu</h2><p>Bu kodu sakla ya da öbür cihaza yapıştır. Yarım kalan görev koda girmez.</p><textarea id="kod" rows="4" spellcheck="false" aria-label="Kayıt kodu">${kodYap()}</textarea>`,
+    [['Kopyala',null,'ana'],['Koddan yükle'],['Geri',kayitlar]]);
+  const [a,b]=$('#pencere').querySelectorAll('.dug button'),k=$('#kod');k.onfocus=()=>k.select();
+  a.onclick=async()=>{k.select();let o=false;try{await navigator.clipboard.writeText(k.value);o=true;}catch{try{o=document.execCommand('copy');}catch{}}soz(o?'Kod kopyalandı.':'Kopyalanamadı. Kodu basılı tutup kopyala.');};
+  b.onclick=()=>{const d=kodOku(k.value);if(!d){ses.cal('hata');soz('Bu kod geçerli değil.','kot');return;}pencere(`<h2>${yer}. kaydın üstüne yazılsın mı?</h2><p>Koddaki oyun: ${d.gun}. gün, ${tl(d.para)}. Şu an açık olan kayıt silinir.</p>`,[['Vazgeç',kodEkrani],['Yükle',()=>{d.ses=D.ses;degis(d);},'ana']]);};}
+function degis(d){perde(()=>{D=d;if(!D.yan.length)yanUret();kaydet();ses.ayar(D.ses);oda.guncelle(D.g);ust();altOda();},()=>{soz(`${yer}. kayıt açıldı.`);acilis();});}
+function acilis(){
+  if(D.gorev){const g=D.gorev;pencere(`<h2>Yarım kalan iş var</h2><p><b>${g.is.ad}</b> görevinin ortasında çıkmışsın. İz: ${Math.floor(g.iz)}.</p>`,[['Bırak',()=>{D.gorev=null;aran(g.d.filter(x=>x.iz).length*2.5);kaydet();ust();}],['Devam et',()=>dal(g.is,g),'ana']]);}
+  else if(!D.gor.giris)pencere(`<h2>Baykuş: Gece Hattı</h2><p>Apartmanın en üst katındasın. Elinde eski bir laptop ve bir sürü merak var.</p><p>Balina Holding mahallenin her şeyini yutuyor. Ağlarına sız, çalınanı geri al, <b>ayak izini silmeden çıkma.</b></p>`,[['Bilgisayarı aç',()=>{D.gor.giris=1;kaydet();isler();},'ana']]);}
 
 // ---- işler ----
 function yanUret(){const z=Math.max(1,Math.min(14,D.bolum+Math.floor(Math.max(0,D.biten-D.bolum*2)/6)));const s=[...YAN.is].sort(()=>Math.random()-.5);D.yan=[0,1].map(i=>{const q=kis(z-1+i,1,14);return {ad:s[i][0],m:s[i][1],kim:ras(YAN.kim),z:q,ode:Math.round((55+q*32)*(.9+Math.random()*.3)/5)*5};});}
@@ -76,16 +100,18 @@ function perde(orta,sonra){const p=$('#perde');p.classList.add('kapali');setTime
 
 // ---- ağ görevi ----
 let mesgul=false;
-function dal(is){if(mesgul)return;mesgul=true;ses.cal('kazan');$('#alt').innerHTML='';const b=performance.now(),f=()=>{dalis=kis((performance.now()-b)/650,0,1)**2;if(dalis<1&&mod==='oda')requestAnimationFrame(f);};f();
-  setTimeout(()=>perde(()=>{agBasla(is);dalis=0;mesgul=false;}),380);}
-function agBasla(is){
+function dal(is,eski){if(mesgul)return;mesgul=true;ses.cal('kazan');$('#alt').innerHTML='';const b=performance.now(),f=()=>{dalis=kis((performance.now()-b)/650,0,1)**2;if(dalis<1&&mod==='oda')requestAnimationFrame(f);};f();
+  setTimeout(()=>perde(()=>{agBasla(is,eski);dalis=0;mesgul=false;}),380);}
+function agBasla(is,eski){
+  if(eski){N={...eski,bitti:false,mesgul:false};const y=N.d[N.n];if(!y.acik)N.n=N.onc=y.k.find(x=>N.d[x].acik)??0;sahneAc();return;} // çözülmemiş adada kalındıysa bir adım geri
   const d=agUret(is.z),n=is.z<3?0:is.z<6?1:is.z<10?2:3,uz=mesafe(d,0),aday=d.filter(x=>x.id&&uz[x.id]>=2).sort(()=>Math.random()-.5);
   N={is,d,n:0,onc:0,iz:0,veri:false,ganimet:0,golge:0,yem:0,yemN:0,uyku:0,kedi:D.g.kedi,hiz:1+is.z*.05,b:aday.slice(0,n).map(x=>({n:x.id,sonra:x.id,g:-1})),bitti:false,mesgul:false,hata:0};
-  N.b.forEach(niyet);ag=agSahne(d,N.b);mod='ag';ses.gerilim=true;sur.x=sur.y=0;sur.zum=1;kp.copy(ag.oy.position);
-  $('#ust').innerHTML=`<div class="cubuk iz" id="izk"><span>İz</span><div><i id="izd"></i></div><b id="izs">0</b></div><p id="ipucu"></p>`;altAg();ipucu();}
-function altAg(){if(!N)return;const y=N.d[N.n],A=$('#alt');A.className='ag';
+  sahneAc();}
+function sahneAc(){N.b.forEach(niyet);ag=agSahne(N.d,N.b);mod='ag';ses.gerilim=true;sur.x=sur.y=0;sur.zum=1;kp.copy(ag.oy.position);
+  $('#ust').innerHTML=`<div class="cubuk iz" id="izk"><span>İz</span><div><i id="izd"></i></div><b id="izs">0</b></div><p id="ipucu"></p>`;izCiz();altAg();ipucu();}
+function altAg(){if(!N)return;kaydet();const y=N.d[N.n],A=$('#alt');A.className='ag';
   A.innerHTML=`<div class="arac">${Object.entries(ARAC).map(([id,a])=>`<button data-a="${id}" ${D.arac[id]?'':'disabled'} title="${a.e}">${IK[id]}${a.ad}<b>${D.arac[id]}</b></button>`).join('')}</div><div class="eylem">${N.n===0?`<button class="d ${N.veri?'ana':''}" id="cik">${N.veri?'Veriyle kaç!':'Bağlantıyı kes'}</button>`:''}${y.iz?'<button class="d ana" id="temiz">İzi sil</button>':''}<button class="d" id="bekle">Bekle</button></div>`;
-  A.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>arac(b.dataset.a));const c=$('#cik');if(c)c.onclick=()=>N.veri?kazan():pencere('<h2>Eli boş mu dönelim?</h2><p>İş listede kalır, ama para yok.</p>',[['Devam et'],['Çık',()=>{topla();donus();}]]);
+  A.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>arac(b.dataset.a));const c=$('#cik');if(c)c.onclick=()=>N.veri?kazan():pencere('<h2>Eli boş mu dönelim?</h2><p>İş listede kalır, ama para yok.</p>',[['Devam et'],['Çık',()=>birakis()]]);
   const t=$('#temiz');if(t)t.onclick=()=>{if(kilit())return;y.iz=false;ses.cal('iyi');soz('Ayak izin silindi.');tur(1);};$('#bekle').onclick=()=>{if(!kilit())tur(1);};}
 const kilit=()=>!N||N.bitti||N.mesgul||bul;
 function ipucu(){const i=$('#ipucu');if(!i)return;const komsu=N.d[N.n].k.some(x=>N.b.some(b=>b.n===x));let m='';
@@ -125,6 +151,7 @@ function kazan(){if(N.bitti)return;N.bitti=true;const k=N.d.filter(x=>x.iz).leng
   const fin=h&&D.bolum===HIKAYE.length;
   pencere(`<h2>${fin?'Balina battı!':'Sızdın, aldın, çıktın!'}</h2>${h?`<p class="hk">${s.s}</p>`:''}<ul class="fis"><li>İş ücreti<b>${tl(s.ode)}</b></li>${N.ganimet?`<li>Kasalar<b>${tl(N.ganimet)}</b></li>`:''}${tem?`<li>Hayalet primi, hiç iz yok<b>${tl(tem)}</b></li>`:`<li>Kalan ayak izi: ${k}<b>Aranma +${a}</b></li>`}<li class="tp">Toplam<b>${tl(top)}</b></li></ul>${fin?'<p>Hikâye bitti, ama gece bitmez. Yan işler zorlaşarak sürüyor.</p>':''}`,[['Odaya dön',donus,'ana']]);}
 function yakalan(){N.bitti=true;if(bul)bul.kapat();const a=topla()+aran(12);kaydet();ses.cal('yakala');pencere(`<h2>Bağlantı koptu!</h2><p>İz 100 oldu, seni ağdan attılar. Aranma <b>+${a}</b>. İş hâlâ listede duruyor.</p><p>İpucu: ${ras(['Buz, izi hemen düşürür.','Bekçinin oku gideceği yeri gösterir. Bir tur beklemek bazen yeter.','Daha iyi bir bilgisayar, mini oyunlarda izi yavaşlatır.','Kedi hatalarını siler.'])}</p>`,[['Odaya dön',donus,'ana']]);}
+function birakis(){topla();N.bitti=true;kaydet();donus();}
 function donus(){perde(()=>{const e=ag;mod='oda';ag=null;N=null;ses.gerilim=false;sur.x=sur.y=0;e&&e.sil();ust();altOda();},()=>{
   if(D.aranma>=100){const c=Math.round(D.para*.4);D.para-=c;D.aranma=35;kaydet();ust();ses.cal('alarm');pencere(`<h2>Kapı çalıyor!</h2><p>Siber polis baskın yaptı. Avukat masrafı <b>${tl(c)}</b> tuttu. Eşyaların sende kaldı.</p><p>Aranma yükselince uyu, ayak izlerini sil.</p>`,[['Dersimi aldım',null,'ana']]);}
   kaydet();});}
@@ -143,13 +170,13 @@ const birak=e=>{const v=pr.delete(e.pointerId);if(!v||e.type!=='pointerup'||tas>
   else if(mod==='oda'&&!mesgul){if($('#kagit').classList.contains('acik'))return kapat();const A=Object.keys(oda.noktalar),i=yak(A.map(k=>oda.noktalar[k]),46);if(i<0)return;const b=A[i];if(b==='kedi'){if(D.g.kedi){mir=1.6;ses.cal('mir');soz('Mırrrr…');}}else git(b);}};
 cv.addEventListener('pointerup',birak);cv.addEventListener('pointercancel',birak);
 cv.addEventListener('wheel',e=>{if(mod==='ag')sur.zum=kis(sur.zum*(1+e.deltaY*.001),.6,1.7);},{passive:true});
-document.addEventListener('visibilitychange',()=>ses.duraklat(document.hidden));
+document.addEventListener('visibilitychange',()=>{ses.duraklat(document.hidden);if(document.hidden)kaydet();});
 addEventListener('pointerdown',()=>ses.baslat(),{capture:true});
 // Android geri tuşu
-window.geri=()=>{if($('#pencere').classList.contains('acik'))return true;if(bul){$('#bulmaca header button').click();return true;}if($('#kagit').classList.contains('acik')){kapat();return true;}if(mod==='ag'){if(N&&!N.bitti)pencere('<h2>Bağlantıyı keselim mi?</h2><p>İş listede kalır, ama para yok.</p>',[['Devam et',null,'ana'],['Çık',()=>{topla();donus();}]]);return true;}return false;};
+window.geri=()=>{if($('#pencere').classList.contains('acik'))return true;if(bul){$('#bulmaca header button').click();return true;}if($('#kagit').classList.contains('acik')){kapat();return true;}if(mod==='ag'){if(N&&!N.bitti)pencere('<h2>Bağlantıyı keselim mi?</h2><p>İş listede kalır, ama para yok.</p>',[['Devam et',null,'ana'],['Çık',()=>birakis()]]);return true;}return false;};
 addEventListener('keydown',e=>{if(e.key==='Escape')window.geri();});
 
 if(!D.yan.length)yanUret();ses.ayar(D.ses);oda.guncelle(D.g);ust();altOda();requestAnimationFrame(kare);
 document.fonts.ready.then(()=>{$('#yukle').classList.add('git');setTimeout(()=>$('#yukle').remove(),600);
-  if(!D.gor.giris)pencere(`<h2>Baykuş: Gece Hattı</h2><p>Apartmanın en üst katındasın. Elinde eski bir laptop ve bir sürü merak var.</p><p>Balina Holding mahallenin her şeyini yutuyor. Ağlarına sız, çalınanı geri al, <b>ayak izini silmeden çıkma.</b></p>`,[['Bilgisayarı aç',()=>{D.gor.giris=1;kaydet();isler();},'ana']]);});
+  acilis();});
 if(location.hash==='#test')window.__o={get D(){return D;},get N(){return N;},get bul(){return bul;},yuru,oda,ust,isler,dukkan,dal,kazan,ekr,ren,mesafe,set(g){Object.assign(D,g);oda.guncelle(D.g);ust();}};

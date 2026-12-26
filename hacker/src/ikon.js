@@ -1,6 +1,7 @@
 // Oyunun çizim stilinde ikonlar (emoji yok)
 const s=(h)=>`<svg class="ik" viewBox="0 0 48 48" fill="none" stroke="#241a35" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${h}</svg>`;
 export const IK={
+ kayit:s('<path fill="#5b9fd0" d="M7 8 35 6 42 13 41 41 8 42Z"/><path fill="#fff6e0" d="M15 7 31 6 32 18 16 19ZM13 27 35 26 35 41 14 42Z"/><path d="M27 10v4M19 33h10"/>'),
  islemci:s('<path fill="#5b3f78" d="M5 9 43 7 42 33 6 34Z"/><path fill="#8fd0b5" d="M10 13 38 12 37 28 11 29Z"/><path d="M15 18h11M15 23h7M24 34v6M14 41l20-1"/>'),
  modem:s('<path fill="#f2a7a0" d="M6 28 42 27 41 40 7 41Z"/><path d="M14 28 11 10M34 27 37 9"/><circle fill="#e8604c" cx="11" cy="9" r="3.4"/><circle fill="#e8604c" cx="37" cy="8" r="3.4"/><path d="M14 35h6M27 34h.5M33 34h.5"/>'),
  sozluk:s('<path fill="#f2b544" d="M9 7 37 5 39 40 11 43Z"/><path fill="#fff6e0" d="M17 14 32 13 33 22 18 23Z"/><path d="M14 7 16 42M21 18l8-1"/>'),
