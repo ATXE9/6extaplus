@@ -37,7 +37,7 @@ input{flex:1;height:44px;accent-color:var(--pink);margin:0}
 .cap nav{display:none}.cap main,.cap #stage{width:100vw}
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400..600&display=swap">
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js"}}</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","mediabunny":"https://cdn.jsdelivr.net/npm/mediabunny@1.66.7/dist/bundles/mediabunny.min.mjs","aac":"https://cdn.jsdelivr.net/npm/@mediabunny/aac-encoder@1.66.7/dist/bundles/mediabunny-aac-encoder.min.mjs"}}</script>
 </head>
 <body class="solo">
 <main>
@@ -445,17 +445,17 @@ function song(sr){
 }
 
 /* ---------- oynatıcı ---------- */
-let zero=0,mine=null,rec=null,t=0,on=false,last=0,ac=null,buf=null,src=null,sound=false;
+let zero=0,mine=null,t=0,on=false,last=0,ac=null,buf=null,src=null,sound=false;
 const stopS=()=>{try{src?.stop()}catch{}src=null};
-const startS=()=>{stopS();if(!sound||!on||!ac)return;src=ac.createBufferSource();zero=ac.currentTime-t;const own=mine;src.buffer=own||buf;const g=ac.createGain(),n=ac.currentTime,left=DUR-t;src.connect(g).connect(rec||ac.destination);if(rec)g.connect(ac.destination);if(own&&left>1.5){g.gain.setValueAtTime(1,n+left-1.5);g.gain.linearRampToValueAtTime(0,n+left)}const p=t+(own?startAt():0);if(p<src.buffer.duration)src.start(0,p,left)};
+const startS=()=>{stopS();if(!sound||!on||!ac)return;src=ac.createBufferSource();zero=ac.currentTime-t;const own=mine;src.buffer=own||buf;const g=ac.createGain(),n=ac.currentTime,left=DUR-t;src.connect(g).connect(ac.destination);if(own&&left>1.5){g.gain.setValueAtTime(1,n+left-1.5);g.gain.linearRampToValueAtTime(0,n+left)}const p=t+(own?startAt():0);if(p<src.buffer.duration)src.start(0,p,left)};
 const num=x=>parseFloat(String(x).replace(',','.'))||0;
 const startAt=()=>{const p=$('sc').value.split(':');return Math.max(0,num($('mn').value)*60+(p.length>1?num(p[0])*60+num(p[1]):num(p[0])))};
 const audio=async()=>{try{ac??=new AudioContext();await ac.resume();if(!buf&&!mine){const d=song(22050);buf=ac.createBuffer(1,d.length,22050);buf.copyToChannel(d,0)}}catch{sound=false}$('snd').setAttribute('aria-pressed',sound)};
 const setOn=v=>{on=v;$('play').textContent=v?'Durdur':'Oynat';last=0;v?startS():stopS();if(v)requestAnimationFrame(tick)};
 let pend=false;
-function tick(n){if(pend=false,!on)return;if(src)t=ac.currentTime-zero;else if(last)t+=Math.min(.1,(n-last)/1000);last=n;if(t>=DUR){if(endRec){endRec();return}t=0;startS()}
+function tick(n){if(pend=false,!on)return;if(src)t=ac.currentTime-zero;else if(last)t+=Math.min(.1,(n-last)/1000);last=n;if(t>=DUR){t=0;startS()}
   draw(t);$('seek').value=t;if(!pend){pend=true;requestAnimationFrame(tick)}}
-$('play').onclick=()=>setOn(!on);$('stage').onclick=()=>rec||setOn(!on);
+$('play').onclick=()=>setOn(!on);$('stage').onclick=()=>setOn(!on);
 $('seek').oninput=e=>{t=Math.min(DUR-.01,+e.target.value);if(!on)draw(t)};$('seek').onchange=startS;
 const setView=v=>{bts=v;document.body.classList.toggle('solo',!bts);$('view').setAttribute('aria-pressed',bts);draw(t)};$('view').onclick=()=>setView(!bts);
 $('snd').onclick=async()=>{sound=!sound;$('snd').setAttribute('aria-pressed',sound);if(sound)await audio();startS()};
@@ -474,36 +474,42 @@ const applyAt=()=>{setAt(startAt());if(!mine){say('Şimdi şarkını seç, bu da
   say('');sound=true;$('snd').setAttribute('aria-pressed',true);t=0;if(on)startS();else setOn(true)};
 for(const i of['mn','sc']){$(i).onchange=applyAt;$(i).onfocus=e=>e.target.select();$(i).onkeydown=e=>{if(e.key=='Enter')e.target.blur()}}
 $('less').onclick=()=>{setAt(startAt()-.5);applyAt()};$('more').onclick=()=>{setAt(startAt()+.5);applyAt()};
-let endRec=null;const dl=globalThis.claude?.use?claude.use('downloads').catch(()=>null):Promise.resolve(null);
+const dl=globalThis.claude?.use?claude.use('downloads').catch(()=>null):Promise.resolve(null);
 async function give(name,data){const d=await dl;
   if(d){await d.save({filename:name,data});return}
   const a=document.createElement('a');a.href=URL.createObjectURL(data);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),6e4)}
-async function record(){ // ekrandaki kareleri ve seçilen şarkıyı gerçek zamanlı kaydeder
-  const type=['video/mp4;codecs=avc1.42E01F,mp4a.40.2','video/mp4','video/webm;codecs=vp9,opus','video/webm'].find(x=>globalThis.MediaRecorder?.isTypeSupported(x));
-  if(!type||!$('c').captureStream)throw Error('no-rec');
-  const was=bts;setOn(false);sound=true;await audio();setView(false);
-  rec=ac.createMediaStreamDestination();R.setPixelRatio(1);R.setSize(W=720,H=1280,false);
-  const ctl=[...document.querySelectorAll('button,input')];ctl.forEach(b=>b.disabled=true);
-  try{
-    t=0;draw(0);const st=$('c').captureStream(30);rec.stream.getAudioTracks().forEach(a=>st.addTrack(a));
-    const m=new MediaRecorder(st,{mimeType:type,videoBitsPerSecond:9e6}),parts=[];m.ondataavailable=e=>e.data.size&&parts.push(e.data);
-    const done=new Promise((ok,no)=>{m.onstop=ok;m.onerror=no;endRec=()=>{endRec=null;on=false;stopS();m.stop()}});
-    const iv=setInterval(()=>say(`Şarkıyla kaydediliyor: ${Math.floor(t)} / ${DUR} sn. Bu sekmeyi açık tut.`),250);
-    m.start(1000);setOn(true);await done.finally(()=>clearInterval(iv));
-    return new Blob(parts,{type:type.split(';')[0]});
-  }finally{rec=null;endRec=null;setOn(false);ctl.forEach(b=>b.disabled=false);setView(was);size();draw(Math.min(t,DUR-.01))}
+const clip=async()=>{const q=await fetch('dunyanin-sonu.mp4');if(!q.ok)throw Error('fetch');return q.blob()};
+/* Hazır videonun görüntüsünü olduğu gibi kopyalar, sesini seçilen şarkıyla değiştirir.
+   Dosya baştan yazıldığı için süre bilgisi eksiksizdir. */
+async function mix(){
+  const M=await import('mediabunny'),rate=48000;
+  if(!await M.canEncodeAudio('aac',{numberOfChannels:2,sampleRate:rate,bitrate:192000}))(await import('aac')).registerAacEncoder();
+  const input=new M.Input({source:new M.BlobSource(await clip()),formats:[M.MP4]}),track=await input.getPrimaryVideoTrack();
+  const off=new OfflineAudioContext(2,rate*DUR,rate),n=off.createBufferSource(),g=off.createGain();
+  n.buffer=mine;n.connect(g).connect(off.destination);g.gain.setValueAtTime(1,DUR-1.5);g.gain.linearRampToValueAtTime(0,DUR);n.start(0,startAt());
+  const sound=await off.startRendering();
+  const out=new M.Output({format:new M.Mp4OutputFormat({fastStart:'in-memory'}),target:new M.BufferTarget()});
+  const v=new M.EncodedVideoPacketSource('avc'),au=new M.AudioBufferSource({codec:'aac',bitrate:192000});
+  out.addVideoTrack(v,{frameRate:FPS});out.addAudioTrack(au);await out.start();
+  const meta={decoderConfig:await track.getDecoderConfig()};
+  await Promise.all([
+    (async()=>{for await(const p of new M.EncodedPacketSink(track).packets())await v.add(p,meta);v.close()})(),
+    (async()=>{await au.add(sound);au.close()})()]);
+  await out.finalize();return new Blob([out.target.buffer],{type:'video/mp4'});
 }
-let ready=null; // hazır kayıt: yeniden basınca tekrar kaydetmez
+let ready=null; // aynı şarkı ve başlangıç için yeniden hazırlamaz
 $('save').onclick=async()=>{const b=$('save');b.disabled=true;
-  try{let data,name='dunyanin-sonu.mp4';
-    if(mine){const k=$('fname').textContent+startAt();if(ready?.k!=k)ready={k,data:await record()};data=ready.data;if(data.type.includes('webm'))name='dunyanin-sonu.webm'}
-    else{say('Video hazırlanıyor…');const q=await fetch('dunyanin-sonu.mp4');if(!q.ok)throw Error('fetch');data=await q.blob()}
-    await give(name,data);say('Video hazır.')}
-  catch(e){say(e.message=='no-rec'?'Bu tarayıcı şarkıyla kayıt yapamıyor. Chrome ile dene.':'Video indirilmedi. Tekrar denemek için düğmeye bas.')}
+  try{let data;
+    if(mine){
+      if(startAt()>=mine.duration){applyAt();b.disabled=false;return}
+      const k=$('fname').textContent+startAt();say('Şarkı videoya ekleniyor…');if(ready?.k!=k)ready={k,data:await mix()};data=ready.data}
+    else{say('Video hazırlanıyor…');data=await clip()}
+    await give('dunyanin-sonu.mp4',data);say('Video hazır.')}
+  catch(e){console.warn(e);say('Video indirilmedi. Tekrar denemek için düğmeye bas.')}
   b.disabled=false};
-addEventListener('keydown',e=>{if(e.code=='Space'&&!rec&&!/BUTTON|INPUT/.test(e.target.tagName)){e.preventDefault();setOn(!on)}});
+addEventListener('keydown',e=>{if(e.code=='Space'&&!/BUTTON|INPUT/.test(e.target.tagName)){e.preventDefault();setOn(!on)}});
 if(location.hash=='#kayit'){window.__cap=1;document.body.classList.add('cap');window.__draw=draw;window.__song=song}
-const ro=new ResizeObserver(()=>{if(rec)return;size();draw(t)});
+const ro=new ResizeObserver(()=>{size();draw(t)});
 size();draw(0);$('msg').remove();ro.observe($('stage'));window.__ready=1;
 if(!window.__cap){if(matchMedia('(prefers-reduced-motion: reduce)').matches){t=12.5;draw(t);$('seek').value=t}else setOn(true)}
 </script>
