@@ -9,8 +9,8 @@
 :root{color-scheme:dark;--bg:#120d24;--ink:#fbeedd;--dim:#a99fc4;--pink:#ff9ec4;--clay:#2c2c30}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;min-height:100dvh;background:radial-gradient(90% 60% at 50% 0,#33265f,transparent),var(--bg);color:var(--ink);font:16px/1.4 "Pixelify Sans","Trebuchet MS",sans-serif;display:grid;place-items:center;overflow-x:clip}
-main{width:min(100vw,max(320px,calc((100dvh - 140px)*.5625)));display:flex;flex-direction:column}
-#stage{position:relative;width:100%;aspect-ratio:9/16;background:#000;overflow:hidden;cursor:pointer}
+main{width:min(100vw,460px);display:flex;flex-direction:column}
+#stage{position:relative;width:min(100%,max(180px,calc((100dvh - 215px)*.5625)));margin:0 auto;aspect-ratio:9/16;background:#000;overflow:hidden;cursor:pointer}
 canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 #bts{position:absolute;inset:56.25% 0 0;pointer-events:none;border-top:2px solid #111;color:#ddd;font-size:clamp(10px,2.1cqw,15px)}
 #stage{container-type:inline-size}
@@ -26,7 +26,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 nav{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 12px}nav+nav{padding-top:0}
 label.b{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;background:#2a2148;border-radius:4px;cursor:pointer;flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}label.b:hover{background:#3b2f63}label.b:focus-within{outline:3px solid #fff}#file{position:absolute;opacity:0;width:1px;height:1px;flex:none}
 #save{background:var(--pink);color:#2b1030;flex:1}#save:disabled{opacity:.7;cursor:default}
-#off{display:flex;align-items:center;gap:8px;width:100%;color:var(--dim)}#off[hidden]{display:none}#at{flex:none;width:92px;padding:0 8px;font:inherit;font-size:16px;background:#2a2148;color:var(--ink);border:0;border-radius:4px}
+#off{display:flex;align-items:center;gap:6px;width:100%;color:var(--dim);font-size:14px}#off span{flex:1}#off label{display:flex;align-items:center;gap:4px}#off input{flex:none;width:52px;padding:0 4px;text-align:center;font:600 17px system-ui,sans-serif;background:#2a2148;color:var(--ink);border:1px solid #6a5a9c;border-radius:4px}#off button{width:44px;padding:0;font-size:20px;flex:none}
 #note{width:100%;margin:0;color:var(--dim);font-size:14px}#note:empty{display:none}
 button{font:inherit;color:var(--ink);background:#2a2148;border:0;border-radius:4px;min-height:44px;padding:0 14px;cursor:pointer;white-space:nowrap}
 button:hover{background:#3b2f63}button[aria-pressed=true]{background:var(--pink);color:#2b1030}
@@ -34,7 +34,7 @@ button:hover{background:#3b2f63}button[aria-pressed=true]{background:var(--pink)
 input{flex:1;height:44px;accent-color:var(--pink);margin:0}
 #play{width:84px}
 @media(max-width:420px){button{padding:0 10px;font-size:14px}#play{width:70px}}
-.cap nav{display:none}.cap main{width:100vw}
+.cap nav{display:none}.cap main,.cap #stage{width:100vw}
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400..600&display=swap">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js"}}</script>
@@ -55,7 +55,11 @@ input{flex:1;height:44px;accent-color:var(--pink);margin:0}
   <nav>
     <label class="b"><input id="file" type="file" accept="audio/*,.mp3,.m4a,.wav,.ogg"><span id="fname">Şarkını seç</span></label>
     <button id="save">Videoyu indir</button>
-    <label id="off" hidden>Şarkı kaçıncı saniyeden başlasın? <input id="at" type="number" min="0" step="0.1" value="0" inputmode="decimal"></label>
+    <div id="off" role="group" aria-label="Şarkının başlangıcı"><span>Şarkı başlangıcı</span>
+      <button id="less" aria-label="Yarım saniye geri">−</button>
+      <label><input id="mn" type="text" inputmode="numeric" value="0" maxlength="2" aria-label="Dakika">dk</label>
+      <label><input id="sc" type="text" inputmode="decimal" value="0" maxlength="5" aria-label="Saniye">sn</label>
+      <button id="more" aria-label="Yarım saniye ileri">+</button></div>
     <p id="note" role="status"></p>
   </nav>
 </main>
@@ -443,7 +447,9 @@ function song(sr){
 /* ---------- oynatıcı ---------- */
 let zero=0,mine=null,rec=null,t=0,on=false,last=0,ac=null,buf=null,src=null,sound=false;
 const stopS=()=>{try{src?.stop()}catch{}src=null};
-const startS=()=>{stopS();if(!sound||!on||!ac)return;src=ac.createBufferSource();zero=ac.currentTime-t;const own=mine;src.buffer=own||buf;const g=ac.createGain(),n=ac.currentTime,left=DUR-t;src.connect(g).connect(rec||ac.destination);if(rec)g.connect(ac.destination);if(own&&left>1.5){g.gain.setValueAtTime(1,n+left-1.5);g.gain.linearRampToValueAtTime(0,n+left)}const p=t+(own?+$('at').value||0:0);if(p<src.buffer.duration)src.start(0,p,left)};
+const startS=()=>{stopS();if(!sound||!on||!ac)return;src=ac.createBufferSource();zero=ac.currentTime-t;const own=mine;src.buffer=own||buf;const g=ac.createGain(),n=ac.currentTime,left=DUR-t;src.connect(g).connect(rec||ac.destination);if(rec)g.connect(ac.destination);if(own&&left>1.5){g.gain.setValueAtTime(1,n+left-1.5);g.gain.linearRampToValueAtTime(0,n+left)}const p=t+(own?startAt():0);if(p<src.buffer.duration)src.start(0,p,left)};
+const num=x=>parseFloat(String(x).replace(',','.'))||0;
+const startAt=()=>{const p=$('sc').value.split(':');return Math.max(0,num($('mn').value)*60+(p.length>1?num(p[0])*60+num(p[1]):num(p[0])))};
 const audio=async()=>{try{ac??=new AudioContext();await ac.resume();if(!buf&&!mine){const d=song(22050);buf=ac.createBuffer(1,d.length,22050);buf.copyToChannel(d,0)}}catch{sound=false}$('snd').setAttribute('aria-pressed',sound)};
 const setOn=v=>{on=v;$('play').textContent=v?'Durdur':'Oynat';last=0;v?startS():stopS();if(v)requestAnimationFrame(tick)};
 let pend=false;
@@ -458,10 +464,16 @@ const say=x=>$('note').textContent=x;
 $('file').onchange=async e=>{const f=e.target.files[0];if(!f)return;say('Şarkı açılıyor…');
   try{ac??=new AudioContext();await ac.resume();mine=await ac.decodeAudioData(await f.arrayBuffer())}
   catch{say('Bu ses dosyası açılamadı. MP3 veya WAV dene.');return}
-  $('fname').textContent=f.name;$('off').hidden=false;$('save').textContent='Şarkıyla indir';
-  say('Sözler yazılarla denk gelene kadar başlangıç saniyesini değiştir.');
+  $('fname').textContent=f.name;$('save').textContent='Şarkıyla indir';
+  say('Sözler yazılarla denk gelene kadar − ve + ile kaydır.');
   sound=true;$('snd').setAttribute('aria-pressed',true);stopS();t=0;on?startS():setOn(true)};
-$('at').onchange=()=>{t=0;if(on)startS();else setOn(true)};
+/* dakika + saniye; saniye kutusu 1:15 ve 12,5 yazımını da anlar */
+const setAt=v=>{v=Math.max(0,Math.min(5999,Math.round(v*10)/10));$('mn').value=Math.floor(v/60);$('sc').value=String(Math.round(v%60*10)/10).replace('.',',')};
+const applyAt=()=>{setAt(startAt());if(!mine){say('Şimdi şarkını seç, bu dakikadan başlayacak.');return}
+  if(startAt()>=mine.duration){say(`Şarkı ${Math.floor(mine.duration/60)} dk ${Math.floor(mine.duration%60)} sn sürüyor. Daha erken bir yer yaz.`);return}
+  say('');sound=true;$('snd').setAttribute('aria-pressed',true);t=0;if(on)startS();else setOn(true)};
+for(const i of['mn','sc']){$(i).onchange=applyAt;$(i).onfocus=e=>e.target.select();$(i).onkeydown=e=>{if(e.key=='Enter')e.target.blur()}}
+$('less').onclick=()=>{setAt(startAt()-.5);applyAt()};$('more').onclick=()=>{setAt(startAt()+.5);applyAt()};
 let endRec=null;const dl=globalThis.claude?.use?claude.use('downloads').catch(()=>null):Promise.resolve(null);
 async function give(name,data){const d=await dl;
   if(d){await d.save({filename:name,data});return}
@@ -484,7 +496,7 @@ async function record(){ // ekrandaki kareleri ve seçilen şarkıyı gerçek za
 let ready=null; // hazır kayıt: yeniden basınca tekrar kaydetmez
 $('save').onclick=async()=>{const b=$('save');b.disabled=true;
   try{let data,name='dunyanin-sonu.mp4';
-    if(mine){const k=$('fname').textContent+$('at').value;if(ready?.k!=k)ready={k,data:await record()};data=ready.data;if(data.type.includes('webm'))name='dunyanin-sonu.webm'}
+    if(mine){const k=$('fname').textContent+startAt();if(ready?.k!=k)ready={k,data:await record()};data=ready.data;if(data.type.includes('webm'))name='dunyanin-sonu.webm'}
     else{say('Video hazırlanıyor…');const q=await fetch('dunyanin-sonu.mp4');if(!q.ok)throw Error('fetch');data=await q.blob()}
     await give(name,data);say('Video hazır.')}
   catch(e){say(e.message=='no-rec'?'Bu tarayıcı şarkıyla kayıt yapamıyor. Chrome ile dene.':'Video indirilmedi. Tekrar denemek için düğmeye bas.')}
