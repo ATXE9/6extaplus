@@ -4,12 +4,12 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dünyanın sonu</title>
-<meta name="claude:search" content="Küp bloklardan yapılmış, tarayıcıda çalışan 32 saniyelik 3B kısa animasyon. Dev bir Dünya yükselir, kiraz bahçesindeki kız ona bakar, iki gezegen uzayda çarpışır. Altta aynı sahnenin gri kamera arkası görünümü vardır; oynatma, ileri sarma, ses ve görünüm düğmeleri bulunur. Voxel animation, behind the scenes, end of the world.">
+<meta name="claude:search" content="Küp bloklardan yapılmış, tarayıcıda çalışan 32 saniyelik 3B kısa animasyon. Dev bir Dünya yükselir, kiraz bahçesindeki çocuk ona bakar, iki gezegen uzayda çarpışır. İstenince aynı sahnenin gri kamera arkası görünümü açılır; oynatma, ileri sarma, ses, kendi şarkını seçme, videoyu indirme ve görünüm düğmeleri bulunur. Voxel animation, behind the scenes, end of the world.">
 <style>
 :root{color-scheme:dark;--bg:#120d24;--ink:#fbeedd;--dim:#a99fc4;--pink:#ff9ec4;--clay:#2c2c30}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;min-height:100dvh;background:radial-gradient(90% 60% at 50% 0,#33265f,transparent),var(--bg);color:var(--ink);font:16px/1.4 "Pixelify Sans","Trebuchet MS",sans-serif;display:grid;place-items:center;overflow-x:clip}
-main{width:min(100vw,calc((100dvh - 76px)*.5625));display:flex;flex-direction:column}
+main{width:min(100vw,max(320px,calc((100dvh - 140px)*.5625)));display:flex;flex-direction:column}
 #stage{position:relative;width:100%;aspect-ratio:9/16;background:#000;overflow:hidden;cursor:pointer}
 canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 #bts{position:absolute;inset:56.25% 0 0;pointer-events:none;border-top:2px solid #111;color:#ddd;font-size:clamp(10px,2.1cqw,15px)}
@@ -23,7 +23,11 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 #tl em{position:absolute;top:8%;font-style:normal;color:#bbb;border-left:4px solid var(--c);padding-left:.4em;line-height:1.3;white-space:nowrap}
 #head{position:absolute;top:0;bottom:0;width:2px;background:#5aa0ff}
 #msg{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px;background:#120d24}
-nav{display:flex;align-items:center;gap:8px;padding:12px}
+nav{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 12px}nav+nav{padding-top:0}
+label.b{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;background:#2a2148;border-radius:4px;cursor:pointer;flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}label.b:hover{background:#3b2f63}label.b:focus-within{outline:3px solid #fff}#file{position:absolute;opacity:0;width:1px;height:1px;flex:none}
+#save{background:var(--pink);color:#2b1030;flex:1}#save:disabled{opacity:.7;cursor:default}
+#off{display:flex;align-items:center;gap:8px;width:100%;color:var(--dim)}#off[hidden]{display:none}#at{flex:none;width:92px;padding:0 8px;font:inherit;font-size:16px;background:#2a2148;color:var(--ink);border:0;border-radius:4px}
+#note{width:100%;margin:0;color:var(--dim);font-size:14px}#note:empty{display:none}
 button{font:inherit;color:var(--ink);background:#2a2148;border:0;border-radius:4px;min-height:44px;padding:0 14px;cursor:pointer;white-space:nowrap}
 button:hover{background:#3b2f63}button[aria-pressed=true]{background:var(--pink);color:#2b1030}
 :focus-visible{outline:3px solid #fff;outline-offset:2px}
@@ -35,9 +39,9 @@ input{flex:1;height:44px;accent-color:var(--pink);margin:0}
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400..600&display=swap">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js"}}</script>
 </head>
-<body>
+<body class="solo">
 <main>
-  <div id="stage">
+  <div id="stage" title="Oynat / durdur">
     <canvas id="c"></canvas>
     <div id="bts"><div id="frame"></div><b id="shot"></b><pre id="stats"></pre><div id="tl"><div id="head"></div></div></div>
     <div id="msg">Bloklar diziliyor…</div>
@@ -46,7 +50,13 @@ input{flex:1;height:44px;accent-color:var(--pink);margin:0}
     <button id="play">Oynat</button>
     <input id="seek" type="range" min="0" max="32" step="0.01" value="0" aria-label="Zaman">
     <button id="snd" aria-pressed="false">Ses</button>
-    <button id="view" aria-pressed="true">Kamera arkası</button>
+    <button id="view" aria-pressed="false">Kamera arkası</button>
+  </nav>
+  <nav>
+    <label class="b"><input id="file" type="file" accept="audio/*,.mp3,.m4a,.wav,.ogg"><span id="fname">Şarkını seç</span></label>
+    <button id="save">Videoyu indir</button>
+    <label id="off" hidden>Şarkı kaçıncı saniyeden başlasın? <input id="at" type="number" min="0" step="0.1" value="0" inputmode="decimal"></label>
+    <p id="note" role="status"></p>
   </nav>
 </main>
 <script type="module">
@@ -281,30 +291,31 @@ function petals(t){for(let i=0;i<NP;i++){const a=h3(i,1,7),b=h3(i,2,7),c=h3(i,3,
 
 /* karakter: 1 piksel = 1/16 blok */
 const U=1/16,hero=new THREE.Group();s2.add(hero);
-const skin='#f3c3a0',hair='#8a4a63',hair2='#a35d79',coat='#f07aa0',coat2='#dc6590',cream='#ffe9c7',sock='#fff3ea',shoe='#a783d6';
+const skin='#f3c3a0',hair='#4b2f22',hair2='#62402e',coat='#3f86c9',coat2='#2f69a6',cream='#f4e6cd',pants='#3a4463',pants2='#2d3550',shoe='#e8e6ee';
 const face=(w,h,base,spots=[],v=.07)=>tex(w,h,g=>{const c=col(base);for(let y=0;y<h;y++)for(let x=0;x<w;x++){g.fillStyle='#'+c.clone().multiplyScalar(1-v+2*v*h3(x,y,w*h)).getHexString();g.fillRect(x,y,1,1)}for(const[x,y,a,b,k]of spots){g.fillStyle=k;g.fillRect(x,y,a,b)}});
 const lam=t=>new THREE.MeshLambertMaterial({map:t});
 function part(parent,w,h,d,x,y,z,base,front=[],back=[],side=[]){ // yüz sırası: +x -x +y -y +z -z
   const s=lam(face(d,h,base,side)),t=lam(face(w,d,base)),m=new THREE.Mesh(new THREE.BoxGeometry(w*U,h*U,d*U),[s,s,t,t,lam(face(w,h,base,front)),lam(face(w,h,base,back))]);
   m.position.set(x*U,y*U,z*U);m.castShadow=m.receiveShadow=true;parent.add(both(m));return m}
 const pivot=(p,x,y,z)=>{const g=new THREE.Group();g.position.set(x*U,y*U,z*U);p.add(g);return g};
-const legs=[-2,2].map(x=>{const g=pivot(hero,x,12,0);part(g,3.9,6,4,0,-3,0,skin);part(g,4.3,4,4.4,0,-7.6,0,sock,[[0,1,4,1,shoe]],[[0,1,4,1,shoe]],[[0,1,4,1,shoe]]);part(g,4.6,2.4,5.2,0,-10.8,.3,shoe);return g});
+const legs=[-2,2].map(x=>{const g=pivot(hero,x,12,0);part(g,3.95,9.6,4,0,-4.8,0,pants);part(g,4.2,1.2,4.3,0,-9.1,0,pants2);part(g,4.6,2.4,5.2,0,-10.8,.3,shoe);return g});
 const torso=pivot(hero,0,12,0);
-part(torso,8,12,4,0,6,0,coat,[[3,0,2,12,cream],[1,7,2,2,cream],[5,7,2,2,cream]],[[0,9,8,1,cream]]);
-part(torso,9,3,5,0,.6,0,coat2,[[0,2,9,1,cream]],[[0,2,9,1,cream]],[[0,2,5,1,cream]]); // etek
-part(torso,8.6,2,4.8,0,11.4,0,cream);
-const arms=[-1,1].map(s=>{const g=pivot(torso,s*5.6,11,0);part(g,3.2,8,4,0,-3.4,0,coat);part(g,3.6,1.6,4.4,0,-7.6,0,cream);part(g,2.8,2.4,3.4,0,-9.4,0,skin);return g});
+part(torso,8,12,4,0,6,0,coat,[[0,4,8,2,cream],[2,8,4,3,coat2],[3,0,1,3,cream],[5,0,1,2,cream]],[[0,4,8,2,cream]],[[0,4,4,2,cream]]);
+part(torso,8.4,1.6,4.4,0,.6,0,coat2); // kapüşonlunun beli
+part(torso,6.4,4,1.8,0,9.6,-2.8,coat2); // kapüşon
+part(torso,8.3,1.4,4.6,0,11.5,0,coat2);
+const arms=[-1,1].map(s=>{const g=pivot(torso,s*5.6,11,0);part(g,3.2,8,4,0,-3.4,0,coat);part(g,3.4,1.4,4.2,0,-7.6,0,coat2);part(g,2.8,2.4,3.4,0,-9.4,0,skin);return g});
 const head=pivot(torso,0,12.4,0);
-const eyes=o=>{const a=[[0,0,16,3,hair],[0,3,3,3,hair],[13,3,3,3,hair],[6,3,2,1,hair],[2,12,2,1,'#f39a93'],[12,12,2,1,'#f39a93'],[7,13,2,1,'#c9706f']];
-  if(o)a.push([3,7,3,4,'#fff'],[10,7,3,4,'#fff'],[4,7,2,4,'#5a3fa0'],[10,7,2,4,'#5a3fa0'],[4,8,1,1,'#bfe4ff'],[10,8,1,1,'#bfe4ff'],[3,6,3,1,'#4a2436'],[10,6,3,1,'#4a2436']);
-  else a.push([3,10,3,1,'#4a2436'],[10,10,3,1,'#4a2436']);return lam(face(16,16,skin,a,.025))};
+const eyes=o=>{const a=[[0,0,16,3,hair],[0,3,3,3,hair],[13,3,3,3,hair],[6,3,2,1,hair],[6,13,4,1,'#b9705f']];
+  if(o)a.push([3,7,3,4,'#fff'],[10,7,3,4,'#fff'],[4,7,2,4,'#2f6f9f'],[10,7,2,4,'#2f6f9f'],[4,8,1,1,'#bfe4ff'],[10,8,1,1,'#bfe4ff'],[3,6,3,1,'#3a231a'],[10,6,3,1,'#3a231a']);
+  else a.push([3,10,3,1,'#3a231a'],[10,10,3,1,'#3a231a']);return lam(face(16,16,skin,a,.025))};
 const EO=eyes(1),EC=eyes(0);
-part(head,6,3,5.4,0,-.6,-.4,'#d9a585');
+part(head,5,2.2,3.8,0,-.5,-.6,'#d9a585');
 const skull=part(head,8,8,8,0,4,0,skin,[],[[0,0,8,8,hair]],[[0,0,8,4,hair]]);
-part(head,8.8,2.2,8.8,0,7.6,0,hair);part(head,8.8,9,3,0,3.6,-3.2,hair,[],[[1,0,1,9,hair2],[4,0,1,9,hair2],[6,2,1,7,hair2]]);
-for(const s of[-1,1]){part(head,1.1,8,4.6,s*4.1,3.6,-.6,hair);part(head,1.2,6,1.6,s*4,4.6,3.4,hair2);
-  const b=pivot(head,s*3.4,1.5,-4.4);part(b,2.4,9,2.2,0,-4.5,0,hair);part(b,2.7,1,2.5,0,-7.2,0,coat)}
-for(const s of[-1,1])part(head,2.8,2.6,1.6,s*1.9,8.6,-3.4,'#ff6f9f');part(head,1.2,1.6,2,0,8.6,-3.4,cream);
+part(head,8.8,2.4,8.8,0,7.7,0,hair);part(head,8.7,5.4,2,0,5.4,-3.5,hair,[],[[1,0,1,5,hair2],[4,1,1,4,hair2],[6,0,1,4,hair2]]);
+for(const s of[-1,1])part(head,1,4.2,5.4,s*4.05,5.8,-1.2,hair);
+for(const[x,h,z,w]of[[-2.8,1.7,3.9,2.4],[-.4,2.3,4,2.2],[2.2,1.3,3.9,2.8]])part(head,w,h,1.2,x,7-h/2,z,hair2); // kâkül
+for(const[x,z]of[[-2.2,-1],[.8,1.2],[2.4,-2],[-.6,-3]])part(head,2.2,1.1,2.4,x,9.2,z,hair2);
 const tear=both(new THREE.Mesh(new THREE.BoxGeometry(.5*U,.85*U,.3*U),new THREE.MeshBasicMaterial({color:'#bfe8ff'})));head.add(tear);
 const rim=new THREE.PointLight('#8fc4ff',0,9,1.5);s2.add(rim);
 const key=new THREE.PointLight('#ffd0b0',0,8,1.5);s2.add(key);
@@ -314,11 +325,10 @@ const s3=new THREE.Scene(),st3=stars(2200,3),A=planet(),B=planet();
 s3.add(sky('#04040b','#070716','#04040b'),st3,A.g,B.g);
 const wa=words(['GOOD'],A.u),wb=words(['BYE'],B.u);wa.position.z=wb.position.z=ER+3;wa.scale.setScalar(1.45);wb.scale.setScalar(1.7);A.g.add(wa);B.g.add(wb);
 A.u.uSun.value.set(.8,.5,.3).normalize();B.u.uSun.value.set(-.75,.5,.3).normalize();
-const AX=new THREE.Vector3(.72,.69,.05).normalize();
-A.u.uHit.value.copy(AX).negate();B.u.uHit.value.copy(AX);
+const AX=new THREE.Vector3(),AXW=new THREE.Vector3(.72,.69,.05).normalize(),AXT=new THREE.Vector3(.42,.9,.05).normalize(),ZZ=new THREE.Vector3(0,0,1);
 const hit=glow('#ff8a3c',10,0),hit2=glow('#fff1d0',10,0);hit.material.depthTest=hit2.material.depthTest=false;hit.renderOrder=hit2.renderOrder=5;s3.add(hit,hit2);
 const ringM=new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,uniforms:{a:{value:0}},vertexShader:`varying vec2 q;void main(){q=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,fragmentShader:`uniform float a;varying vec2 q;void main(){float r=length(q);float k=smoothstep(.78,.95,r)*smoothstep(1.,.95,r);gl_FragColor=vec4(vec3(1.,.6,.3)*k*a,1.);}`});
-const ring=new THREE.Mesh(new THREE.PlaneGeometry(2,2),ringM);ring.userData.fx=1;ring.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),AX);s3.add(ring);
+const ring=new THREE.Mesh(new THREE.PlaneGeometry(2,2),ringM);ring.userData.fx=1;s3.add(ring);
 /* karartma ve parlama perdesi */
 const veil=new THREE.Scene(),vc=new THREE.PerspectiveCamera(90,1,.1,10),vm=new THREE.MeshBasicMaterial({transparent:true,toneMapped:false,depthTest:false});
 {const m=new THREE.Mesh(new THREE.PlaneGeometry(4,4),vm);m.position.z=-1;veil.add(m)}
@@ -361,7 +371,7 @@ function pose(t){
       white=ss(4.5,5,u)}
     if(i==1){tear.visible=false;skull.userData.e=EO}
   }
-  if(i==3){sc=s3;
+  if(i==3){sc=s3;AX.copy(bts?AXW:AXT);A.u.uHit.value.copy(AX).negate();B.u.uHit.value.copy(AX);ring.quaternion.setFromUnitVectors(ZZ,AX);
     const k=t-IMPACT,b=Math.max(0,k),p=clamp(u/(IMPACT-21.5)),d=k<0?lerp(92,41.4,1-Math.pow(1-p,1.7)*(1-p*.0)):41.4-Math.min(4,b*3);
     for(const[P,s]of[[A,1],[B,-1]]){P.g.position.copy(AX).multiplyScalar(s*d);P.u.uBurst.value=b;P.u.uHeat.value=ss(-1.6,.3,k);
       P.spin.rotation.set(.3,(s>0?2.6:-.4)+u*.06*s,0);P.cl.rotation.set(.1,u*.09*s,0);
@@ -382,7 +392,7 @@ function pose(t){
 /* gri zemin rengi */
 const CLAY=col('#38383c'),BLACK=col('#000');
 const lampLight=new THREE.HemisphereLight('#ffffff','#55555a',2.2),lampDir=new THREE.DirectionalLight('#fff',1.6);lampDir.position.set(-5,9,8);
-let bts=true,W=0,H=0;
+let bts=false,W=0,H=0;
 function size(){const r=$('stage').getBoundingClientRect(),d=window.__cap?1:Math.min(devicePixelRatio||1,matchMedia('(pointer:coarse)').matches?1.6:2);W=r.width;H=r.height;R.setPixelRatio(d);R.setSize(W,H,false);[st1,st2,st3].forEach(s=>s.material.uniforms.px.value=d*W/420)}
 const lightsOf=s=>s.children.filter(c=>c.isLight);
 function draw(t){
@@ -390,7 +400,7 @@ function draw(t){
   const th=bts?W:H; // üst görüntü kare, tek görünümde tam ekran
   R.setScissorTest(true);
   const fov=cam.fov;
-  cam.aspect=W/th;if(!bts)cam.fov=2*Math.atan(Math.tan(fov*Math.PI/360)*1.28)*180/Math.PI;cam.updateProjectionMatrix();
+  cam.aspect=W/th;if(!bts)cam.fov=2*Math.atan(Math.tan(fov*Math.PI/360)*(i==3?1.55:1.28))*180/Math.PI;cam.updateProjectionMatrix();
   R.setViewport(0,H-th,W,th);R.setScissor(0,H-th,W,th);R.setClearColor(BLACK);R.clear();R.render(sc,cam);
   if(vm.opacity>.002)R.render(veil,vc);
   if(bts){
@@ -431,20 +441,57 @@ function song(sr){
 }
 
 /* ---------- oynatıcı ---------- */
-let t=0,on=false,last=0,ac=null,buf=null,src=null,sound=false;
+let zero=0,mine=null,rec=null,t=0,on=false,last=0,ac=null,buf=null,src=null,sound=false;
 const stopS=()=>{try{src?.stop()}catch{}src=null};
-const startS=()=>{stopS();if(!sound||!on||!ac)return;src=ac.createBufferSource();src.buffer=buf;src.connect(ac.destination);src.start(0,t)};
+const startS=()=>{stopS();if(!sound||!on||!ac)return;src=ac.createBufferSource();zero=ac.currentTime-t;const own=mine;src.buffer=own||buf;const g=ac.createGain(),n=ac.currentTime,left=DUR-t;src.connect(g).connect(rec||ac.destination);if(rec)g.connect(ac.destination);if(own&&left>1.5){g.gain.setValueAtTime(1,n+left-1.5);g.gain.linearRampToValueAtTime(0,n+left)}const p=t+(own?+$('at').value||0:0);if(p<src.buffer.duration)src.start(0,p,left)};
+const audio=async()=>{try{ac??=new AudioContext();await ac.resume();if(!buf&&!mine){const d=song(22050);buf=ac.createBuffer(1,d.length,22050);buf.copyToChannel(d,0)}}catch{sound=false}$('snd').setAttribute('aria-pressed',sound)};
 const setOn=v=>{on=v;$('play').textContent=v?'Durdur':'Oynat';last=0;v?startS():stopS();if(v)requestAnimationFrame(tick)};
 let pend=false;
-function tick(n){if(pend=false,!on)return;if(last)t+=Math.min(.1,(n-last)/1000);last=n;if(t>=DUR){t=0;startS()}
+function tick(n){if(pend=false,!on)return;if(src)t=ac.currentTime-zero;else if(last)t+=Math.min(.1,(n-last)/1000);last=n;if(t>=DUR){if(endRec){endRec();return}t=0;startS()}
   draw(t);$('seek').value=t;if(!pend){pend=true;requestAnimationFrame(tick)}}
-$('play').onclick=()=>setOn(!on);$('stage').onclick=()=>setOn(!on);
+$('play').onclick=()=>setOn(!on);$('stage').onclick=()=>rec||setOn(!on);
 $('seek').oninput=e=>{t=Math.min(DUR-.01,+e.target.value);if(!on)draw(t)};$('seek').onchange=startS;
-$('view').onclick=()=>{bts=!bts;document.body.classList.toggle('solo',!bts);$('view').setAttribute('aria-pressed',bts);draw(t)};
-$('snd').onclick=async()=>{sound=!sound;$('snd').setAttribute('aria-pressed',sound);if(sound){try{ac??=new AudioContext();await ac.resume();if(!buf){const d=song(22050);buf=ac.createBuffer(1,d.length,22050);buf.copyToChannel(d,0)}}catch{sound=false;$('snd').setAttribute('aria-pressed',false)}}startS()};
-addEventListener('keydown',e=>{if(e.code=='Space'&&e.target.tagName!='BUTTON'){e.preventDefault();setOn(!on)}});
+const setView=v=>{bts=v;document.body.classList.toggle('solo',!bts);$('view').setAttribute('aria-pressed',bts);draw(t)};$('view').onclick=()=>setView(!bts);
+$('snd').onclick=async()=>{sound=!sound;$('snd').setAttribute('aria-pressed',sound);if(sound)await audio();startS()};
+/* ---------- kendi şarkın ve indirme ---------- */
+const say=x=>$('note').textContent=x;
+$('file').onchange=async e=>{const f=e.target.files[0];if(!f)return;say('Şarkı açılıyor…');
+  try{ac??=new AudioContext();await ac.resume();mine=await ac.decodeAudioData(await f.arrayBuffer())}
+  catch{say('Bu ses dosyası açılamadı. MP3 veya WAV dene.');return}
+  $('fname').textContent=f.name;$('off').hidden=false;$('save').textContent='Şarkıyla indir';
+  say('Sözler yazılarla denk gelene kadar başlangıç saniyesini değiştir.');
+  sound=true;$('snd').setAttribute('aria-pressed',true);stopS();t=0;on?startS():setOn(true)};
+$('at').onchange=()=>{t=0;if(on)startS();else setOn(true)};
+let endRec=null;const dl=globalThis.claude?.use?claude.use('downloads').catch(()=>null):Promise.resolve(null);
+async function give(name,data){const d=await dl;
+  if(d){await d.save({filename:name,data});return}
+  const a=document.createElement('a');a.href=URL.createObjectURL(data);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),6e4)}
+async function record(){ // ekrandaki kareleri ve seçilen şarkıyı gerçek zamanlı kaydeder
+  const type=['video/mp4;codecs=avc1.42E01F,mp4a.40.2','video/mp4','video/webm;codecs=vp9,opus','video/webm'].find(x=>globalThis.MediaRecorder?.isTypeSupported(x));
+  if(!type||!$('c').captureStream)throw Error('no-rec');
+  const was=bts;setOn(false);sound=true;await audio();setView(false);
+  rec=ac.createMediaStreamDestination();R.setPixelRatio(1);R.setSize(W=720,H=1280,false);
+  const ctl=[...document.querySelectorAll('button,input')];ctl.forEach(b=>b.disabled=true);
+  try{
+    t=0;draw(0);const st=$('c').captureStream(30);rec.stream.getAudioTracks().forEach(a=>st.addTrack(a));
+    const m=new MediaRecorder(st,{mimeType:type,videoBitsPerSecond:9e6}),parts=[];m.ondataavailable=e=>e.data.size&&parts.push(e.data);
+    const done=new Promise((ok,no)=>{m.onstop=ok;m.onerror=no;endRec=()=>{endRec=null;on=false;stopS();m.stop()}});
+    const iv=setInterval(()=>say(`Şarkıyla kaydediliyor: ${Math.floor(t)} / ${DUR} sn. Bu sekmeyi açık tut.`),250);
+    m.start(1000);setOn(true);await done.finally(()=>clearInterval(iv));
+    return new Blob(parts,{type:type.split(';')[0]});
+  }finally{rec=null;endRec=null;setOn(false);ctl.forEach(b=>b.disabled=false);setView(was);size();draw(Math.min(t,DUR-.01))}
+}
+let ready=null; // hazır kayıt: yeniden basınca tekrar kaydetmez
+$('save').onclick=async()=>{const b=$('save');b.disabled=true;
+  try{let data,name='dunyanin-sonu.mp4';
+    if(mine){const k=$('fname').textContent+$('at').value;if(ready?.k!=k)ready={k,data:await record()};data=ready.data;if(data.type.includes('webm'))name='dunyanin-sonu.webm'}
+    else{say('Video hazırlanıyor…');const q=await fetch('dunyanin-sonu.mp4');if(!q.ok)throw Error('fetch');data=await q.blob()}
+    await give(name,data);say('Video hazır.')}
+  catch(e){say(e.message=='no-rec'?'Bu tarayıcı şarkıyla kayıt yapamıyor. Chrome ile dene.':'Video indirilmedi. Tekrar denemek için düğmeye bas.')}
+  b.disabled=false};
+addEventListener('keydown',e=>{if(e.code=='Space'&&!rec&&!/BUTTON|INPUT/.test(e.target.tagName)){e.preventDefault();setOn(!on)}});
 if(location.hash=='#kayit'){window.__cap=1;document.body.classList.add('cap');window.__draw=draw;window.__song=song}
-const ro=new ResizeObserver(()=>{size();draw(t)});
+const ro=new ResizeObserver(()=>{if(rec)return;size();draw(t)});
 size();draw(0);$('msg').remove();ro.observe($('stage'));window.__ready=1;
 if(!window.__cap){if(matchMedia('(prefers-reduced-motion: reduce)').matches){t=12.5;draw(t);$('seek').value=t}else setOn(true)}
 </script>
