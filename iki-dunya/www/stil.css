@@ -28,7 +28,7 @@ svg{fill:currentColor;display:block}
 #canD{position:absolute;inset:3px;background:#7fe08a;border-radius:2px;transform-origin:left;transition:transform .15s}
 #canK.az #canD{background:#ff6b57}
 #canY{position:absolute;left:10px;line-height:24px;font-size:14px;color:#fff;text-shadow:0 1px 2px #000a}
-#kay{display:flex;align-items:center;gap:6px;font-size:14px;text-shadow:0 1px 3px #000a}#kay svg{width:20px}#guc{margin-left:4px;background:var(--turuncu);color:#2a1206;border-radius:3px;padding:1px 7px;text-shadow:none}
+#kay{display:flex;align-items:center;gap:6px;font-size:14px;text-shadow:0 1px 3px #000a}#kay svg{width:20px}#bInsa{pointer-events:auto;background:#1d1038b8;min-height:40px;padding:0 14px;margin-left:4px}#bInsa.hazir{background:var(--turuncu);color:#2a1206}
 #bDur{position:absolute;top:var(--ust);right:var(--sr);width:44px;padding:0;display:grid;place-items:center;pointer-events:auto;background:#1d1038b8}#bDur svg{width:20px}
 #bombaD{position:absolute;top:calc(var(--ust) + 4px);right:calc(var(--sr) + 56px);text-align:right;font-size:13px;line-height:1.5;text-shadow:0 1px 3px #000c}#bombaD b{color:var(--turuncu)}#bombaD b.r{color:#ff9ede}
 #duyuru{position:absolute;z-index:1;top:calc(var(--ust) + 78px);left:50%;transform:translateX(-50%);max-width:min(62vw,560px);padding:8px 18px;border-radius:4px;background:var(--turkuaz);color:#04201f;font-size:17px;text-align:center;opacity:0;transition:opacity .2s}
@@ -48,6 +48,10 @@ svg{fill:currentColor;display:block}
 #bBomba.hazir{background:var(--turuncu);color:#2a1206}#bBomba.hazir .ic{fill:#fff1dc}#bBomba.coz{background:#ff6b57}#cozD{position:absolute;inset:0;background:#7fe08a;transform-origin:bottom;transform:scaleY(0)}
 #kizar{position:absolute;inset:0;box-shadow:inset 0 0 90px #ff2a1a;opacity:0;transition:opacity .35s}#kizar.ac{opacity:.75;transition:none}
 #olu{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);text-align:center;background:#1d1038d9;padding:14px 28px;border-radius:6px}#olu b{font:700 26px Piksel,monospace;display:block}
+#bFuze{right:calc(var(--sr) + 106px);bottom:calc(var(--alt) + 88px);width:74px;height:74px;background:#1d1038c0}#bFuze.hazir{background:#ff5a3c;color:#fff}
+#bTakla{right:calc(var(--sr) + 194px);bottom:calc(var(--alt) + 56px);width:70px;height:70px;background:#4a6af0}#bTakla.bos{opacity:.5}#bTakla.tehlike:not(.bos){background:#ffd23f;color:#2a1206;animation:titre .25s infinite alternate}@keyframes titre{to{transform:scale(1.12)}}
+#insaU{display:flex;align-items:center;gap:14px}#insaU span{flex:1;font-size:16px}#insaU b{color:var(--turuncu)}#kartlar{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+#kartlar div{background:var(--mor);border-radius:6px;padding:12px;display:flex;flex-direction:column;gap:5px}#kartlar b{font-size:16px}#kartlar i{font-style:normal;color:var(--turuncu);letter-spacing:3px}#kartlar p{font-size:13px;flex:1}#kartlar button{font-size:16px;font-family:Rubik;padding:0 4px}
 /* ekranlar */
 .ekran{display:flex;align-items:center}
 #menu{padding:12px var(--sr) 12px max(34px,var(--sl));background:linear-gradient(90deg,#1d1038e6,#1d1038a8 38%,#1d103800 62%);overflow:hidden}
@@ -71,5 +75,5 @@ h2{font:700 28px/1 Piksel,monospace}
 #cevir{display:none;z-index:9;background:var(--gece);place-content:center;justify-items:center;gap:14px;font-size:20px}#cevir svg{width:90px;color:var(--turuncu)}
 @media(orientation:portrait) and (pointer:coarse){#cevir{display:grid}}
 #yukle{z-index:8;background:var(--gece);display:grid;place-content:center;text-align:center;gap:8px}#yukle b{font:700 46px Piksel,monospace}
-@media(max-height:350px){#bVur{width:86px;height:86px}#bBomba{bottom:calc(var(--alt) + 94px);height:70px;width:78px}#bZipla{right:calc(var(--sr) + 96px);width:70px;height:70px}#joy{width:112px;height:112px}#slogan{display:none}h1{margin-bottom:10px}}
+@media(max-height:350px){#bVur{width:86px;height:86px}#bBomba{bottom:calc(var(--alt) + 94px);height:70px;width:78px}#bZipla{right:calc(var(--sr) + 96px);width:70px;height:70px}#joy{width:112px;height:112px}#bFuze{right:calc(var(--sr) + 92px);bottom:calc(var(--alt) + 80px);width:68px;height:68px}#bTakla{right:calc(var(--sr) + 172px);width:64px;height:64px}#slogan{display:none}h1{margin-bottom:10px}}
 @media(prefers-reduced-motion:reduce){#sonuc{animation:none}}

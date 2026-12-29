@@ -6,6 +6,7 @@ export const ADA0 = 64, ADA1 = 160, ORTA = 112;        // ada x < 64 bizim, x >=
 export const uzayK = x => Math.min(1, Math.max(0, (x - ADA0) / (ADA1 - ADA0))); // 0: bizim evren, 1: rakip evren
 export const MERKEZ = [{ x: 32.5, z: 32.5 }, { x: 191.5, z: 32.5 }];
 export const ATOLYE = [{ x: 24.5, z: 41.5 }, { x: 199.5, z: 23.5 }];
+export const HALKA = [[80, 23, 32.5], [96, 28, 40], [112, 25, 27], [128, 29, 37], [145, 23, 32.5]]; // hız halkaları
 export const PIST = [{ x: 60.5, z: 32.5 }, { x: 163.5, z: 32.5 }]; // kalkış ve iniş yerleri
 
 const T = { BOS: 0, CIM: 1, TOPRAK: 2, TAS: 3, KAR: 4, TAHTA: 5, KUTUK: 6, CATI: 7, FENER: 8, YAPRAK: 9, YOL: 10,
@@ -18,6 +19,7 @@ const RENK = {
   13: [0x2f5a50, 0xe57fc4], 14: [0xf1e4c8, 0xe9dcef], 15: [0x5b3f9c, 0x6a48b8], 16: [0xcabfe0, 0xb7b4ec],
   18: [0xe57fc4, 0xf4a3da], 19: [0x5a3d63, 0x5a3d63], 20: [0xd9b45c, 0xd9b45c],
 };
+export const BLOK = T;
 const ISIYAN = new Set([T.FENER, T.PENCERE]);
 
 const izgara = new Uint8Array(NX * NZ * NY);
@@ -207,10 +209,12 @@ export class DunyaGoruntu {
     doku ??= blokDokusu();
     this.mat = new THREE.MeshBasicMaterial({ vertexColors: true, map: doku });
     this.kok = [new THREE.Group(), new THREE.Group()]; sahne.add(...this.kok); this.parca = new Map(); this.kirli = new Set();
-    // uzayda süzülen kayalar (rotanın dışında, yalnızca görüntü)
-    this.kaya = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshLambertMaterial(), 90); this.kaya.frustumCulled = false; sahne.add(this.kaya);
+    // uzayda süzülen kayalar: çarpılır, mermi ve füzeyi durdurur, siper olur
+    this.kaya = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshLambertMaterial(), 100); this.kaya.frustumCulled = false; sahne.add(this.kaya);
     const renk = new THREE.Color(), R = [0x8f7cc4, 0x5d4a8c, 0xb58aa0, 0x4f5f9e, 0xe57fc4]; this.kayaB = [];
-    for (let i = 0; i < 90; i++) { const a = karma(i, 1, 3) * 6.283, r = 17 + karma(i, 2, 3) * 34; this.kayaB.push({ x: 66 + karma(i, 3, 3) * 92, y: 20 + Math.sin(a) * r * .8, z: 32 + Math.cos(a) * r, b: .8 + karma(i, 4, 3) ** 2 * 5, h: karma(i, 5, 3) - .5 }); this.kaya.setColorAt(i, renk.setHex(R[i % 5])); }
+    for (let i = 0; i < 100; i++) { const siper = i < 20, a = karma(i, 1, 3) * 6.283, b = siper ? 3.2 + karma(i, 4, 3) * 2.6 : .8 + karma(i, 4, 3) ** 2 * 5, r = siper ? 12 + karma(i, 2, 3) * 6 : 17 + karma(i, 2, 3) * 34; // ilk 20 kaya rotanın kenarında siper olur
+      const x = siper ? 72 + i * 4.2 : 66 + karma(i, 3, 3) * 92, y = 22 + Math.sin(a) * r * .8; let z = 32 + Math.cos(a) * r; while (HALKA.some(h => Math.hypot(h[0] - x, h[1] - y, h[2] - z) < b * .62 + 4.5)) z += z < 32 ? -1 : 1; // halkaların önü açık kalsın
+      this.kayaB.push({ x, y, z, b, r: b * .62, h: (karma(i, 5, 3) - .5) * (siper ? .4 : 1) }); this.kaya.setColorAt(i, renk.setHex(R[i % 5])); }
     this.m = new THREE.Matrix4(); this.q = new THREE.Quaternion(); this.e = new THREE.Euler(); this.p = new THREE.Vector3(); this.s = new THREE.Vector3();
   }
   kur() {
@@ -223,15 +227,20 @@ export class DunyaGoruntu {
     if (!g) { if (m) m.visible = false; return; }
     if (m) { m.geometry.dispose(); m.geometry = g; } else { m = new THREE.Mesh(g, this.mat); m.matrixAutoUpdate = true; this.kok[x * 16 >= ORTA ? 1 : 0].add(m); this.parca.set(k, m); }
   }
-  sil(x, y, z) {
-    if (!blok(x, y, z)) return; koy(x, y, z, 0); sutunHesapla(x, z);
+  sil(x, y, z) { if (blok(x, y, z)) this.yaz(x, y, z, 0); }
+  yaz(x, y, z, tur) {
+    koy(x, y, z, tur); sutunHesapla(x, z);
     const e = (a, b) => { if (a >= 0 && b >= 0 && a < NX && b < NZ) this.kirli.add((a >> 4) + ',' + (b >> 4)); };
     e(x, z); e(x - 1, z); e(x + 1, z); e(x, z - 1); e(x, z + 1);
   }
+  kayaCarp(x, y, z, r) { if (x < ADA0 || x > ADA1) return null; for (const k of this.kayaB) { const R = k.r + r, a = x - k.x, b = y - k.y, c = z - k.z; if (a < R && a > -R && b < R && b > -R && c < R && c > -R && a * a + b * b + c * c < R * R) return k; } return null; }
+  kayaArkasi(a, b) { // iki nokta arasını kaya kapatıyor mu
+    const dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z, L = dx * dx + dy * dy + dz * dz || 1;
+    for (const k of this.kayaB) { const t = Math.min(1, Math.max(0, ((k.x - a.x) * dx + (k.y - a.y - 1) * dy + (k.z - a.z) * dz) / L)); if ((a.x + dx * t - k.x) ** 2 + (a.y + 1 + dy * t - k.y) ** 2 + (a.z + dz * t - k.z) ** 2 < k.r * k.r * .8) return true; } return false; }
   guncelle(kay, t) { // kay: rakip dünyanın görsel uzaklığı
     for (const k of this.kirli) { this.kirli.delete(k); const [a, b] = k.split(',').map(Number); this.parcaCiz(a, b); break; } // karede en çok bir parça
     this.kok[1].position.x = kay; this.kok[1].visible = kay < 150; this.kaya.visible = kay < 330;
-    if (this.kaya.visible) { this.kayaB.forEach((b, i) => { this.e.set(t * b.h * .5, t * b.h * .7 + i, 0); this.kaya.setMatrixAt(i, this.m.compose(this.p.set(b.x + kay * uzayK(b.x), b.y + Math.sin(t * .4 + i) * .8, b.z), this.q.setFromEuler(this.e), this.s.setScalar(b.b))); }); this.kaya.instanceMatrix.needsUpdate = true; }
+    if (this.kaya.visible) { this.kayaB.forEach((b, i) => { this.e.set(t * b.h * .5, t * b.h * .7 + i, 0); this.kaya.setMatrixAt(i, this.m.compose(this.p.set(b.x + kay * uzayK(b.x), b.y, b.z), this.q.setFromEuler(this.e), this.s.setScalar(b.b))); }); this.kaya.instanceMatrix.needsUpdate = true; }
   }
 }
 

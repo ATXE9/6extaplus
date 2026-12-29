@@ -19,7 +19,7 @@
   </div>
   <div id="sol">
     <div id="canK"><i id="canD"></i><b id="canY">100</b></div>
-    <div id="kay"><svg viewBox="0 0 16 16"><path fill="#74e8f0" d="M7 1h3v3h2v7h-2v4H6v-4H4V4h3z"/><path fill="#c8fbff" d="M7 3h1v7H7z"/></svg><span id="kaySay">0/8</span><span id="guc">Güç 0</span></div>
+    <div id="kay"><svg viewBox="0 0 16 16"><path fill="#74e8f0" d="M7 1h3v3h2v7h-2v4H6v-4H4V4h3z"/><path fill="#c8fbff" d="M7 3h1v7H7z"/></svg><span id="kaySay">0</span><button id="bInsa">İnşa</button></div>
   </div>
   <button id="bDur" aria-label="Duraklat"><svg viewBox="0 0 16 16"><path d="M3 2h4v12H3zM9 2h4v12H9z"/></svg></button>
   <div id="bombaD"></div>
@@ -30,6 +30,8 @@
   <div id="joy"><i id="topuz"></i></div>
   <button class="dug" id="bVur"><svg viewBox="0 0 16 16"><path d="M12 1h3v3l-7 7-3-3zM3 8l5 5-1 1-2-1-3 3-2-2 3-3-1-2z"/></svg><span>Vur</span></button>
   <button class="dug" id="bZipla"><svg viewBox="0 0 16 16"><path d="M8 1l6 6h-3v4H5V7H2zM5 13h6v2H5z"/></svg><span id="ziplaY">Zıpla</span></button>
+  <button class="dug" id="bFuze" hidden><svg viewBox="0 0 16 16"><path d="M8 0l3 4v6l3 3v2H2v-2l3-3V4zM7 14h2v2H7z"/></svg><span id="fuzeY">Füze 3</span></button>
+  <button class="dug" id="bTakla" hidden><svg viewBox="0 0 16 16"><path d="M8 2a6 6 0 016 6h2l-3 4-3-4h2a4 4 0 10-4 4v2A6 6 0 118 2z"/></svg><span>Takla</span></button>
   <button class="dug" id="bBomba"><i id="cozD"></i><svg viewBox="0 0 16 16"><path d="M2 5h11v11H2zM10 1h4v2h-2v2h-2z"/><path class="ic" d="M4 7h3v3H4zM8 11h3v3H8z"/></svg><span id="bombaY">Bomba</span></button>
   <div id="olu" hidden><b>Yere serildin</b><span id="oluS"></span></div>
 </div>
@@ -47,9 +49,11 @@
 
 <section id="nasil" class="ekran perde" hidden><div class="kutu genis">
   <h2>Nasıl oynanır</h2>
-  <div class="iki"><ul><li><b>Sol yarı</b> yürü</li><li><b>Sağ yarı</b> kamerayı çevir</li><li><b>Vur</b> basılı tutarsan sürekli vurur, kaydırırsan nişan döner</li><li><b>Bomba</b> al, bırak, kur. Rakip bombayı çözmek için basılı tut</li><li><b>Uçmak için</b> zıpla, havadayken tekrar Zıpla. Baktığın yöne uçarsın, basılı tutunca hızlanırsın, joystick geri: fren</li><li><b>Silah kutuları</b> dokununca silah değişir</li></ul>
+  <div class="iki"><ul><li><b>Sol yarı</b> yürü</li><li><b>Sağ yarı</b> kamerayı çevir</li><li><b>Vur</b> basılı tutarsan sürekli vurur, kaydırırsan nişan döner</li><li><b>Bomba</b> al, bırak, kur. Rakip bombayı çözmek için basılı tut</li><li><b>Uçmak için</b> zıpla, havadayken tekrar Zıpla. Baktığın yöne uçarsın, basılı tutunca hızlanırsın, joystick geri: fren</li><li><b>Füze</b> uçarken rakibi ortada tut, kilitlenince at. <b>Takla</b> gelen füzeyi şaşırtır, kayalar siper olur</li><li><b>İnşa</b> topladığın kaynakla kule, duvar, kalkan kur</li><li><b>Silah kutuları</b> dokununca silah değişir</li></ul>
   <ul><li><b id="z1">10:00</b> Evlerdeki silahları, köydeki odun ve cevheri topla</li><li><b id="z2">5:00</b> Dünyalar yaklaşır, bloklar düşer, öbür evrene geçiş açılır</li><li><b id="z3">3:00</b> Bomba atölyede hazır. Rakip merkeze kur, 10 saniye koru</li><li>Taşırken <b>3 kez</b> vurulursan bomba düşer</li><li><b>0:00</b> Dünyalar çarpışır, iki taraf da yok olur</li></ul></div>
   <button class="ana kucuk" id="bAnla">Anladım</button></div></section>
+
+<section id="insa" class="ekran perde" hidden><div class="kutu genis"><div id="insaU"><h2>Köyü güçlendir</h2><span>Kaynak: <b id="insaK">0</b></span><button id="bInsaK">Oyuna dön</button></div><div id="kartlar"></div></div></section>
 
 <section id="dur" class="ekran perde" hidden><div class="kutu"><h2>Duraklatıldı</h2><button class="ana kucuk" id="bDevam">Devam et</button><button id="bYeni2">Yeniden Başla</button><button id="bMuzik2" aria-pressed="true"></button><button id="bMenu2">Ana Menü</button></div></section>
 

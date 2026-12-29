@@ -33,6 +33,8 @@ const E = {
   salla: t => hisirti(t, .13, .3, 1400, efektG, 'bandpass'), vur: t => { hisirti(t, .09, .5, 900, efektG); nota(190, t, .1, 'square', .2, efektG, 80); },
   arbalet: t => { nota(520, t, .12, 'triangle', .4, efektG, 140); hisirti(t, .06, .3, 3000, efektG, 'highpass'); }, kristal: t => nota(1250, t, .11, 'square', .12, efektG, 380),
   kanat: t => { hisirti(t, .5, .35, 900, efektG, 'bandpass'); nota(300, t, .35, 'triangle', .25, efektG, 700); }, halka: t => [784, 988, 1319].forEach((f, i) => nota(f, t + i * .05, .2, 'triangle', .28, efektG)), itis: t => hisirti(t, .3, .16, 700, efektG),
+  fuze: t => { hisirti(t, .7, .5, 1300, efektG, 'bandpass'); nota(220, t, .5, 'sawtooth', .16, efektG, 600); }, kilit: t => { nota(1320, t, .05, 'square', .1, efektG); nota(1760, t + .06, .08, 'square', .1, efektG); }, ikaz: t => nota(980, t, .08, 'square', .16, efektG), takla: t => hisirti(t, .35, .4, 1800, efektG, 'bandpass'),
+  insa: t => { [0, .12, .24].forEach(k => { nota(420, t + k, .07, 'triangle', .3, efektG, 260); hisirti(t + k, .06, .3, 1600, efektG); }); nota(784, t + .4, .25, 'triangle', .3, efektG); },
   zipla: t => nota(240, t, .14, 'triangle', .28, efektG, 460), al: t => { nota(660, t, .09, 'triangle', .3, efektG); nota(990, t + .07, .14, 'triangle', .3, efektG); },
   seviye: t => [523, 659, 784, 1047].forEach((f, i) => nota(f, t + i * .08, .2, 'triangle', .3, efektG)), can: t => { nota(440, t, .15, 'sine', .3, efektG, 660); },
   yandim: t => { nota(160, t, .16, 'sawtooth', .25, efektG, 70); }, oldum: t => nota(330, t, .7, 'triangle', .4, efektG, 60), dustu: t => nota(300, t, .3, 'square', .14, efektG, 80),

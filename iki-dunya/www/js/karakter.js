@@ -63,7 +63,7 @@ export class Model {
     const hiz = Math.hypot(v.vx, v.vz); this.faz += dt * hiz * 2.3; const s = Math.sin(this.faz) * Math.min(1, hiz / 3) * .85;
     this.ic.rotation.y = v.yon;
     const uc = v.ucus || v.inis, ya = 1 - Math.exp(-dt * 9), hx = Math.hypot(v.vx, v.vz), egim = v.ucus ? 1.35 - Math.atan2(v.vy, Math.max(4, hx)) * .8 : 0; this.yat += (egim - this.yat) * ya; this.ac += ((uc ? 1 : 0) - this.ac) * ya;
-    this.ic.rotation.x = this.yat; this.ic.rotation.z = v.yatis || 0; this.ic.position.y = Math.sin(Math.min(1.57, this.yat)) * .7;
+    this.ic.rotation.x = this.yat; this.ic.rotation.z = (v.yatis || 0) + (v.takla > 0 ? v.takla / .6 * 6.283 * (v.taklaYon || 1) : 0); this.ic.position.y = Math.sin(Math.min(1.57, this.yat)) * .7;
     this.kanat.forEach((k, i) => { const s = i ? -1 : 1; k.visible = !!v.kanatli || this.ac > .05; k.rotation.set(.12, s * (1.25 - this.ac * 1.15), s * (-.5 + this.ac * .55) + s * this.ac * Math.sin(performance.now() * .006 + this.faz) * .07); k.scale.setScalar(.55 + this.ac * .5); }); this.bacL.rotation.x = v.yerde ? s : .5; this.bacR.rotation.x = v.yerde ? -s : -.4; if (v.ucus) { this.bacL.rotation.x = .12; this.bacR.rotation.x = -.05; }
     const n = Math.sin(performance.now() * .002 + this.faz) * .04; this.bas.rotation.x = n; this.govde.scale.y = 1 + n * .3;
     if (v.tasiyor) { this.kolL.rotation.x = this.kolR.rotation.x = -2.9; this.el.visible = false; }
