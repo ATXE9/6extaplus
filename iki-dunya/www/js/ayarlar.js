@@ -34,6 +34,7 @@ export const SILAH = {
   kilic:  { ad: 'Tahta Kılıç',   hasar: 16, bekleme: .42, menzil: 2.7 },
   balta:  { ad: 'Taş Balta',     hasar: 30, bekleme: .62, menzil: 2.9 },
   pala:   { ad: 'Pala',          hasar: 16, bekleme: .5,  menzil: 2.6 },
+  parca:  { ad: 'Evren Parçası', hasar: 32, bekleme: .36, mermi: 30, renk: 0xcdb8ff, b: .42 },
   arbalet:{ ad: 'Arbalet',       hasar: 26, bekleme: .7,  mermi: 36, renk: 0xffe2a0 },
   kristal:{ ad: 'Kristal Tüfek', hasar: 13, bekleme: .2,  mermi: 46, renk: 0x7ff5ff },
 };

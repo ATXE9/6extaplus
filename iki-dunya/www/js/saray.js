@@ -1,5 +1,6 @@
 // Hiçhan'ın sarayı: salonlar, 25 muhafız, kapılar. Oyun sınıfına saray bölümünü ekler.
-import { SARAY, GY, blok, durakY, carpar, sarayMod } from './dunya.js';
+import { modEkle } from './modlar.js';
+import { SARAY, TAHT, GY, blok, durakY, carpar, sarayMod } from './dunya.js';
 import { patronEkle } from './patron.js';
 import { cal, evreAyar } from './ses.js';
 
@@ -11,11 +12,12 @@ const SIRA = { Kolay: 1, Normal: 2, Zor: 3 }; // aynı anda saldıran kılıçl�
 const uz = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
 export const sarayEkle = {
-  ...patronEkle,
+  ...patronEkle, ...modEkle,
+  alan() { return this.taht ? TAHT : modEkle.alan.call(this) || SARAY[this.salon]; },
   sarayBasla(silahlar) {
-    this.temizle(); sarayMod(true); this.sarayda = true; this.taht = false; this.patron = null; this.dunya.kur(); this.durum = 'mac'; this.evre = 0; this.kay = 0; this.toplam = this.kalan = 600; this.sars = 0; this.bombalariSifirla();
+    if (!this.mod) this.mod = 'klasik'; this.temizle(); sarayMod(1); this.sarayda = true; this.taht = false; this.patron = null; this.dunya.kur(); this.durum = 'mac'; this.evre = 0; this.kay = 0; this.toplam = this.kalan = 600; this.sars = 0; this.bombalariSifirla();
     this.seviye = 0; this.kaynak = 0; this.kilit = null; this.kilitT = 0; this.sarjor = 3; this.dolum = 0; this.taklaT = 0; this.alT = 0; this.tehdit = 99; this.kamUz = 5.4; this.istat = { indirilen: 0, dusus: 0 }; this.ilkInsa = true;
-    this.oyuncu = this.lider = null; const o = this.oyuncu = this.ekle('oyuncu', 0, 6.5, 32.5); o.silahlar = [...new Set(['kilic', 'arbalet', ...(silahlar || [])])]; o.silah = o.silahlar.includes('balta') ? 'balta' : 'kilic'; o.model.silah(o.silah);
+    this.oyuncu = this.lider = null; const o = this.oyuncu = this.mod === 'lider' ? this.ekle('lider', 0, 6.5, 32.5, { oyuncu: true, can: 100, canMax: 100 }) : this.ekle('oyuncu', 0, 6.5, 32.5); o.silahlar = [...new Set(['kilic', 'arbalet', ...(silahlar || [])])]; o.silah = o.silahlar.includes('balta') ? 'balta' : 'kilic'; o.model.silah(o.silah);
     this.yaw = Math.PI / 2; this.pitch = -.16; this.salon = -1; this.salonAktif = false; this.yenilen = 0; this.salonBas = 0; this.dalga = 0; this.bitis = 0; this.kapiAcik = [true, false, false, false]; this.kapiSil = [];
     evreAyar(0); this.ui.duyuru('Neredeyiz? İleride bir saray var, içeri gir', 'uyari', 4);
   },
@@ -47,14 +49,14 @@ export const sarayEkle = {
     });
   },
   muhafizAdim(v, dt) {
-    const o = this.oyuncu, A = this.zor; if (!v.havaci) { const h = this.alan() || SARAY[this.salon]; if (v.y > GY + 5 || v.y < GY - 2) Object.assign(v, { x: (h.x0 + h.x1) / 2 - 3, y: GY + 1.1, z: 32.5, vy: 0, yol: [] }); return this.bot(v, dt); } // duvar ya da sütun üstünde kalan muhafız salona döner
+    const o = this.oyuncu, A = this.zor; if (!v.havaci) { const h = this.alan(); if (v.y > GY + 5 || v.y < GY - 2) Object.assign(v, { x: (h.x0 + h.x1) / 2 - 3, y: GY + 1.1, z: 32.5, vy: 0, yol: [] }); return this.bot(v, dt); } // duvar ya da sütun üstünde kalan muhafız salona döner
     if (o.can <= 0) { v.vx = v.vz = 0; v.vy = 0; v.ucus = true; return; }
-    const h = this.alan() || SARAY[this.salon]; v.ucus = true; v.yerde = false; v.aci += dt * .55; const R = 8.5, x = Math.min(h.x1 - 2, Math.max(h.x0 + 2, o.x + Math.cos(v.aci) * R)), z = Math.min(h.z1 - 2, Math.max(h.z0 + 2, o.z + Math.sin(v.aci) * R)), y = GY + 6 + Math.sin(v.aci * 2.3) * 1.5, a = 1 - Math.exp(-dt * 2.5), S = A.hiz * 1.5, dx = x - v.x, dy = y - v.y, dz = z - v.z, D = Math.hypot(dx, dy, dz) || 1, q = Math.min(S, D * 2);
+    const h = this.alan(); v.ucus = true; v.yerde = false; v.aci += dt * .55; const R = 8.5, x = Math.min(h.x1 - 2, Math.max(h.x0 + 2, o.x + Math.cos(v.aci) * R)), z = Math.min(h.z1 - 2, Math.max(h.z0 + 2, o.z + Math.sin(v.aci) * R)), y = GY + 6 + Math.sin(v.aci * 2.3) * 1.5, a = 1 - Math.exp(-dt * 2.5), S = A.hiz * 1.5, dx = x - v.x, dy = y - v.y, dz = z - v.z, D = Math.hypot(dx, dy, dz) || 1, q = Math.min(S, D * 2);
     v.vx += (dx / D * q - v.vx) * a; v.vy += (dy / D * q - v.vy) * a; v.vz += (dz / D * q - v.vz) * a; v.dusman = o; v.is = ['uc']; this.botSaldir(v, o, A, dt);
   },
   muhafizDusun(v) { // sırası gelen saldırır, ötekiler çevrede bekler
     const o = this.oyuncu; v.dusman = null; if (o.can <= 0) return ['dur']; if (v.silah !== 'pala' || v.sira < SIRA[this.zor.ad] || uz(v, o) < 2.4) { v.dusman = o; return ['savas', o]; }
-    const a = Math.atan2(v.z - o.z, v.x - o.x) + .35, h = this.alan() || SARAY[this.salon]; return ['git', Math.min(h.x1 - 2, Math.max(h.x0 + 2, o.x + Math.cos(a) * 6.5)), Math.min(h.z1 - 2, Math.max(h.z0 + 2, o.z + Math.sin(a) * 6.5))];
+    const a = Math.atan2(v.z - o.z, v.x - o.x) + .35, h = this.alan(); return ['git', Math.min(h.x1 - 2, Math.max(h.x0 + 2, o.x + Math.cos(a) * 6.5)), Math.min(h.z1 - 2, Math.max(h.z0 + 2, o.z + Math.sin(a) * 6.5))];
   },
   muhafizOldu(e) { e.sil = true; this.yenilen++; if (Math.random() < .4) { this.koyAlinan('can', e.x, e.z); this.alinan[this.alinan.length - 1].tek = true; } },
   sarayDon() { // düşen oyuncu bulunduğu salonun kapısından yeniden dener

@@ -19,3 +19,12 @@ APK eskisinin üstüne kurulmaz; önce eski sürümü kaldırın veya aynı anah
 `www/videos/` içine şu adlarla konunca kendiliğinden oynar, yoksa yerlerine kısa yazı çıkar:
 `son_yeni_evren.mp4` (saraydan önce), `saray_imparator.mp4` (25 muhafızdan sonra),
 `son_zafer.mp4` (Hiçhan yenilince). Son savaş: `www/js/patron.js`
+
+## Oyun modları (2.0)
+
+Ana menüdeki **Ayarlar** düğmesinden mod, zorluk, süre ve müzik seçilir; seçimler telefonda saklanır. Kod: `www/js/modlar.js`.
+
+- **Bomba Savaşı:** asıl oyun ve Hiçhan'ın sarayına giden hikâye.
+- **Kuşatma:** dalgalara karşı köyün kristalini koru. Dalga sayısı süreye göre artar, son dalgada Hiçhan gelir. Rekor zorluk ve süreye göre tutulur.
+- **Hiçhan Sensin:** Vur, Çek, Yağdır ve Darbe güçleriyle iki dünyanın kristalini süre bitmeden kır.
+- **Öbür Taraf:** hafızasını yitiren başkanın hikâyesi. Seçilen görevler üç sondan birini açar: Demirci, Hesaplaşma, Birlikte.

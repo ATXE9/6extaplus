@@ -7,12 +7,12 @@ const uz = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), sik = (v, a, b) => Math.m
 const DARBE = 5.5;
 
 export const patronEkle = {
-  alan() { return this.taht ? TAHT : null; },
   tahtBasla(silahlar) {
     if (!this.sarayda || silahlar) this.sarayBasla(silahlar || this.oyuncu.silahlar); else for (const v of this.v) if (v.muhafiz) v.sil = true;
     this.taht = true; this.durum = 'mac'; this.salonAktif = false; this.bitis = 0; this.kapiSil = []; this.mermi = []; this.fuze = []; this.dusen = [];
-    const A = this.pAy = AY[this.zor.ad]; this.patron = this.ekle('imparator', 1, 130.5, 32.5, { patron: true, kanatli: false, silah: 'pala' }); Object.assign(this.patron, { can: A.can, canMax: A.can, faz: 1, hal: 'dur', ht: 2.6, sayi: 0 }); this.oyuncu.can = this.oyuncu.canMax; this.tahtYer(); evreAyar(3); cal('alarm'); this.ui.duyuru('Hiçhan: Senin evrenin de artık benim!', 'uyari', 3.5);
+    this.pAlan = null; this.patronKur(130.5, 32.5, 1); this.oyuncu.can = this.oyuncu.canMax; this.tahtYer(); evreAyar(3); cal('alarm'); this.ui.duyuru('Hiçhan: Senin evrenin de artık benim!', 'uyari', 3.5);
   },
+  patronKur(x, z, k) { const A = this.pAy = AY[this.zor.ad], c = A.can * k; this.patron = this.ekle('imparator', 1, x, z, { patron: true, kanatli: false, silah: 'pala' }); this.bitis = 0; return Object.assign(this.patron, { can: c, canMax: c, faz: 1, hal: 'dur', ht: 2.6, sayi: 0 }); },
   tahtYer() { const o = this.oyuncu; Object.assign(o, { x: 110.5, z: 32.5, y: GY + 1.1, vx: 0, vy: 0, vz: 0, koruma: 2.5, savrul: null, ucus: false }); o.model.kok.visible = true; this.yaw = Math.PI / 2; this.pitch = .05; },
   tahtDon() { // düşünce bulunulan aşamanın başından devam
     const p = this.patron, o = this.oyuncu; for (const v of this.v) if (v.muhafiz) v.sil = true; this.mermi = []; this.fuze = []; this.dusen = []; p.can = p.canMax * [1, .66, .33][p.faz - 1]; p.hal = 'dur'; p.ht = 2.4; p.sayi = 0; p.x = 130.5; p.z = 32.5; o.can = o.canMax; this.tahtYer(); this.ui.duyuru(`${p.faz}. aşamadan devam. Kalk!`, 'iyi', 2.5);
@@ -20,16 +20,17 @@ export const patronEkle = {
   patronIsleyis(dt) {
     const p = this.patron, o = this.oyuncu; this.dusenAdim(dt); if (!p) return;
     if (p.can <= 0) { // yenilgi: diz çöker, parçalanması zafer videosunda
-      if ((this.bitis -= dt) > 0) { p.y += (Math.max(GY + 1, durakY(p.x, p.z)) - p.y) * (1 - Math.exp(-dt * 4)); if (Math.random() < dt * 20) this.parla(p.x, p.y + 2, p.z, 0xe4dcff, 1, 4, .2); } else { this.durum = 'son'; this.sonTur = 'zafer'; this.ui.zafer(); } return; }
-    if (o.can > 0) { o.x = sik(o.x, TAHT.x0 + 1.6, TAHT.x1 - 1.6); o.z = sik(o.z, TAHT.z0 + 1.6, TAHT.z1 - .6); o.y = Math.min(o.y, GY + 15); }
-    const f = p.can > p.canMax * .66 ? 1 : p.can > p.canMax * .33 ? 2 : 3; if (f > p.faz) { p.faz = f; p.hal = 'dur'; p.ht = 2; p.sayi = 0; p.koruma = 2; this.sars = 1; cal('patla'); this.parla(p.x, p.y + 2, p.z, 0xe4dcff, 40, 9, .3); this.ui.duyuru(f === 2 ? 'Hiçhan parçaları çekiyor! Uzaklaş, yerdeki işaretlerden kaç' : 'Hiçhan havalandı! Uç ya da arbalet kullan', 'uyari', 3.5); this.dalgaGetir(0, f === 2 ? 'kko' : 'ko', TAHT); }
+      if ((this.bitis -= dt) > 0) { p.y += (Math.max(GY + 1, durakY(p.x, p.z)) - p.y) * (1 - Math.exp(-dt * 4)); if (Math.random() < dt * 20) this.parla(p.x, p.y + 2, p.z, 0xe4dcff, 1, 4, .2); } else this.patronBitti(); return; }
+    const L = this.pAlan || { x0: 112, x1: 135, z0: 21, z1: 44 }, dost = this.v.find(v => v.dost && v.can > 0);
+    if (this.taht && o.can > 0) { o.x = sik(o.x, TAHT.x0 + 1.6, TAHT.x1 - 1.6); o.z = sik(o.z, TAHT.z0 + 1.6, TAHT.z1 - .6); o.y = Math.min(o.y, GY + 15); }
+    const f = p.can > p.canMax * .66 ? 1 : p.can > p.canMax * .33 ? 2 : 3; if (f > p.faz) { p.faz = f; p.hal = 'dur'; p.ht = 2; p.sayi = 0; p.koruma = 2; this.sars = 1; cal('patla'); this.parla(p.x, p.y + 2, p.z, 0xe4dcff, 40, 9, .3); this.ui.duyuru(f === 2 ? 'Hiçhan parçaları çekiyor! Uzaklaş, yerdeki işaretlerden kaç' : 'Hiçhan havalandı! Uç ya da arbalet kullan', 'uyari', 3.5); this.taht ? this.dalgaGetir(0, f === 2 ? 'kko' : 'ko', TAHT) : this.gelen.push(...(f === 2 ? 'kko' : 'ko')); }
     p.ht -= dt; const D = uz(p, o), yer = Math.max(GY + 1, durakY(p.x, p.z)) + .35, hedefY = p.faz === 3 && p.hal !== 'yorgun' ? GY + 7.5 + Math.sin(this.zaman * 1.3) : yer + Math.sin(this.zaman * 2) * .12; p.y += (hedefY - p.y) * (1 - Math.exp(-dt * 2.6));
     if (p.hal !== 'yorgun' && o.can > 0) { const h = Math.atan2(o.x - p.x, o.z - p.z); let d = (h - p.yon) % 6.283; if (d > 3.1416) d -= 6.283; if (d < -3.1416) d += 6.283; p.yon += d * (1 - Math.exp(-dt * 4)); }
     let hx = 0, hz = 0; if (p.hal === 'dur' && o.can > 0) { const g = p.faz === 3 ? 9 : 3.4, S = (p.faz === 3 ? 4.6 : 2.7) * (D > g ? 1 : D < g - 1.5 ? -.5 : 0); hx = (o.x - p.x) / (D || 1) * S; hz = (o.z - p.z) / (D || 1) * S; }
-    p.vx += (hx - p.vx) * Math.min(1, dt * 3); p.vz += (hz - p.vz) * Math.min(1, dt * 3); p.x = sik(p.x + p.vx * dt, 112, 135); p.z = sik(p.z + p.vz * dt, 21, 44);
+    p.vx += (hx - p.vx) * Math.min(1, dt * 3); p.vz += (hz - p.vz) * Math.min(1, dt * 3); p.x = sik(p.x + p.vx * dt, L.x0, L.x1); p.z = sik(p.z + p.vz * dt, L.z0, L.z1);
     if (p.hal === 'cek' && o.can > 0 && D > 2.5) { const s = 3 * dt, x = o.x + (p.x - o.x) / D * s, z = o.z + (p.z - o.z) / D * s; if (!carpar(x, o.y + .05, z, .3, 1.7)) { o.x = x; o.z = z; } if (Math.random() < dt * 60) this.par.push({ x: p.x + rast(-9, 9), y: p.y + rast(1, 7), z: p.z + rast(-9, 9), vx: 0, vy: 2, vz: 0, t: .6, renk: 0xcdb8ff, b: .2 }); }
-    if (p.hal === 'firlat') { p.at -= dt; if (p.at <= 0 && p.kalan > 0 && o.can > 0) { p.at = .24; p.kalan--; this.parcaAt(p, o); } }
-    if (p.hal === 'yagmur' || p.hal === 'cek') { p.at -= dt; if (p.at <= 0 && this.dusen.length < 14) { p.at = p.hal === 'cek' ? .34 : .2; const y = Math.random() < .45, x = sik(y ? o.x : o.x + rast(-9, 9), 109, 136), z = sik(y ? o.z : o.z + rast(-9, 9), 15, 49), h = durakY(x, z); if (h >= 0 && h < GY + 5) this.dusen.push({ x, z, y: h + 17, h, d: Math.random() * 6 }); } }
+    if (p.hal === 'firlat') { p.at -= dt; if (p.at <= 0 && p.kalan > 0 && o.can > 0) { p.at = .24; p.kalan--; this.parcaAt(p, dost && Math.random() < .35 ? dost : o); } }
+    if (p.hal === 'yagmur' || p.hal === 'cek') { p.at -= dt; if (p.at <= 0 && this.dusen.length < 14) { p.at = p.hal === 'cek' ? .34 : .2; const y = Math.random() < .45, x = sik(y ? o.x : o.x + rast(-9, 9), L.x0 - 3, L.x1 + 1), z = sik(y ? o.z : o.z + rast(-9, 9), L.z0 - 6, L.z1 + 5), h = durakY(x, z); if (h >= 0 && h < GY + 5) this.dusen.push({ x, z, y: h + 17, h, d: Math.random() * 6 }); } }
     if (p.ht > 0) return;
     const bas = (h, t, o2) => { p.hal = h; p.ht = t; Object.assign(p, { at: .5 }, o2); }, H = this.pAy.hasar;
     if (p.hal === 'darbeHazir') { cal('patla', D); this.sars = .7; this.parla(p.x, p.y + .3, p.z, 0xe4dcff, 40, 9, .28); if (D < DARBE && o.y < p.y + 2.2 && o.can > 0) { this.hasar(o, 30 * H, p); o.savrul = [(o.x - p.x) / (D || 1) * 7, (o.z - p.z) / (D || 1) * 7]; } return bas('dur', this.pAy.ara); }

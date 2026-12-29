@@ -19,6 +19,7 @@ const GIYSI = {
   lider: () => ({ ten: 0xf3cba8, kol: 0x1fb5ae, el: 0xf3cba8, bacak: 0xf4e8d2, ayak: 0x7a4a86,
     bas: [[0, .5, 0, .82, .07, .8, 0xf6ead0], [0, .62, 0, .52, .22, .5, 0xf6ead0], [0, .55, 0, .54, .07, .52, 0xc05a9a], [0, .28, -.25, .56, .46, .08, 0x4a2a1c], [-.3, .1, 0, .13, .5, .15, 0x5a3322], [.3, .1, 0, .13, .5, .15, 0x5a3322], [-.3, -.17, .02, .15, .07, .17, 0xff8fd0], [.3, -.17, .02, .15, .07, .17, 0xff8fd0], [-.3, -.27, .02, .11, .14, .12, 0x5a3322], [.3, -.27, .02, .11, .14, .12, 0x5a3322]],
     govde: [[0, .4, 0, .5, .46, .32, 0x1fb5ae], [0, .1, 0, .64, .2, .46, 0x1fb5ae], [0, -.07, 0, .74, .16, .56, 0x189a96], [0, -.16, 0, .76, .04, .58, 0xf6ead0], [0, .19, 0, .54, .07, .36, 0xf6ead0]] }),
+  demirci: () => { const l = GIYSI.lider(); return { ...l, kol: 0xe9dcc4, bas: [[0, .5, 0, .56, .12, .54, 0x4a2a1c], ...l.bas.slice(3), [0, .44, .02, .58, .07, .54, 0xc0503c]], govde: [[0, .31, 0, .52, .62, .32, 0x1fb5ae], [0, .2, .18, .46, .72, .04, 0x7a4a2c], [0, .5, .2, .3, .1, .03, 0x5a3322], [0, .08, 0, .58, .08, .38, 0x5a3322]] }; },
   biz: i => { const m = [0x8a5a3c, 0x4f7a57, 0x5a6aa8, 0xa2474b, 0x7d5f9c][i % 5], s = [0x3a2a24, 0xc98a3a, 0x6b3b22, 0x2c2433, 0x8c4a2a][i % 5]; return { ten: [0xe8b48c, 0xc98f68, 0xf0c8a0][i % 3], kol: m, el: 0xe8b48c, bacak: 0x4a4258, ayak: 0x3a2a24,
     bas: [[0, .52, 0, .58, .13, .56, i % 2 ? 0xd9b45c : s], [0, .3, -.25, .54, .4, .06, s], ...(i % 2 ? [[0, .47, 0, .78, .05, .76, 0xd9b45c]] : [])], govde: [[0, .31, 0, .54, .62, .32, m], [0, .22, .17, .36, .42, .02, 0xe9dcc4], [0, .6, 0, .56, .08, .36, 0xf0a24a]] }; },
   imparator: () => { const B = 0x8c1c3a, A = 0xe0a13a, S = 0x1a1626, I = 0xffffff, omuz = s => [[s * .42, .56, 0, .4, .13, .48, A, s * -.12], [s * .4, .67, 0, .33, .12, .42, B, s * -.18], [s * .42, .77, 0, .22, .1, .34, A, s * -.42]]; return { yuzsuz: true, ten: S, kol: B, el: S, bacak: S, ayak: S,
@@ -62,7 +63,7 @@ export class Model {
     const dost = tur === 'oyuncu' || tur === 'biz'; this.kanat = [1, -1].map(s => { const m = new THREE.Mesh(kanatGeo(dost, s), Model.kMat ??= new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: .92 })); m.position.set(s * .1, 1.22, -.24); m.visible = false; this.ic.add(m); return m; }); this.ac = 0; this.yat = 0;
     this.golge = new THREE.Mesh(Model.gGeo ??= new THREE.CircleGeometry(.42, 10).rotateX(-Math.PI / 2), Model.gMat ??= new THREE.MeshBasicMaterial({ color: 0x0a0618, transparent: true, opacity: .38, depthWrite: false })); this.kok.add(this.golge);
     this.can = new THREE.Group(); const sp = (c, s) => { const q = new THREE.Sprite(new THREE.SpriteMaterial({ color: c, fog: false, depthTest: true })); q.scale.set(s, .1, 1); return q; };
-    this.canA = sp(0x1a1230, .96); this.canB = sp(tur === 'lider' || tur === 'rakip' || tur === 'muhafiz' ? 0xff6f91 : 0x7fe08a, .9); this.canB.renderOrder = 2; this.canA.renderOrder = 1; this.can.add(this.canA, this.canB); this.can.position.y = 2.35; this.kok.add(this.can); this.can.visible = false;
+    this.canA = sp(0x1a1230, .96); this.canB = sp(0xff6f91, .9); this.canB.renderOrder = 2; this.canA.renderOrder = 1; this.can.add(this.canA, this.canB); this.can.position.y = 2.35; this.kok.add(this.can); this.can.visible = false;
     this.faz = Math.random() * 6;
     if (tur === 'imparator') { // topladığı parçalardan dönen halka
       this.kok.scale.setScalar(1.75); this.bacL.visible = this.bacR.visible = this.el.visible = false; this.patron = true; const R = [0x9b6fc0, 0xb9b2d0, 0xc98fd0, 0x5f74d0, 0x7f8f9c, 0xd9b4c8]; const l = []; for (let i = 0; i < 18; i++) { const a = i / 18 * 6.283, b = .13 + (i * 7 % 5) * .025; l.push([Math.cos(a) * .92, Math.sin(a) * .92, (i % 3 - 1) * .06, b, b, b, R[i % 6], a * 2.3]); }
@@ -75,7 +76,7 @@ export class Model {
     this.ic.rotation.y = v.yon;
     const uc = v.ucus || v.inis, ya = 1 - Math.exp(-dt * 9), hx = Math.hypot(v.vx, v.vz), egim = v.ucus ? 1.35 - Math.atan2(v.vy, Math.max(4, hx)) * .8 : 0; this.yat += (egim - this.yat) * ya; this.ac += ((uc ? 1 : 0) - this.ac) * ya;
     this.ic.rotation.x = this.yat; this.ic.rotation.z = (v.yatis || 0) + (v.takla > 0 ? v.takla / .6 * 6.283 * (v.taklaYon || 1) : 0); this.ic.position.y = Math.sin(Math.min(1.57, this.yat)) * .7;
-    this.kanat.forEach((k, i) => { const s = i ? -1 : 1; k.visible = !!v.kanatli || this.ac > .05; k.rotation.set(.12, s * (1.25 - this.ac * 1.15), s * (-.5 + this.ac * .55) + s * this.ac * Math.sin(performance.now() * .006 + this.faz) * .07); k.scale.setScalar(.55 + this.ac * .5); }); this.bacL.rotation.x = v.yerde ? s : .5; this.bacR.rotation.x = v.yerde ? -s : -.4; if (v.ucus) { this.bacL.rotation.x = .12; this.bacR.rotation.x = -.05; }
+    this.kanat.forEach((k, i) => { const s = i ? -1 : 1; k.visible = !this.patron && (!!v.kanatli || this.ac > .05); k.rotation.set(.12, s * (1.25 - this.ac * 1.15), s * (-.5 + this.ac * .55) + s * this.ac * Math.sin(performance.now() * .006 + this.faz) * .07); k.scale.setScalar(.55 + this.ac * .5); }); this.bacL.rotation.x = v.yerde ? s : .5; this.bacR.rotation.x = v.yerde ? -s : -.4; if (v.ucus) { this.bacL.rotation.x = .12; this.bacR.rotation.x = -.05; }
     const n = Math.sin(performance.now() * .002 + this.faz) * .04; this.bas.rotation.x = n; this.govde.scale.y = 1 + n * .3;
     if (v.tasiyor) { this.kolL.rotation.x = this.kolR.rotation.x = -2.9; this.el.visible = false; }
     else {
@@ -87,7 +88,7 @@ export class Model {
       this.kolL.rotation.set(x, 0, this.pz); this.kolR.rotation.set(x, 0, -this.pz); this.bas.rotation.x = h === 'yorgun' ? .45 : n; this.ic.rotation.x = h === 'yorgun' ? .22 : 0; this.halka.rotation.z += dt * (h === 'yorgun' ? .2 : yuk ? 4 : 1); this.halka.scale.setScalar(yuk ? 1.25 : 1); this.el.visible = false; }
     this.golge.position.y = Math.max(-6, (zemin < 0 ? -99 : zemin) - v.y) + .03; this.golge.visible = zemin >= 0;
     this.mat.emissive.setHex(v.isabet > 0 ? 0x9a1f2c : v.koruma > 0 && (v.koruma * 8 | 0) % 2 ? 0x444466 : 0);
-    const o = v.can / v.canMax; this.can.visible = !v.oyuncu && !v.patron && o < .999 && v.can > 0; this.canB.scale.x = .9 * Math.max(.01, o);
+    if (this.takim !== v.takim) { this.takim = v.takim; this.canB.material.color.setHex(v.takim ? 0xff6f91 : 0x7fe08a); } const o = v.can / v.canMax; this.can.visible = !v.oyuncu && !v.patron && o < .999 && v.can > 0; this.canB.scale.x = .9 * Math.max(.01, o);
   }
   sil() { this.kok.traverse(o => { if (o.geometry && o !== this.golge && o !== this.el && o !== this.ka && !this.kanat.includes(o) && o.isMesh) o.geometry.dispose(); }); this.mat.dispose(); this.canA.material.dispose(); this.canB.material.dispose(); this.kok.removeFromParent(); }
 }
