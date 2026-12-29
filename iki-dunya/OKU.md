@@ -27,4 +27,11 @@ Ana menüdeki **Ayarlar** düğmesinden mod, zorluk, süre ve müzik seçilir; s
 - **Bomba Savaşı:** asıl oyun ve Hiçhan'ın sarayına giden hikâye.
 - **Kuşatma:** dalgalara karşı köyün kristalini koru. Dalga sayısı süreye göre artar, son dalgada Hiçhan gelir. Rekor zorluk ve süreye göre tutulur.
 - **Hiçhan Sensin:** Vur, Çek, Yağdır ve Darbe güçleriyle iki dünyanın kristalini süre bitmeden kır.
-- **Öbür Taraf:** hafızasını yitiren başkanın hikâyesi. Seçilen görevler üç sondan birini açar: Demirci, Hesaplaşma, Birlikte.
+- **Öbür Taraf:** hafızasını yitiren başkanın hikâyesi. Üç yolda altışar görev var; süre, kaç karar verileceğini belirler (1 dakikada 1, 20 dakikada 14).
+  - Demirci yolu: taç eritilir, yıllar sonra barış evreninde krallığın kılıcı dövülür. Son: Kralın Demircisi.
+  - İntikam yolu: turuncu paltoluyla iki aşamalı dövüş. Son: Hesaplaşma.
+  - Dostluk yolu: Hiçhan birlikte yenilir, başkan kapsülde yıllarca uyur, sonra kralı Boşluk Avcısı'ndan korur. Son: Kralın Muhafızı.
+
+## Hikâyeler ekranı (2.1)
+
+Ana menüdeki **Hikâyeler** ana hikâyeyi ve paralel hikâyeyi bölüm bölüm gösterir; açılan bölümler buradan başlatılır. İlerleme `iki-dunya-sonlar` kaydında tutulur (demirci, birlik, hesap, demirci2, birlik2, zafer). Hepsi bitince Büyük Son açılır.

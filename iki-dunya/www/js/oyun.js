@@ -43,7 +43,7 @@ export class Oyun {
   yer(o, x, y, z) { o.position.set(this.gx(x), y, z); }
 
   // ---------- kurulum ----------
-  temizle() { for (const v of this.v) v.model.sil(); this.v = []; for (const a of this.alinan) a.m.removeFromParent(); this.alinan = []; this.mermi = []; this.dusen = []; this.par = []; this.fuze = []; this.kule = []; this.kristal = []; this.patron = this.kahraman = null; this.taht = false; if (this.halkaGor) this.halkaAc(null); this.yapi = { kule: 0, duvar: 0, kalkan: 0, guc: 0 }; for (const m of this.mm) m.visible = false; }
+  temizle() { for (const v of this.v) v.model.sil(); this.v = []; for (const a of this.alinan) a.m.removeFromParent(); this.alinan = []; this.mermi = []; this.dusen = []; this.par = []; this.fuze = []; this.kule = []; this.kristal = []; this.patron = this.kahraman = null; this.taht = false; if (this.halkaGor) this.halkaAc(null); if (this.kapsul) this.kapsul.visible = false; this.yapi = { kule: 0, duvar: 0, kalkan: 0, guc: 0 }; for (const m of this.mm) m.visible = false; }
   get sarayda() { return sarayda; } set sarayda(a) { sarayda = a; }
   menuKur() { this.temizle(); this.mod = 'klasik'; sarayMod(0); sarayda = false; this.dunya.kur(); this.durum = 'menu'; this.evre = 0; this.S = sureKur(10); this.kalan = 380; this.toplam = 600; this.zor = ZORLUK.normal; this.takimKur(); this.bombalariSifirla(); evreAyar(0); }
   ekle(tur, takim, x, z, o = {}) {
