@@ -41,7 +41,7 @@ const arayuz = {
   duyuru(s, tur = 'iyi', sn = 3) { const d = $('duyuru'); d.textContent = s; d.className = 'acik ' + tur; clearTimeout(dt1); dt1 = setTimeout(() => d.classList.remove('acik'), sn * 1000); },
   vuruldu() { $('kizar').classList.add('ac'); clearTimeout(kz); kz = setTimeout(() => $('kizar').classList.remove('ac'), 90); },
   sarayBitti() { giris.kilit = true; sifirla(); kayit('saray', '2'); araSahne('taht', () => sarayBasla(oyun.oyuncu.silahlar, true)); },
-  zafer() { giris.kilit = true; sifirla(); $('flas').classList.add('ac'); bekleyenSon = setTimeout(() => { const son2 = () => { if (!$('son').hidden) sonKapat(); $('flas').classList.remove('ac'); $('hud').hidden = true; $('sarayS').hidden = false; }; blob.zafer ? araSahne('zafer', son2) : son2(); }, 700); },
+  zafer() { giris.kilit = true; sifirla(); const son2 = () => { if (!$('son').hidden) sonKapat(); $('hud').hidden = true; $('sarayS').hidden = false; }; blob.zafer ? araSahne('zafer', son2) : son2(); },
   son(tur) { giris.kilit = true; sifirla(); $('flas').classList.add('ac'); clearTimeout(bekleyenSon); bekleyenSon = setTimeout(() => sonOynat(tur), 750); },
 };
 function basla() { sesBaslat(); clearTimeout(bekleyenSon); if (!$('son').hidden) sonKapat(); $('duyuru').className = ''; $('flas').classList.remove('ac'); for (const i of ['menu', 'dur', 'nasil', 'insa']) $(i).hidden = true; $('hud').hidden = false; $('hud').classList.remove('saray'); $('sarayS').hidden = $('hikaye').hidden = true; sifirla(); giris.kilit = false; $('silahlar')._k = ''; oyun.basla(zorluk, dakika); sesSurdur(); }
