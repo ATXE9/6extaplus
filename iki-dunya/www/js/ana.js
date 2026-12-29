@@ -23,7 +23,8 @@ function araSahne(tur, sonra) { $('hud').hidden = true; if (blob[tur]) return vi
 const sarayDugme = () => { const k = kayit('saray'); $('bSaray').hidden = !k; yaz($('bSaray'), k === '2' ? 'Taht odasına devam et' : 'Saraya devam et'); };
 function sarayaGit() { sesBaslat(); if (!kayit('saray')) kayit('saray', '1'); const s = oyun.oyuncu?.silahlar; $('menu').hidden = true; araSahne('kotu', () => sarayBasla(s)); }
 function sarayBasla(s, taht) { clearTimeout(bekleyenSon); if (!$('son').hidden) sonKapat(); for (const i of ['menu', 'dur', 'nasil', 'insa', 'hikaye', 'sarayS']) $(i).hidden = true; $('flas').classList.remove('ac'); $('duyuru').className = ''; $('hud').hidden = false; $('hud').classList.add('saray'); sifirla(); giris.kilit = false; $('silahlar')._k = ''; oyun.zor = ZORLUK[zorluk]; if (taht) oyun.tahtBasla(s || []); else { oyun.sarayBasla(s); $('goz').classList.remove('ac'); void $('goz').offsetWidth; $('goz').classList.add('ac'); } sesSurdur(); }
-function sonOynat(tur) { videoOynat(tur, () => { yaz($('sonB'), SONUC[tur][0]); yaz($('sonA'), SONUC[tur][1]); $('bDevamEt').hidden = tur !== 'carpisma'; $('sonuc').hidden = false; }); }
+function sonOynat(tur) { if (tur === 'carpisma' && !kayit('saray')) kayit('saray', '1'); // düğme kaçırılsa da ana menüden saraya girilebilsin
+  videoOynat(tur, () => { yaz($('sonB'), SONUC[tur][0]); yaz($('sonA'), SONUC[tur][1]); $('bDevamEt').hidden = tur !== 'carpisma'; $('sonuc').hidden = false; }); }
 function videoOynat(tur, sonra) {
   const n = ++sonIs, v = $('video'); let bitti = false, sonK = -1, takili = 0; $('hud').hidden = true; $('son').hidden = false; $('sonuc').hidden = true; $('bGec').hidden = true; $('flas').classList.remove('ac'); sesDurdur();
   const bitir = () => { if (bitti || n !== sonIs) return; bitti = true; clearInterval(bekci); v.pause(); $('bGec').hidden = true; sonra(); };

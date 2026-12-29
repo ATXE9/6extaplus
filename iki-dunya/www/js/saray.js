@@ -37,8 +37,8 @@ export const sarayEkle = {
     } else if (n < SARAY.length && this.kapiAcik[n] && o.can > 0 && o.x > SARAY[n].x0 + 3 && o.y < GY + 9) { this.salon = n; this.salonAktif = true; this.dalga = 0; evreAyar(n === 2 ? 3 : 2); cal('alarm'); this.ui.duyuru(n === 0 ? 'Muhafızlar! 25 muhafızı da yen' : n === 1 ? 'Kalkanlıların arkasına geç ya da kalkanı kır' : 'Son salon: uçan muhafızlara dikkat', 'uyari', 3.5); }
     if (this.bitis > 0 && (this.bitis -= dt) <= 0) { this.durum = 'son'; this.sonTur = 'saray'; this.ui.sarayBitti(); }
     // savaş sürerken salondan çıkılmaz, kapalı kapıların üstünden aşılmaz
-    if (o.can <= 0) return; const a = this.salonAktif ? SARAY[this.salon] : null, son = this.kapiAcik.lastIndexOf(true), ust = (son < SARAY.length ? SARAY[son].x1 : SARAY.at(-1).x1) - .6;
-    if (o.x > ust) { o.x = ust; o.vx = Math.min(0, o.vx); } if (a && o.x < a.x0 + 1.6) { o.x = a.x0 + 1.6; o.vx = Math.max(0, o.vx); } if (o.x > SARAY[0].x0) { const h = SARAY.find(q => o.x <= q.x1) || SARAY.at(-1); o.z = Math.min(h.z1 - .4, Math.max(h.z0 + 1.4, o.z)); } o.y = Math.min(o.y, GY + 16);
+    if (o.can <= 0) return; const a = this.salonAktif ? SARAY[this.salon] : null, son = this.kapiAcik.lastIndexOf(true), ust = (son < SARAY.length ? SARAY[son].x1 : SARAY[SARAY.length - 1].x1) - .6;
+    if (o.x > ust) { o.x = ust; o.vx = Math.min(0, o.vx); } if (a && o.x < a.x0 + 1.6) { o.x = a.x0 + 1.6; o.vx = Math.max(0, o.vx); } if (o.x > SARAY[0].x0) { const h = SARAY.find(q => o.x <= q.x1) || SARAY[SARAY.length - 1]; o.z = Math.min(h.z1 - .4, Math.max(h.z0 + 1.4, o.z)); } o.y = Math.min(o.y, GY + 16);
   },
   dalgaGetir(s, d, h = SARAY[s]) {
     const ox = this.oyuncu.x; [...d].forEach((c, i) => {
@@ -56,7 +56,7 @@ export const sarayEkle = {
     const o = this.oyuncu; v.dusman = null; if (o.can <= 0) return ['dur']; if (v.silah !== 'pala' || v.sira < SIRA[this.zor.ad] || uz(v, o) < 2.4) { v.dusman = o; return ['savas', o]; }
     const a = Math.atan2(v.z - o.z, v.x - o.x) + .35, h = this.alan() || SARAY[this.salon]; return ['git', Math.min(h.x1 - 2, Math.max(h.x0 + 2, o.x + Math.cos(a) * 6.5)), Math.min(h.z1 - 2, Math.max(h.z0 + 2, o.z + Math.sin(a) * 6.5))];
   },
-  muhafizOldu(e) { e.sil = true; this.yenilen++; if (Math.random() < .4) { this.koyAlinan('can', e.x, e.z); this.alinan.at(-1).tek = true; } },
+  muhafizOldu(e) { e.sil = true; this.yenilen++; if (Math.random() < .4) { this.koyAlinan('can', e.x, e.z); this.alinan[this.alinan.length - 1].tek = true; } },
   sarayDon() { // düşen oyuncu bulunduğu salonun kapısından yeniden dener
     const o = this.oyuncu; for (const v of this.v) if (v.muhafiz) v.sil = true; this.mermi = []; this.fuze = []; if (this.salonAktif) { this.salon--; this.salonAktif = false; } this.yenilen = this.salonBas; this.dalga = 0;
     const n = this.salon + 1; Object.assign(o, { x: n < 1 ? 6.5 : SARAY[Math.min(n, 2)].x0 - 4, z: 32.5, y: GY + 1.1, vx: 0, vy: 0, vz: 0, can: o.canMax, koruma: 2.5, savrul: null, ucus: false }); o.model.kok.visible = true; this.yaw = Math.PI / 2; this.pitch = .1; evreAyar(0); this.ui.duyuru('Yeniden kalk! Salonun başındasın', 'iyi', 2.5);

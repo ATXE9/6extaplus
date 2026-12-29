@@ -50,6 +50,7 @@ public class AnaEkran extends Activity {
         s.setAllowContentAccess(false);
         s.setSupportZoom(false);
         s.setTextZoom(100);
+        web.clearCache(true); // güncellemeden sonra eski dosya kalmasın
         web.setWebViewClient(new Istemci());
         setContentView(web);
         tamEkran();

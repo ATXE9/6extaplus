@@ -57,6 +57,7 @@ svg{fill:currentColor;display:block}
 .hik{text-align:center;justify-items:center;gap:14px;padding:26px}.hik p{font-size:17px;max-width:46ch}#bSaray{position:absolute;right:var(--sr);top:var(--ust);background:#8c1f36}#bDevamEt{width:min(440px,80vw);min-height:56px}#sonuc .satir{margin:0}
 #patron{position:absolute;top:var(--ust);left:50%;transform:translateX(-50%);width:min(38vw,340px);text-align:center;text-shadow:0 2px 0 #1d1038}#patron b{font:700 22px/1.1 Piksel,monospace;color:#ffd98a}#patron div{position:relative;height:16px;margin-top:3px;background:#1a1626e6;border:2px solid #e0a13a;border-radius:3px;overflow:hidden}#patD{position:absolute;inset:0;background:#b3264c;transform-origin:left;transition:transform .2s}#patron u{position:absolute;top:0;bottom:0;left:33%;width:2px;background:#e0a13a}#patron u:last-child{left:66%}
 .taht #duyuru{top:calc(var(--ust) + 46px);font-size:14px;padding:4px 12px}
+#surum{position:absolute;right:var(--sr);bottom:8px;font-size:13px;opacity:.8}
 /* ekranlar */
 .ekran{display:flex;align-items:center}
 #menu{padding:12px var(--sr) 12px max(34px,var(--sl));background:linear-gradient(90deg,#1d1038e6,#1d1038a8 38%,#1d103800 62%);overflow:hidden}
