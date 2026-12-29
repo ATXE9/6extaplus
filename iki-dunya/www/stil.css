@@ -52,6 +52,9 @@ svg{fill:currentColor;display:block}
 #bTakla{right:calc(var(--sr) + 194px);bottom:calc(var(--alt) + 56px);width:70px;height:70px;background:#4a6af0}#bTakla.bos{opacity:.5}#bTakla.tehlike:not(.bos){background:#ffd23f;color:#2a1206;animation:titre .25s infinite alternate}@keyframes titre{to{transform:scale(1.12)}}
 #insaU{display:flex;align-items:center;gap:14px}#insaU span{flex:1;font-size:16px}#insaU b{color:var(--turuncu)}#kartlar{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
 #kartlar div{background:var(--mor);border-radius:6px;padding:12px;display:flex;flex-direction:column;gap:5px}#kartlar b{font-size:16px}#kartlar i{font-style:normal;color:var(--turuncu);letter-spacing:3px}#kartlar p{font-size:13px;flex:1}#kartlar button{font-size:16px;font-family:Rubik;padding:0 4px}
+.saray #ray,.saray #kay,.saray #bombaD,.saray #bBomba{display:none}
+#goz{position:fixed;inset:0;pointer-events:none;z-index:2;overflow:hidden}#goz i{position:absolute;left:-10%;width:120%;height:0;background:#06030a}#goz i:first-child{top:0;border-radius:0 0 50% 50%}#goz i:last-child{bottom:0;border-radius:50% 50% 0 0}#goz.ac i{animation:goz 3.2s ease-in-out}@keyframes goz{0%,12%{height:62%}30%{height:36%}45%{height:60%}100%{height:0}}
+.hik{text-align:center;justify-items:center;gap:14px;padding:26px}.hik p{font-size:17px;max-width:46ch}#bSaray{position:absolute;right:var(--sr);top:var(--ust);background:#8c1f36}#bDevamEt{width:min(440px,80vw);min-height:56px}#sonuc .satir{margin:0}
 /* ekranlar */
 .ekran{display:flex;align-items:center}
 #menu{padding:12px var(--sr) 12px max(34px,var(--sl));background:linear-gradient(90deg,#1d1038e6,#1d1038a8 38%,#1d103800 62%);overflow:hidden}

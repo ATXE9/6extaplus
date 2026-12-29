@@ -12,3 +12,10 @@ Tuşlar: WASD, fareyle sürükle, Boşluk (zıpla/kanat), F (vur), E (bomba).
 
 İlk derlemede `android/test.keystore` oluşur ve depoya eklenmez. Farklı anahtarla imzalanan
 APK eskisinin üstüne kurulmaz; önce eski sürümü kaldırın veya aynı anahtarı kullanın.
+
+## Hiçhan'ın sarayı
+
+İki dünya çarpışınca çıkan "Devam Et" bu bölümü açar (`www/js/saray.js`). Ara sahne videoları
+`www/videos/` içine şu adlarla konunca kendiliğinden oynar, yoksa yerlerine kısa yazı çıkar:
+`kotu_evren.mp4` (saraydan önce), `taht_odasi.mp4` (25 muhafızdan sonra).
+Muhafızların görünüşü geçicidir. Hiçhan ile son savaş henüz yok.

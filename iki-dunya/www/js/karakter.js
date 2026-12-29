@@ -21,18 +21,22 @@ const GIYSI = {
     govde: [[0, .4, 0, .5, .46, .32, 0x1fb5ae], [0, .1, 0, .64, .2, .46, 0x1fb5ae], [0, -.07, 0, .74, .16, .56, 0x189a96], [0, -.16, 0, .76, .04, .58, 0xf6ead0], [0, .19, 0, .54, .07, .36, 0xf6ead0]] }),
   biz: i => { const m = [0x8a5a3c, 0x4f7a57, 0x5a6aa8, 0xa2474b, 0x7d5f9c][i % 5], s = [0x3a2a24, 0xc98a3a, 0x6b3b22, 0x2c2433, 0x8c4a2a][i % 5]; return { ten: [0xe8b48c, 0xc98f68, 0xf0c8a0][i % 3], kol: m, el: 0xe8b48c, bacak: 0x4a4258, ayak: 0x3a2a24,
     bas: [[0, .52, 0, .58, .13, .56, i % 2 ? 0xd9b45c : s], [0, .3, -.25, .54, .4, .06, s], ...(i % 2 ? [[0, .47, 0, .78, .05, .76, 0xd9b45c]] : [])], govde: [[0, .31, 0, .54, .62, .32, m], [0, .22, .17, .36, .42, .02, 0xe9dcc4], [0, .6, 0, .56, .08, .36, 0xf0a24a]] }; },
+  muhafiz: i => { const z = [0x2b2433, 0x3a2433, 0x241f2e, 0x3d1a2c][i], P = 0xe2d6c4, K = 0xff3b4e; return { ten: 0xe2d6c4, goz: K, kol: z, el: 0x1a1520, bacak: 0x1f1a28, ayak: 0x14101a, // geçici görünüş: animasyondaki muhafızlara göre değişecek
+    bas: [[0, .5, -.02, .6, .16, .58, z], [0, .28, -.27, .58, .5, .06, z], [0, .06, .24, .3, .1, .06, 0x1a1520], ...(i === 1 ? [[0, .62, -.05, .42, .14, .42, z]] : i === 2 ? [[-.34, .62, 0, .1, .34, .1, P], [.34, .62, 0, .1, .34, .1, P]] : i === 3 ? [[0, .74, 0, .1, .36, .3, K]] : [[0, .66, 0, .1, .2, .5, K]])],
+    govde: [[0, .31, 0, .56, .62, .34, z], [0, .34, .18, .18, .18, .04, K], [0, .05, 0, .6, .12, .4, 0x14101a], [-.36, .56, 0, .24, .16, .4, P], [.36, .56, 0, .24, .16, .4, P]] }; },
   rakip: i => { const m = [0x7a4fc0, 0xc25aa8, 0x3f4fae, 0x9a3f8c, 0x4c7fc4][i % 5]; return { ten: [0xf0c8a8, 0xb98260, 0xe0aa84][i % 3], kol: m, el: 0xf0c8a8, bacak: 0x26284f, ayak: 0x1b1a38,
     bas: [[0, .51, 0, .56, .12, .54, 0x2c2250], [0, .3, -.25, .56, .44, .07, 0x2c2250], [.2, .62, .12, .16, .1, .16, 0xff8fd0], [.2, .68, .12, .07, .06, .07, 0xffe26a], [-.12, .62, -.05, .13, .09, .13, 0xffe9f7]], govde: [[0, .31, 0, .54, .62, .32, m], [0, .12, 0, .6, .22, .38, m], [0, .24, 0, .57, .07, .36, 0xffb8f0]] }; },
 };
 const SG = {};
 const silahGeo = k => SG[k] ??= kutular({
   kilic: [[0, 0, .05, .06, .06, .26, 0x6e452d], [0, 0, .2, .26, .07, .06, 0x8c5a35], [0, 0, .6, .09, .05, .78, 0xd3a063], [0, 0, 1.02, .05, .05, .1, 0xe6bd86]],
+  pala: [[0, 0, .1, .07, .07, .4, 0x14101a], [0, .02, .62, .06, .16, .8, 0x6b5a78], [0, .1, .96, .06, .14, .22, 0xff3b4e]],
   balta: [[0, 0, .4, .07, .07, 1, 0x6e452d], [0, .16, .8, .08, .34, .26, 0x9a96b0], [0, .3, .8, .06, .08, .36, 0xd8d4ea]],
   arbalet: [[0, 0, .35, .1, .12, .8, 0x7a4a2c], [0, .04, .66, .78, .06, .08, 0xb07a4a], [-.36, .04, .56, .06, .05, .2, 0xb07a4a], [.36, .04, .56, .06, .05, .2, 0xb07a4a], [0, .09, .45, .03, .03, .7, 0xffe2a0]],
   kristal: [[0, 0, .3, .13, .16, .6, 0x4a4478], [0, .02, .7, .09, .09, .34, 0x7ff5ff], [0, .14, .32, .07, .1, .22, 0x7ff5ff], [0, -.14, .16, .09, .2, .1, 0x35305c]],
   cekic: [[0, 0, .3, .07, .07, .7, 0x6e452d], [0, 0, .62, .2, .3, .2, 0x8b88a4]],
 }[k]);
-let BG; export const bombaGeo = () => { // videodaki gibi siyah küp, parlayan kareler
+let KAG, BG; export const bombaGeo = () => { // videodaki gibi siyah küp, parlayan kareler
   if (BG) return BG; const l = [[0, 0, 0, .8, .8, .8, 0x1c1a22]], T = 0xffb08a, k = .19;
   for (const s of [-1, 1]) for (const [a, b] of [[-k, k], [k, -k]]) l.push([a, b, s * .4, .24, .24, .05, T], [s * .4, a, b, .05, .24, .24, T], [a, s * .4, b, .24, .05, .24, T]);
   return BG = kutular(l);
@@ -48,16 +52,17 @@ export class Model {
   constructor(tur, i = 0) {
     const g = GIYSI[tur](i); this.kok = new THREE.Group(); this.ic = new THREE.Group(); this.ic.rotation.order = 'YXZ'; this.kok.add(this.ic); this.mat = new THREE.MeshLambertMaterial({ vertexColors: true });
     const p = (l, x, y, z) => { const m = new THREE.Mesh(kutular(l), this.mat); m.position.set(x, y, z); this.ic.add(m); return m; };
-    this.govde = p(g.govde, 0, .7, 0); this.bas = p([...yuz(g.ten), ...g.bas], 0, 1.34, 0);
+    this.govde = p(g.govde, 0, .7, 0); this.bas = p([...yuz(g.ten, g.goz), ...g.bas], 0, 1.34, 0);
     const kol = [[0, -.2, 0, .19, .44, .22, g.kol], [0, -.5, 0, .17, .16, .19, g.el]], ba = [[0, -.27, 0, .23, .5, .25, g.bacak], [0, -.6, .03, .25, .2, .31, g.ayak]];
     this.kolL = p(kol, .38, 1.28, 0); this.kolR = p(kol, -.38, 1.28, 0); this.bacL = p(ba, .14, .7, 0); this.bacR = p(ba, -.14, .7, 0);
     this.el = new THREE.Mesh(silahGeo('kilic'), this.mat); this.el.position.set(0, -.52, .08); this.kolR.add(this.el);
     const dost = tur === 'oyuncu' || tur === 'biz'; this.kanat = [1, -1].map(s => { const m = new THREE.Mesh(kanatGeo(dost, s), Model.kMat ??= new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: .92 })); m.position.set(s * .1, 1.22, -.24); m.visible = false; this.ic.add(m); return m; }); this.ac = 0; this.yat = 0;
     this.golge = new THREE.Mesh(Model.gGeo ??= new THREE.CircleGeometry(.42, 10).rotateX(-Math.PI / 2), Model.gMat ??= new THREE.MeshBasicMaterial({ color: 0x0a0618, transparent: true, opacity: .38, depthWrite: false })); this.kok.add(this.golge);
     this.can = new THREE.Group(); const sp = (c, s) => { const q = new THREE.Sprite(new THREE.SpriteMaterial({ color: c, fog: false, depthTest: true })); q.scale.set(s, .1, 1); return q; };
-    this.canA = sp(0x1a1230, .96); this.canB = sp(tur === 'lider' || tur === 'rakip' ? 0xff6f91 : 0x7fe08a, .9); this.canB.renderOrder = 2; this.canA.renderOrder = 1; this.can.add(this.canA, this.canB); this.can.position.y = 2.35; this.kok.add(this.can); this.can.visible = false;
+    this.canA = sp(0x1a1230, .96); this.canB = sp(tur === 'lider' || tur === 'rakip' || tur === 'muhafiz' ? 0xff6f91 : 0x7fe08a, .9); this.canB.renderOrder = 2; this.canA.renderOrder = 1; this.can.add(this.canA, this.canB); this.can.position.y = 2.35; this.kok.add(this.can); this.can.visible = false;
     this.faz = Math.random() * 6;
   }
+  kalkan(a) { if (a && !this.ka) { this.ka = new THREE.Mesh(KAG ??= kutular([[0, 0, 0, .95, 1.25, .1, 0x3a2f48], [0, 0, .06, .7, 1, .05, 0xe2d6c4], [0, 0, .1, .24, .34, .05, 0xff3b4e]]), this.mat); this.ka.position.set(.2, .95, .5); this.ic.add(this.ka); } if (this.ka) this.ka.visible = a; }
   silah(k) { if (this.sk !== k) { this.sk = k; this.el.geometry = silahGeo(k); } }
   guncelle(v, dt, zemin) {
     const hiz = Math.hypot(v.vx, v.vz); this.faz += dt * hiz * 2.3; const s = Math.sin(this.faz) * Math.min(1, hiz / 3) * .85;
@@ -76,6 +81,6 @@ export class Model {
     this.mat.emissive.setHex(v.isabet > 0 ? 0x9a1f2c : v.koruma > 0 && (v.koruma * 8 | 0) % 2 ? 0x444466 : 0);
     const o = v.can / v.canMax; this.can.visible = !v.oyuncu && o < .999 && v.can > 0; this.canB.scale.x = .9 * Math.max(.01, o);
   }
-  sil() { this.kok.traverse(o => { if (o.geometry && o !== this.golge && o !== this.el && !this.kanat.includes(o) && o.isMesh) o.geometry.dispose(); }); this.mat.dispose(); this.canA.material.dispose(); this.canB.material.dispose(); this.kok.removeFromParent(); }
+  sil() { this.kok.traverse(o => { if (o.geometry && o !== this.golge && o !== this.el && o !== this.ka && !this.kanat.includes(o) && o.isMesh) o.geometry.dispose(); }); this.mat.dispose(); this.canA.material.dispose(); this.canB.material.dispose(); this.kok.removeFromParent(); }
 }
 export { silahGeo };

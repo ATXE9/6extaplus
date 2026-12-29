@@ -10,7 +10,8 @@ export const HALKA = [[80, 23, 32.5], [96, 28, 40], [112, 25, 27], [128, 29, 37]
 export const PIST = [{ x: 60.5, z: 32.5 }, { x: 163.5, z: 32.5 }]; // kalkış ve iniş yerleri
 
 const T = { BOS: 0, CIM: 1, TOPRAK: 2, TAS: 3, KAR: 4, TAHTA: 5, KUTUK: 6, CATI: 7, FENER: 8, YAPRAK: 9, YOL: 10,
-  CICEK: 11, PENCERE: 12, CAM: 13, KREM: 14, MORCATI: 15, PLATFORM: 16, PEMBE: 18, MORKUTUK: 19, SAMAN: 20 };
+  CICEK: 11, PENCERE: 12, CAM: 13, KREM: 14, MORCATI: 15, PLATFORM: 16, PEMBE: 18, MORKUTUK: 19, SAMAN: 20,
+  ZIFT: 21, KEMIK: 22, KOR: 23, KARADUVAR: 24, KAPI: 25, HALI: 26 };
 // [bizim taraf, rakip taraf]
 const RENK = {
   1: [0x6f7d4a, 0x2f7a63], 2: [0x6b4a3c, 0x4a3560], 3: [0x77708c, 0x4d4a78], 4: [0xeeeaff, 0xeeeaff],
@@ -18,9 +19,10 @@ const RENK = {
   9: [0x3f6b56, 0xb65fd0], 10: [0xa98a72, 0x8d84b8], 11: [0xf2a65a, 0xff9ad8], 12: [0xffdf8c, 0xffe8a8],
   13: [0x2f5a50, 0xe57fc4], 14: [0xf1e4c8, 0xe9dcef], 15: [0x5b3f9c, 0x6a48b8], 16: [0xcabfe0, 0xb7b4ec],
   18: [0xe57fc4, 0xf4a3da], 19: [0x5a3d63, 0x5a3d63], 20: [0xd9b45c, 0xd9b45c],
+  21: [0x5a5068, 0x5a5068], 22: [0xe2d6c4, 0xe2d6c4], 23: [0xff4a50, 0xff4a50], 24: [0x46384f, 0x46384f], 25: [0x8c1f36, 0x8c1f36], 26: [0x9c2440, 0x9c2440],
 };
 export const BLOK = T;
-const ISIYAN = new Set([T.FENER, T.PENCERE]);
+const ISIYAN = new Set([T.FENER, T.PENCERE, T.KOR]);
 
 const izgara = new Uint8Array(NX * NZ * NY);
 const durak = new Int16Array(NX * NZ);                 // sütunda ayakta durulan y, yoksa -1
@@ -37,6 +39,9 @@ function gurultu(x, z, s) {
 }
 
 let isiklar = [];
+// ---- Hiçhan'ın sarayı ----
+let saray = false; export const sarayMod = a => { saray = a; };
+export const SARAY = [{ x0: 30, x1: 50, z0: 20, z1: 44 }, { x0: 50, x1: 76, z0: 18, z1: 46 }, { x0: 76, x1: 106, z0: 14, z1: 50 }];
 function sutunHesapla(x, z) {
   let s = -1;
   for (let y = 1; y < NY - 2; y++) if (blok(x, y - 1, z) && !blok(x, y, z) && !blok(x, y + 1, z)) { s = y; break; }
@@ -152,6 +157,29 @@ export function dunyaKur() {
   for (let x = 0; x < NX; x++) for (let z = 0; z < NZ; z++) sutunHesapla(x, z);
 }
 
+function sarayKur() {
+  izgara.fill(0); isiklar = [];
+  const dolgu = (x0, x1, y0, y1, z0, z1, t) => { for (let x = x0; x <= x1; x++) for (let z = z0; z <= z1; z++) for (let y = y0; y <= y1; y++) koy(x, y, z, t); };
+  // uyanılan yer: köyden kopmuş bir parça
+  for (let x = 3; x < 23; x++) for (let z = 21; z < 45; z++) { const d = Math.hypot((x - 12) / 9.5, (z - 32.5) / 10.5) + (gurultu(x / 3, z / 3, 4) - .5) * .35; if (d > 1) continue; for (let y = GY - 1 - Math.floor((1 - d) * 9 + karma(x, z, 2) * 2); y <= GY; y++) koy(x, y, z, y === GY ? T.CIM : y > GY - 3 ? T.TOPRAK : T.TAS); }
+  for (let i = 0; i < 6; i++) for (let y = 1; y < 5; y++) if (y < 4 - i * .55 + karma(i, y, 1) * 2) { koy(7 + i, GY + y, 25, i ? T.TAHTA : T.KUTUK); if (i < 5) koy(7, GY + y, 25 + i, i === 2 && y === 2 ? T.PENCERE : T.TAHTA); }
+  for (let y = 1; y < 6; y++) koy(9, GY + y, 40, T.MORKUTUK); for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) for (let k = -2; k <= 2; k++) if (Math.hypot(i, j, k) < 2.5 && i + k < 2) koy(9 + i, GY + 6 + j, 40 + k, T.PEMBE);
+  for (let x = 19; x <= 30; x++) for (let z = 29; z <= 35; z++) if (Math.abs(z - 32) < 3 || karma(x, z, 9) < .5) dolgu(x, x, GY - 1 - (karma(x, z, 3) * 3 | 0), GY, z, z, Math.abs(z - 32) < 2 ? T.KEMIK : T.ZIFT);
+  for (const [n, h] of SARAY.entries()) {
+    for (let x = h.x0; x <= h.x1; x++) for (let z = h.z0; z <= h.z1; z++) {
+      const kx = x === h.x0 || x === h.x1, kz = z === h.z0 || z === h.z1, alt = 3 + (gurultu(x / 4, z / 4, 6) * 9 | 0); dolgu(x, x, Math.max(0, GY - alt), GY - 1, z, z, T.KARADUVAR);
+      koy(x, GY, z, Math.abs(z - 32) < 2 ? T.HALI : (x + z) % 7 === 0 ? T.KEMIK : T.ZIFT);
+      if (!kx && !kz) continue; const yuk = 9 + (karma(x + z, 1, 8) * 2.4 | 0);
+      for (let y = 1; y <= yuk; y++) { // duvarlar çalınmış evren parçalarıyla örülü
+        const g = gurultu((x + z) / 3.2, y / 2.6, 20 + n), c = gurultu((x + z) / 6, y / 5, 40 + n); let t = g > .72 ? [T.TAHTA, T.CATI, T.CIM, T.PEMBE, T.MORCATI, T.KREM][c * 6 | 0] : T.KARADUVAR; if (y === 1 || y === 8) t = T.KEMIK; if (y === 5 && (x + z) % 6 === 0) t = T.KOR; koy(x, GY + y, z, t); }
+      if (kx ? (z % 6 === 0) : (x % 6 === 0)) isiklar.push([x + .5, GY + 5.5, z + .5, 7]);
+    }
+    for (let x = h.x0 + 6; x < h.x1 - 3; x += 7) for (const z of [h.z0 + 6, h.z1 - 7]) { dolgu(x, x + 1, GY + 1, GY + 7, z, z + 1, T.KEMIK); dolgu(x, x + 1, GY + 4, GY + 4, z, z + 1, T.KOR); dolgu(x - 1, x + 2, GY + 8, GY + 8, z - 1, z + 2, T.KARADUVAR); isiklar.push([x + 1, GY + 4.5, z + 1, 8]); }
+  }
+  for (const [i, x] of [30, 50, 76, 106].entries()) { dolgu(x, x, GY + 1, GY + 7, 29, 35, T.KEMIK); dolgu(x, x, GY + 1, GY + 6, 30, 34, i ? T.KAPI : 0); if (i) koy(x, GY + 4, 32, T.KOR); isiklar.push([x - .5, GY + 4, 32.5, 9]); }
+  for (let x = 0; x < NX; x++) for (let z = 0; z < NZ; z++) sutunHesapla(x, z);
+}
+
 // ---- Görüntü: 16x16'lık parçalar, yüzey ayıklama, köşe gölgesi ve pişmiş fener ışığı ----
 let doku;
 function blokDokusu() {
@@ -175,7 +203,7 @@ const TON = [[1.0, .84, .92], [.74, .82, 1.12]];
 const dolu = (x, y, z) => { const t = blok(x, y, z); return t ? 1 : 0; };
 
 function parcaGeo(px, pz) {
-  const P = [], C = [], U = [], X = []; let n = 0; const taraf = px * 16 >= ORTA ? 1 : 0, ton = TON[taraf];
+  const P = [], C = [], U = [], X = []; let n = 0; const taraf = px * 16 >= ORTA ? 1 : 0, ton = saray ? [.92, .8, .98] : TON[taraf], sic = saray ? [1.15, .42, .4] : [1, .72, taraf ? .75 : .34];
   const yakin = isiklar.filter(i => Math.abs(i[0] - px * 16 - 8) < 18 && Math.abs(i[2] - pz * 16 - 8) < 18);
   for (let y = 0; y < NY; y++) for (let z = pz * 16; z < pz * 16 + 16; z++) for (let x = px * 16; x < px * 16 + 16; x++) {
     const t = blok(x, y, z); if (!t) continue;
@@ -193,7 +221,7 @@ function parcaGeo(px, pz) {
         ao.push(q);
         let L = 0; for (const i2 of yakin) { const d = Math.hypot(vx - i2[0], vy - i2[1], vz - i2[2]); if (d < i2[3]) L += (1 - d / i2[3]) ** 2; }
         L = Math.min(L, .8); const par = f.p * (.55 + q * .15) * .86;
-        C.push(Math.min(1, r * (par * ton[0] + L * 1.0)), Math.min(1, g * (par * ton[1] + L * .72)), Math.min(1, b * (par * ton[2] + L * (taraf ? .75 : .34))));
+        C.push(Math.min(1, r * (par * ton[0] + L * sic[0])), Math.min(1, g * (par * ton[1] + L * sic[1])), Math.min(1, b * (par * ton[2] + L * sic[2])));
       }
       if (ao[0] + ao[2] > ao[1] + ao[3]) X.push(n, n + 1, n + 2, n, n + 2, n + 3); else X.push(n + 1, n + 2, n + 3, n + 1, n + 3, n); n += 4;
     }
@@ -215,10 +243,11 @@ export class DunyaGoruntu {
     for (let i = 0; i < 100; i++) { const siper = i < 20, a = karma(i, 1, 3) * 6.283, b = siper ? 3.2 + karma(i, 4, 3) * 2.6 : .8 + karma(i, 4, 3) ** 2 * 5, r = siper ? 12 + karma(i, 2, 3) * 6 : 17 + karma(i, 2, 3) * 34; // ilk 20 kaya rotanın kenarında siper olur
       const x = siper ? 72 + i * 4.2 : 66 + karma(i, 3, 3) * 92, y = 22 + Math.sin(a) * r * .8; let z = 32 + Math.cos(a) * r; while (HALKA.some(h => Math.hypot(h[0] - x, h[1] - y, h[2] - z) < b * .62 + 4.5)) z += z < 32 ? -1 : 1; // halkaların önü açık kalsın
       this.kayaB.push({ x, y, z, b, r: b * .62, h: (karma(i, 5, 3) - .5) * (siper ? .4 : 1) }); this.kaya.setColorAt(i, renk.setHex(R[i % 5])); }
+    this.kayaD = this.kayaB; this.kayaS = this.kayaB.map((k, i) => ({ x: -20 + karma(i, 1, 30) * 150, y: 2 + karma(i, 2, 30) * 42, z: 32 + (i % 2 ? 1 : -1) * (30 + karma(i, 3, 30) * 45), b: 1.5 + karma(i, 4, 30) * 7, r: 0, h: k.h })); // sarayın çevresinde süzülen evren parçaları
     this.m = new THREE.Matrix4(); this.q = new THREE.Quaternion(); this.e = new THREE.Euler(); this.p = new THREE.Vector3(); this.s = new THREE.Vector3();
   }
   kur() {
-    dunyaKur(); for (const m of this.parca.values()) { m.geometry.dispose(); m.removeFromParent(); } this.parca.clear(); this.kirli.clear();
+    saray ? sarayKur() : dunyaKur(); this.kayaB = saray ? this.kayaS : this.kayaD; for (const m of this.parca.values()) { m.geometry.dispose(); m.removeFromParent(); } this.parca.clear(); this.kirli.clear();
     for (let x = 0; x < NX / 16; x++) for (let z = 0; z < NZ / 16; z++) this.parcaCiz(x, z);
    
   }
@@ -233,9 +262,9 @@ export class DunyaGoruntu {
     const e = (a, b) => { if (a >= 0 && b >= 0 && a < NX && b < NZ) this.kirli.add((a >> 4) + ',' + (b >> 4)); };
     e(x, z); e(x - 1, z); e(x + 1, z); e(x, z - 1); e(x, z + 1);
   }
-  kayaCarp(x, y, z, r) { if (x < ADA0 || x > ADA1) return null; for (const k of this.kayaB) { const R = k.r + r, a = x - k.x, b = y - k.y, c = z - k.z; if (a < R && a > -R && b < R && b > -R && c < R && c > -R && a * a + b * b + c * c < R * R) return k; } return null; }
+  kayaCarp(x, y, z, r) { if (saray || x < ADA0 || x > ADA1) return null; for (const k of this.kayaB) { const R = k.r + r, a = x - k.x, b = y - k.y, c = z - k.z; if (a < R && a > -R && b < R && b > -R && c < R && c > -R && a * a + b * b + c * c < R * R) return k; } return null; }
   kayaArkasi(a, b) { // iki nokta arasını kaya kapatıyor mu
-    const dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z, L = dx * dx + dy * dy + dz * dz || 1;
+    if (saray) return false; const dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z, L = dx * dx + dy * dy + dz * dz || 1;
     for (const k of this.kayaB) { const t = Math.min(1, Math.max(0, ((k.x - a.x) * dx + (k.y - a.y - 1) * dy + (k.z - a.z) * dz) / L)); if ((a.x + dx * t - k.x) ** 2 + (a.y + 1 + dy * t - k.y) ** 2 + (a.z + dz * t - k.z) ** 2 < k.r * k.r * .8) return true; } return false; }
   guncelle(kay, t) { // kay: rakip dünyanın görsel uzaklığı
     for (const k of this.kirli) { this.kirli.delete(k); const [a, b] = k.split(',').map(Number); this.parcaCiz(a, b); break; } // karede en çok bir parça
@@ -305,7 +334,7 @@ export function bosYer(taraf, enAz = 6, enCok = 24) { // düz zeminde rastgele, 
 
 // ---- Gökyüzü ve gezegenler ----
 const yumusak = a => { a = Math.min(1, Math.max(0, a)); return a * a * (3 - 2 * a); };
-const GOK = [{ ust: 0x2b1a55, orta: 0x8a4a9e, ufuk: 0xf09a7a }, { ust: 0x060a26, orta: 0x16205a, ufuk: 0x4a3f93 }];
+const GOK = [{ ust: 0x2b1a55, orta: 0x8a4a9e, ufuk: 0xf09a7a }, { ust: 0x060a26, orta: 0x16205a, ufuk: 0x4a3f93 }, { ust: 0x0d0616, orta: 0x3d0f33, ufuk: 0xa8323f }];
 function gezegenGeo(rakip) { // videolardaki bloklu gezegenler
   const R = 15, P = [], C = [], X = []; let n = 0; const ic = (x, y, z) => x * x + y * y + z * z <= R * R;
   const gun = rakip ? [-.55, .45, .5] : [.55, .45, .5], c = new THREE.Color();
@@ -340,10 +369,10 @@ export class Gokyuzu {
   }
   guncelle(kam, ilerleme, t, k) { // ilerleme 0-1: maçın geçen kısmı, k 0-1: hangi evrendeyiz
     const uzay = Math.sin(k * Math.PI) ** .7, tehlike = Math.max(0, (ilerleme - .7) / .3) * .45;
-    for (const n of ['ust', 'orta', 'ufuk']) this.u[n].value.copy(this.a.setHex(GOK[0][n])).lerp(this.b.setHex(GOK[1][n]), k).lerp(this.kor, n === 'ust' ? tehlike * .3 : tehlike).lerp(this.b.setHex(0x05030f), uzay * .93);
+    for (const n of ['ust', 'orta', 'ufuk']) this.u[n].value.copy(this.a.setHex(GOK[saray ? 2 : 0][n])).lerp(this.b.setHex(GOK[1][n]), k).lerp(this.kor, n === 'ust' ? tehlike * .3 : tehlike).lerp(this.b.setHex(0x05030f), uzay * .93);
     this.sahne.fog.color.copy(this.u.ufuk.value).lerp(this.u.orta.value, .35);
     this.yildiz.material.opacity = .35 + Math.max(k * .6, uzay * .65); this.kok.position.copy(kam.position);
     const b = 1.1 + 6.2 * ilerleme ** 1.35, y = .27 + .13 * ilerleme;
-    this.gez.forEach((g, i) => { const s = i ? -1 : 1; const gor = yumusak(i ? (k - .62) / .3 : (.38 - k) / .3 + .01); g.visible = gor > .01; for (const c of g.children) c.material.opacity = gor; g.position.set(Math.cos(y) * 300 * s, Math.sin(y) * 300, -70 * s * (1 - ilerleme * .8)); g.scale.setScalar(b * (1 + (i ? 1 - k : k) * .7)); g.rotation.y = Math.sin(t * .03) * .25 + (i ? .5 : -.5); });
+    this.gez.forEach((g, i) => { const s = i ? -1 : 1; const gor = yumusak(i ? (k - .62) / .3 : (.38 - k) / .3 + .01); g.visible = gor > .01 && !saray; for (const c of g.children) c.material.opacity = gor; g.position.set(Math.cos(y) * 300 * s, Math.sin(y) * 300, -70 * s * (1 - ilerleme * .8)); g.scale.setScalar(b * (1 + (i ? 1 - k : k) * .7)); g.rotation.y = Math.sin(t * .03) * .25 + (i ? .5 : -.5); });
   }
 }
