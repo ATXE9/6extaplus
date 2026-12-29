@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#1d1038">
+<title>İki Dünya</title>
+<link rel="stylesheet" href="stil.css">
+</head>
+<body>
+<canvas id="sahne"></canvas>
+<div id="dokun"></div>
+
+<div id="hud" hidden>
+  <div id="kizar"></div>
+  <div id="ust">
+    <div id="ray"><i id="gA"></i><i id="gB"></i></div>
+    <b id="sure">10:00</b><span id="evre">Hazırlık</span>
+  </div>
+  <div id="sol">
+    <div id="canK"><i id="canD"></i><b id="canY">100</b></div>
+    <div id="kay"><svg viewBox="0 0 16 16"><path fill="#74e8f0" d="M7 1h3v3h2v7h-2v4H6v-4H4V4h3z"/><path fill="#c8fbff" d="M7 3h1v7H7z"/></svg><span id="kaySay">0/8</span><span id="guc">Güç 0</span></div>
+  </div>
+  <button id="bDur" aria-label="Duraklat"><svg viewBox="0 0 16 16"><path d="M3 2h4v12H3zM9 2h4v12H9z"/></svg></button>
+  <div id="bombaD"></div>
+  <div id="duyuru" role="status"></div>
+  <div id="isaret"></div>
+  <div id="nisan"></div>
+  <div id="silahlar"></div>
+  <div id="joy"><i id="topuz"></i></div>
+  <button class="dug" id="bVur"><svg viewBox="0 0 16 16"><path d="M12 1h3v3l-7 7-3-3zM3 8l5 5-1 1-2-1-3 3-2-2 3-3-1-2z"/></svg><span>Vur</span></button>
+  <button class="dug" id="bZipla"><svg viewBox="0 0 16 16"><path d="M8 1l6 6h-3v4H5V7H2zM5 13h6v2H5z"/></svg><span id="ziplaY">Zıpla</span></button>
+  <button class="dug" id="bBomba"><i id="cozD"></i><svg viewBox="0 0 16 16"><path d="M2 5h11v11H2zM10 1h4v2h-2v2h-2z"/><path class="ic" d="M4 7h3v3H4zM8 11h3v3H8z"/></svg><span id="bombaY">Bomba</span></button>
+  <div id="olu" hidden><b>Yere serildin</b><span id="oluS"></span></div>
+</div>
+
+<section id="menu" class="ekran">
+  <div class="kol">
+    <h1><span>İki</span> <span>Dünya</span></h1>
+    <p id="slogan">Onlar bizi yok etmeden bombayı öbür evrene uçur.</p>
+    <button class="ana" id="bOyna">Oyna</button>
+    <div class="satir" id="zorluk" role="radiogroup" aria-label="Bot zorluğu"><button data-z="kolay">Kolay</button><button data-z="normal">Normal</button><button data-z="zor">Zor</button></div>
+    <p id="zorA"></p>
+    <div class="satir alt"><button id="bTest" aria-pressed="false"></button><button id="bMuzik" aria-pressed="true"></button><button id="bNasil">Nasıl oynanır</button></div>
+  </div>
+</section>
+
+<section id="nasil" class="ekran perde" hidden><div class="kutu genis">
+  <h2>Nasıl oynanır</h2>
+  <div class="iki"><ul><li><b>Sol yarı</b> yürü</li><li><b>Sağ yarı</b> kamerayı çevir</li><li><b>Vur</b> basılı tutarsan sürekli vurur, kaydırırsan nişan döner</li><li><b>Bomba</b> al, bırak, kur. Rakip bombayı çözmek için basılı tut</li><li><b>Uçmak için</b> zıpla, havadayken tekrar Zıpla. Baktığın yöne uçarsın, basılı tutunca hızlanırsın, joystick geri: fren</li><li><b>Silah kutuları</b> dokununca silah değişir</li></ul>
+  <ul><li><b>10:00</b> Evlerdeki silahları, köydeki odun ve cevheri topla</li><li><b>5:00</b> Dünyalar yaklaşır, bloklar düşer, kanatlar açılır</li><li><b>3:00</b> Bomba atölyede hazır. Rakip merkeze kur, 10 saniye koru</li><li>Taşırken <b>3 kez</b> vurulursan bomba düşer</li><li><b>0:00</b> Dünyalar çarpışır, iki taraf da yok olur</li></ul></div>
+  <button class="ana kucuk" id="bAnla">Anladım</button></div></section>
+
+<section id="dur" class="ekran perde" hidden><div class="kutu"><h2>Duraklatıldı</h2><button class="ana kucuk" id="bDevam">Devam et</button><button id="bYeni2">Yeniden Başla</button><button id="bMuzik2" aria-pressed="true"></button><button id="bMenu2">Ana Menü</button></div></section>
+
+<section id="son" hidden><video id="video" playsinline webkit-playsinline preload="auto"></video><button id="bGec" hidden>Geç</button>
+  <div id="sonuc" hidden><h2 id="sonB"></h2><p id="sonA"></p><div class="satir"><button class="ana kucuk" id="bYeni">Yeniden Başla</button><button id="bMenu">Ana Menü</button></div></div></section>
+<div id="flas"></div>
+<div id="cevir"><svg viewBox="0 0 24 16"><path d="M1 2h22v12H1zM4 4v8h15V4z"/></svg><p>Telefonunu yan çevir</p></div>
+<div id="yukle"><b>İki Dünya</b><span id="yukY">Bloklar diziliyor…</span></div>
+<script type="module" src="js/ana.js"></script>
+</body>
+</html>
