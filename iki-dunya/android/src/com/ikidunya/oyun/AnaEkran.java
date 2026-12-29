@@ -1,6 +1,7 @@
 package com.ikidunya.oyun;
 
 import android.app.Activity;
+import android.graphics.Bitmap;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
@@ -9,6 +10,7 @@ import android.view.WindowInsetsController;
 import android.view.WindowManager;
 import android.webkit.RenderProcessGoneDetail;
 import android.webkit.ValueCallback;
+import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
@@ -52,6 +54,9 @@ public class AnaEkran extends Activity {
         s.setTextZoom(100);
         web.clearCache(true); // güncellemeden sonra eski dosya kalmasın
         web.setWebViewClient(new Istemci());
+        web.setWebChromeClient(new WebChromeClient() { // video açılırken çıkan gri oynatma simgesi yerine saydam resim
+            @Override public Bitmap getDefaultVideoPoster() { return Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888); }
+        });
         setContentView(web);
         tamEkran();
         web.loadUrl(KOK + "index.html");

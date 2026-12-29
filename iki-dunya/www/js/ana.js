@@ -28,12 +28,12 @@ function sonOynat(tur) { if (tur === 'carpisma' && !kayit('saray')) kayit('saray
 function videoOynat(tur, sonra) {
   const n = ++sonIs, v = $('video'); let bitti = false, sonK = -1, takili = 0; $('hud').hidden = true; $('son').hidden = false; $('sonuc').hidden = true; $('bGec').hidden = true; $('flas').classList.remove('ac'); sesDurdur();
   const bitir = () => { if (bitti || n !== sonIs) return; bitti = true; clearInterval(bekci); v.pause(); $('bGec').hidden = true; sonra(); };
-  v.muted = false; v.src = blob[tur] || 'videos/' + VIDEO[tur]; v.currentTime = 0; v.onended = bitir; v.onerror = bitir; $('bGec').onclick = bitir;
+  v.classList.remove('hazir'); v.ontimeupdate = () => { if (n === sonIs && v.currentTime > 0) { v.classList.add('hazir'); v.ontimeupdate = null; } }; v.muted = false; v.src = blob[tur] || 'videos/' + VIDEO[tur]; v.currentTime = 0; v.onended = bitir; v.onerror = bitir; $('bGec').onclick = bitir;
   v.play().catch(() => { v.muted = true; return v.play(); }).catch(bitir);
   setTimeout(() => { if (!bitti && n === sonIs) $('bGec').hidden = false; }, 2000);
   clearInterval(bekci); bekci = setInterval(() => { if (document.hidden) return; if (v.currentTime === sonK) { if (++takili >= 8) bitir(); } else { takili = 0; sonK = v.currentTime; } }, 500); // video takılırsa oyuncu ekranda kalmasın
 }
-function sonKapat() { sonIs++; clearInterval(bekci); const v = $('video'); v.onended = v.onerror = null; v.pause(); v.removeAttribute('src'); v.load(); $('son').hidden = true; sesSurdur(); }
+function sonKapat() { sonIs++; clearInterval(bekci); const v = $('video'); v.onended = v.onerror = v.ontimeupdate = null; v.classList.remove('hazir'); v.pause(); v.removeAttribute('src'); v.load(); $('son').hidden = true; sesSurdur(); }
 
 // ---- arayüz (oyun.js buradan haber verir) ----
 let dt1 = 0, kz = 0, bekleyenSon = 0;
