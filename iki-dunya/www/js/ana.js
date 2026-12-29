@@ -60,7 +60,7 @@ function hud() {
   yaz($('kaySay'), `${g.kaynak % KAYNAK_SEVIYE}/${KAYNAK_SEVIYE}`); yaz($('guc'), 'Güç ' + g.seviye);
   const [b, r] = g.bomba, hal = q => q.hal === 'tasinan' ? (q.tasiyan.oyuncu ? `sende ${'■'.repeat(q.tutus)}` : 'taşınıyor') : q.hal === 'kurulu' ? `${Math.ceil(q.fitil)} sn` : HAL[q.hal], bs = hal(b) + '|' + hal(r); if ($('bombaD')._b !== bs) { $('bombaD')._b = bs; $('bombaD').innerHTML = `<b>Bombamız</b> ${hal(b)}<br><b class="r">Rakip bomba</b> ${hal(r)}`; }
   const is = g.bombaIsi, bb = $('bBomba'); bb.classList.toggle('hazir', !!is && is !== 'birak'); bb.classList.toggle('coz', is === 'coz'); yaz($('bombaY'), is ? IS[is] : 'Bomba'); $('cozD').style.transform = `scaleY(${is === 'coz' ? r.coz : 0})`;
-  yaz($('ziplaY'), o.ucus ? 'Hızlan' : !o.yerde && g.evre >= 1 ? 'Kanat aç' : 'Zıpla'); $('bZipla').classList.toggle('kanat', !o.yerde && g.evre >= 1);
+  yaz($('ziplaY'), o.ucus ? 'Hızlan' : !o.yerde ? 'Kanat aç' : 'Zıpla'); $('bZipla').classList.toggle('kanat', !o.yerde);
   const n = $('nisan'); n.style.display = SILAH[o.silah].mermi ? '' : 'none'; n.classList.toggle('kilit', !!g.nisan); $('olu').hidden = o.can > 0; if (o.can <= 0) yaz($('oluS'), `${Math.ceil(Math.max(0, o.dogus))} saniye sonra köyde uyanırsın`);
   const sk = o.silahlar.join() + o.silah; if ($('silahlar')._k !== sk) { $('silahlar')._k = sk; $('silahlar').innerHTML = o.silahlar.map(s => `<button data-k="${s}" class="${s === o.silah ? 'sec' : ''}">${SILAH[s].ad}</button>`).join(''); }
   const l = [], T = '#ffa63d', P = '#ff6fce'; // yön işaretleri

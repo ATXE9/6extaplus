@@ -1,9 +1,9 @@
 // Dokunmatik kontrol. Sol yarı: joystick. Sağ yarı: kamera. Düğmeler kendi parmağını tutar;
 // VUR düğmesine basılıyken parmak kaydırılırsa kamera da döner. Bilgisayarda klavye ve fare çalışır.
 const $ = i => document.getElementById(i);
-export const giris = { x: 0, y: 0, donX: 0, donY: 0, vur: false, zipla: false, bomba: false, bombaBas: false, kilit: true };
+export const giris = { x: 0, y: 0, donX: 0, donY: 0, vur: false, zipla: false, ziplaBas: 0, bomba: false, bombaBas: false, kilit: true };
 const tus = new Set(); let jid = null, kid = null, jx = 0, jy = 0, kx = 0, ky = 0, vid = null, vx = 0, vy = 0;
-export function sifirla() { jid = kid = vid = null; tus.clear(); Object.assign(giris, { x: 0, y: 0, donX: 0, donY: 0, vur: false, zipla: false, bomba: false, bombaBas: false }); const t = $('topuz'); if (t) t.style.transform = ''; $('joy').classList.remove('acik'); $('joy').style.cssText = ''; for (const b of document.querySelectorAll('.dug')) b.classList.remove('bas'); }
+export function sifirla() { jid = kid = vid = null; tus.clear(); Object.assign(giris, { x: 0, y: 0, donX: 0, donY: 0, vur: false, zipla: false, ziplaBas: 0, bomba: false, bombaBas: false }); const t = $('topuz'); if (t) t.style.transform = ''; $('joy').classList.remove('acik'); $('joy').style.cssText = ''; for (const b of document.querySelectorAll('.dug')) b.classList.remove('bas'); }
 const JR = 52;
 export function kontrolKur() {
   const alan = $('dokun'), joy = $('joy'), top = $('topuz');
@@ -23,10 +23,10 @@ export function kontrolKur() {
     const k = e => { b.classList.remove('bas'); birak2?.(e); }; b.addEventListener('pointerup', k); b.addEventListener('pointercancel', k); };
   dug('bVur', e => { giris.vur = true; vid = e.pointerId; vx = e.clientX; vy = e.clientY; }, () => { giris.vur = false; vid = null; });
   $('bVur').addEventListener('pointermove', e => { if (e.pointerId === vid) { giris.donX += e.clientX - vx; giris.donY += e.clientY - vy; vx = e.clientX; vy = e.clientY; } });
-  dug('bZipla', () => { giris.zipla = true; }, () => { giris.zipla = false; });
+  dug('bZipla', () => { giris.zipla = true; giris.ziplaBas++; }, () => { giris.zipla = false; });
   dug('bBomba', () => { giris.bomba = giris.bombaBas = true; }, () => { giris.bomba = false; });
   const yon = () => { giris.x = (tus.has('KeyD') || tus.has('ArrowRight') ? 1 : 0) - (tus.has('KeyA') || tus.has('ArrowLeft') ? 1 : 0); giris.y = (tus.has('KeyW') || tus.has('ArrowUp') ? 1 : 0) - (tus.has('KeyS') || tus.has('ArrowDown') ? 1 : 0); };
-  addEventListener('keydown', e => { if (giris.kilit) return; if (/^(Arrow|Space)/.test(e.code)) e.preventDefault(); if (e.repeat) return; tus.add(e.code); yon(); if (e.code === 'Space') giris.zipla = true; if (e.code === 'KeyF') giris.vur = true; if (e.code === 'KeyE') giris.bomba = giris.bombaBas = true; });
+  addEventListener('keydown', e => { if (giris.kilit) return; if (/^(Arrow|Space)/.test(e.code)) e.preventDefault(); if (e.repeat) return; tus.add(e.code); yon(); if (e.code === 'Space') { giris.zipla = true; giris.ziplaBas++; } if (e.code === 'KeyF') giris.vur = true; if (e.code === 'KeyE') giris.bomba = giris.bombaBas = true; });
   addEventListener('keyup', e => { if (!tus.delete(e.code)) return; yon(); if (e.code === 'Space') giris.zipla = false; if (e.code === 'KeyF') giris.vur = false; if (e.code === 'KeyE') giris.bomba = false; });
   addEventListener('contextmenu', e => e.preventDefault()); addEventListener('blur', sifirla);
 }
