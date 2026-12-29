@@ -11,7 +11,8 @@ export const PIST = [{ x: 60.5, z: 32.5 }, { x: 163.5, z: 32.5 }]; // kalkış v
 
 const T = { BOS: 0, CIM: 1, TOPRAK: 2, TAS: 3, KAR: 4, TAHTA: 5, KUTUK: 6, CATI: 7, FENER: 8, YAPRAK: 9, YOL: 10,
   CICEK: 11, PENCERE: 12, CAM: 13, KREM: 14, MORCATI: 15, PLATFORM: 16, PEMBE: 18, MORKUTUK: 19, SAMAN: 20,
-  ZIFT: 21, KEMIK: 22, KOR: 23, KARADUVAR: 24, KAPI: 25, HALI: 26 };
+  ZIFT: 21, KEMIK: 22, KOR: 23, KARADUVAR: 24, KAPI: 25, HALI: 26,
+  ALTIN: 27, KOYU: 28, MORYAPRAK: 29, MORCIM: 30, KUM: 31, MAVI: 32, YESIL: 33 };
 // [bizim taraf, rakip taraf]
 const RENK = {
   1: [0x6f7d4a, 0x2f7a63], 2: [0x6b4a3c, 0x4a3560], 3: [0x77708c, 0x4d4a78], 4: [0xeeeaff, 0xeeeaff],
@@ -19,7 +20,8 @@ const RENK = {
   9: [0x3f6b56, 0xb65fd0], 10: [0xa98a72, 0x8d84b8], 11: [0xf2a65a, 0xff9ad8], 12: [0xffdf8c, 0xffe8a8],
   13: [0x2f5a50, 0xe57fc4], 14: [0xf1e4c8, 0xe9dcef], 15: [0x5b3f9c, 0x6a48b8], 16: [0xcabfe0, 0xb7b4ec],
   18: [0xe57fc4, 0xf4a3da], 19: [0x5a3d63, 0x5a3d63], 20: [0xd9b45c, 0xd9b45c],
-  21: [0x5a5068, 0x5a5068], 22: [0xe2d6c4, 0xe2d6c4], 23: [0xff4a50, 0xff4a50], 24: [0x46384f, 0x46384f], 25: [0x8c1f36, 0x8c1f36], 26: [0x9c2440, 0x9c2440],
+  21: [0x8583a0, 0x8583a0], 22: [0xb0a6b4, 0xb0a6b4], 23: [0xe6dcff, 0xe6dcff], 24: [0x5a4c68, 0x5a4c68], 25: [0x6d1a34, 0x6d1a34], 26: [0x96244a, 0x96244a],
+  27: [0xd89a34, 0xd89a34], 28: [0x47445e, 0x47445e], 29: [0x9b4fb4, 0x9b4fb4], 30: [0x7b57a6, 0x7b57a6], 31: [0xbda98e, 0xbda98e], 32: [0x2f8fd0, 0x2f8fd0], 33: [0x5f8040, 0x5f8040],
 };
 export const BLOK = T;
 const ISIYAN = new Set([T.FENER, T.PENCERE, T.KOR]);
@@ -41,7 +43,7 @@ function gurultu(x, z, s) {
 let isiklar = [];
 // ---- Hiçhan'ın sarayı ----
 let saray = false; export const sarayMod = a => { saray = a; };
-export const SARAY = [{ x0: 30, x1: 50, z0: 20, z1: 44 }, { x0: 50, x1: 76, z0: 18, z1: 46 }, { x0: 76, x1: 106, z0: 14, z1: 50 }];
+export const SARAY = [{ x0: 30, x1: 50, z0: 20, z1: 44 }, { x0: 50, x1: 76, z0: 18, z1: 46 }, { x0: 76, x1: 106, z0: 14, z1: 50 }], TAHT = { x0: 106, x1: 140, z0: 12, z1: 52 };
 function sutunHesapla(x, z) {
   let s = -1;
   for (let y = 1; y < NY - 2; y++) if (blok(x, y - 1, z) && !blok(x, y, z) && !blok(x, y + 1, z)) { s = y; break; }
@@ -157,26 +159,39 @@ export function dunyaKur() {
   for (let x = 0; x < NX; x++) for (let z = 0; z < NZ; z++) sutunHesapla(x, z);
 }
 
-function sarayKur() {
+function sarayKur() { // görünüş animasyonlardan: gri taş, altın şerit, mor ışık, bordo halı
   izgara.fill(0); isiklar = [];
   const dolgu = (x0, x1, y0, y1, z0, z1, t) => { for (let x = x0; x <= x1; x++) for (let z = z0; z <= z1; z++) for (let y = y0; y <= y1; y++) koy(x, y, z, t); };
-  // uyanılan yer: köyden kopmuş bir parça
-  for (let x = 3; x < 23; x++) for (let z = 21; z < 45; z++) { const d = Math.hypot((x - 12) / 9.5, (z - 32.5) / 10.5) + (gurultu(x / 3, z / 3, 4) - .5) * .35; if (d > 1) continue; for (let y = GY - 1 - Math.floor((1 - d) * 9 + karma(x, z, 2) * 2); y <= GY; y++) koy(x, y, z, y === GY ? T.CIM : y > GY - 3 ? T.TOPRAK : T.TAS); }
-  for (let i = 0; i < 6; i++) for (let y = 1; y < 5; y++) if (y < 4 - i * .55 + karma(i, y, 1) * 2) { koy(7 + i, GY + y, 25, i ? T.TAHTA : T.KUTUK); if (i < 5) koy(7, GY + y, 25 + i, i === 2 && y === 2 ? T.PENCERE : T.TAHTA); }
-  for (let y = 1; y < 6; y++) koy(9, GY + y, 40, T.MORKUTUK); for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) for (let k = -2; k <= 2; k++) if (Math.hypot(i, j, k) < 2.5 && i + k < 2) koy(9 + i, GY + 6 + j, 40 + k, T.PEMBE);
-  for (let x = 19; x <= 30; x++) for (let z = 29; z <= 35; z++) if (Math.abs(z - 32) < 3 || karma(x, z, 9) < .5) dolgu(x, x, GY - 1 - (karma(x, z, 3) * 3 | 0), GY, z, z, Math.abs(z - 32) < 2 ? T.KEMIK : T.ZIFT);
-  for (const [n, h] of SARAY.entries()) {
+  const top = (x, y, z, r, f) => { for (let i = -r | 0; i <= r; i++) for (let j = -r | 0; j <= r; j++) for (let k = -r | 0; k <= r; k++) if (Math.hypot(i, j * 1.2, k) <= r - karma(x + i, z + k, y + j) * .6) { const t = f(j); if (t) koy(x + i, y + j, z + k, t); } };
+  // bahçe: solu bizim köyün yeşili, sağı gece çayırının moru
+  for (let x = 1; x < 31; x++) for (let z = 9; z < 56; z++) { const d = Math.hypot((x - 17) / 16, (z - 32) / 21) + (gurultu(x / 4, z / 4, 4) - .5) * .25; if (d > 1 && !(x > 24 && z > 14 && z < 50)) continue; const mor = z + gurultu(x / 3, z / 3, 8) * 4 > 34; for (let y = Math.max(0, GY - 2 - Math.floor(Math.max(0, 1 - d) * 11 + karma(x, z, 2) * 2)); y <= GY; y++) koy(x, y, z, y === GY ? Math.abs(z - 32 - Math.sin(x / 5)) < 2.2 ? T.KUM : mor ? T.MORCIM : T.YESIL : y > GY - 3 ? T.TOPRAK : T.TAS); }
+  for (const [x, z, m] of [[12, 22], [22, 20], [14, 44, 1], [23, 46, 1]]) { dolgu(x, x, GY + 1, GY + 5, z, z, m ? T.MORKUTUK : T.KUTUK); top(x, GY + 7, z, 3, () => m ? karma(x, z, 3) < .3 ? T.PEMBE : T.MORYAPRAK : T.YAPRAK); }
+  ev(13, 13, 7, 6, 2, 0);
+  for (let i = 0; i < 46; i++) { const x = 4 + (karma(i, 1, 70) * 24 | 0), z = 16 + (karma(i, 2, 70) * 13 | 0); if (blok(x, GY, z) === T.YESIL && !blok(x, GY + 1, z)) isiklar.length < 60 && koy(x, GY, z, i % 3 ? T.CICEK : T.HALI); }
+  for (const [x, y, z, m] of [[8, 34, 22], [15, 37, 36, 1], [5, 36, 45, 1], [22, 35, 14], [24, 33, 52, 1]]) top(x, y, z, 3, j => j > 0 ? (m ? T.PEMBE : T.YESIL) : T.TOPRAK); // gökte asılı parçalar
+  // salonlar
+  const salon = (h, yuk) => {
     for (let x = h.x0; x <= h.x1; x++) for (let z = h.z0; z <= h.z1; z++) {
-      const kx = x === h.x0 || x === h.x1, kz = z === h.z0 || z === h.z1, alt = 3 + (gurultu(x / 4, z / 4, 6) * 9 | 0); dolgu(x, x, Math.max(0, GY - alt), GY - 1, z, z, T.KARADUVAR);
-      koy(x, GY, z, Math.abs(z - 32) < 2 ? T.HALI : (x + z) % 7 === 0 ? T.KEMIK : T.ZIFT);
-      if (!kx && !kz) continue; const yuk = 9 + (karma(x + z, 1, 8) * 2.4 | 0);
-      for (let y = 1; y <= yuk; y++) { // duvarlar çalınmış evren parçalarıyla örülü
-        const g = gurultu((x + z) / 3.2, y / 2.6, 20 + n), c = gurultu((x + z) / 6, y / 5, 40 + n); let t = g > .72 ? [T.TAHTA, T.CATI, T.CIM, T.PEMBE, T.MORCATI, T.KREM][c * 6 | 0] : T.KARADUVAR; if (y === 1 || y === 8) t = T.KEMIK; if (y === 5 && (x + z) % 6 === 0) t = T.KOR; koy(x, GY + y, z, t); }
-      if (kx ? (z % 6 === 0) : (x % 6 === 0)) isiklar.push([x + .5, GY + 5.5, z + .5, 7]);
-    }
-    for (let x = h.x0 + 6; x < h.x1 - 3; x += 7) for (const z of [h.z0 + 6, h.z1 - 7]) { dolgu(x, x + 1, GY + 1, GY + 7, z, z + 1, T.KEMIK); dolgu(x, x + 1, GY + 4, GY + 4, z, z + 1, T.KOR); dolgu(x - 1, x + 2, GY + 8, GY + 8, z - 1, z + 2, T.KARADUVAR); isiklar.push([x + 1, GY + 4.5, z + 1, 8]); }
-  }
-  for (const [i, x] of [30, 50, 76, 106].entries()) { dolgu(x, x, GY + 1, GY + 7, 29, 35, T.KEMIK); dolgu(x, x, GY + 1, GY + 6, 30, 34, i ? T.KAPI : 0); if (i) koy(x, GY + 4, 32, T.KOR); isiklar.push([x - .5, GY + 4, 32.5, 9]); }
+      const kx = x === h.x0 || x === h.x1, kz = z === h.z0 || z === h.z1, alt = 3 + (gurultu(x / 4, z / 4, 6) * 8 | 0); dolgu(x, x, Math.max(0, GY - alt), GY - 1, z, z, T.KARADUVAR);
+      const a = Math.abs(z - 32); koy(x, GY, z, a < 2 ? T.HALI : a === 2 ? T.ALTIN : (x + z) % 2 ? T.ZIFT : T.KOYU); if (!kx && !kz) continue;
+      const s = kx ? z : x; for (let y = 1; y <= yuk; y++) koy(x, GY + y, z, y === 1 || y === yuk ? T.ALTIN : kz && s % 6 === 3 && y > 2 && y < yuk - 2 ? T.KOR : T.KARADUVAR); if (kz && s % 6 === 3) isiklar.push([x + .5, GY + yuk / 2, z + .5, 7]);
+    } };
+  const sutun = (x, z, yuk) => { dolgu(x - 1, x + 2, GY + 1, GY + 1, z - 1, z + 2, T.ALTIN); dolgu(x, x + 1, GY + 2, GY + yuk, z, z + 1, T.KEMIK); const ic = z < 32 ? z + 2 : z - 1; koy(x, GY + 4, ic, T.KOYU); koy(x, GY + 5, ic, T.KOR); isiklar.push([x + .5, GY + 5.5, ic + .5, 9]); };
+  for (const h of SARAY) { salon(h, 10); for (let x = h.x0 + 6; x < h.x1 - 3; x += 7) { sutun(x, h.z0 + 5, 9); sutun(x, h.z1 - 6, 9); } }
+  // ön cephe: basamak basamak yükselen taş, altın şeritler, ışıklı pencereler, ikiz kule
+  const cephe = (z0, z1, y1, x0, x1) => { for (let z = z0; z <= z1; z++) for (let y = 1; y <= y1; y++) for (let x = x0; x <= x1; x++) koy(x, GY + y, z, y === 1 || y === y1 || y % 6 === 0 ? T.ALTIN : (z - 32) % 4 === 0 && y % 6 === 3 ? T.KOR : z === z0 || z === z1 ? T.KARADUVAR : T.KEMIK); };
+  cephe(16, 48, 9, 30, 30); cephe(22, 42, 14, 29, 30); cephe(26, 38, 19, 29, 30);
+  for (const z of [27, 35]) { dolgu(29, 31, GY + 20, GY + 22, z, z + 2, T.KEMIK); koy(29, GY + 21, z + 1, T.KOR); dolgu(28, 32, GY + 23, GY + 23, z - 1, z + 3, T.CATI); dolgu(29, 31, GY + 24, GY + 24, z, z + 2, T.ALTIN); koy(30, GY + 25, z + 1, T.CATI); koy(30, GY + 27, z + 1, T.KOR); }
+  for (const z of [22, 42, 16, 48]) { const y = z === 22 || z === 42 ? 15 : 10; dolgu(29, 31, GY + y, GY + y, z - 1, z + 1, T.CATI); koy(30, GY + y + 1, z, T.ALTIN); koy(30, GY + y + 3, z, T.KOR); }
+  dolgu(29, 30, GY + 1, GY + 7, 29, 35, T.ALTIN); for (const z of [28, 36]) isiklar.push([28, GY + 4, z, 9]);
+  // taht odası
+  salon(TAHT, 18); for (let x = TAHT.x0 + 5; x < TAHT.x1 - 6; x += 7) { sutun(x, 16, 17); sutun(x, 46, 17); }
+  for (let i = 0; i < 3; i++) for (let x = 131 + i * 2; x < TAHT.x1; x++) for (let z = 24 + i * 2; z <= 40 - i * 2; z++) koy(x, GY + 1 + i, z, x === 131 + i * 2 || z === 24 + i * 2 || z === 40 - i * 2 ? T.ALTIN : T.KEMIK);
+  dolgu(137, 138, GY + 4, GY + 5, 30, 34, T.KOYU); dolgu(138, 138, GY + 4, GY + 10, 30, 34, T.KOYU); for (const z of [30, 34]) dolgu(136, 137, GY + 4, GY + 6, z, z, T.KOYU);
+  for (let z = 20; z <= 44; z++) for (let y = 1; y < 18; y++) { const d = Math.hypot(z - 32, y - 9.5); if (d < 7.6) koy(139, GY + y, z, d > 5.2 && d < 6.4 && y > 9 && z % 2 === 0 ? [T.ALTIN, T.TAHTA, T.MAVI, T.KREM][karma(z, y, 5) * 4 | 0] : T.KOYU); else if (d < 8.7) koy(139, GY + y, z, T.ALTIN); }
+  for (const [y, z] of [[7, 26], [7, 38], [6, 27], [6, 37]]) { koy(139, GY + y, z, T.KOR); isiklar.push([137, GY + y, z, 9]); }
+  dolgu(TAHT.x0, TAHT.x1, GY + 19, GY + 19, TAHT.z0, TAHT.z1, T.KOYU);
+  for (const [i, x] of [30, 50, 76, 106].entries()) { if (i) dolgu(x, x, GY + 1, GY + 7, 29, 35, T.ALTIN); dolgu(i ? x : 29, x, GY + 1, GY + 6, 30, 34, i ? T.KAPI : 0); if (i) koy(x, GY + 4, 32, T.KOR); isiklar.push([x - .5, GY + 4, 32.5, 9]); }
   for (let x = 0; x < NX; x++) for (let z = 0; z < NZ; z++) sutunHesapla(x, z);
 }
 
@@ -203,7 +218,7 @@ const TON = [[1.0, .84, .92], [.74, .82, 1.12]];
 const dolu = (x, y, z) => { const t = blok(x, y, z); return t ? 1 : 0; };
 
 function parcaGeo(px, pz) {
-  const P = [], C = [], U = [], X = []; let n = 0; const taraf = px * 16 >= ORTA ? 1 : 0, ton = saray ? [.92, .8, .98] : TON[taraf], sic = saray ? [1.15, .42, .4] : [1, .72, taraf ? .75 : .34];
+  const P = [], C = [], U = [], X = []; let n = 0; const taraf = !saray && px * 16 >= ORTA ? 1 : 0, ton = saray ? [.92, .87, 1] : TON[taraf], sic = saray ? [.62, .54, .9] : [1, .72, taraf ? .75 : .34];
   const yakin = isiklar.filter(i => Math.abs(i[0] - px * 16 - 8) < 18 && Math.abs(i[2] - pz * 16 - 8) < 18);
   for (let y = 0; y < NY; y++) for (let z = pz * 16; z < pz * 16 + 16; z++) for (let x = px * 16; x < px * 16 + 16; x++) {
     const t = blok(x, y, z); if (!t) continue;
@@ -213,7 +228,7 @@ function parcaGeo(px, pz) {
       const ao = [];
       for (let i = 0; i < 4; i++) {
         const k = f.k[i], vx = x + k[0], vy = y + k[1], vz = z + k[2]; P.push(vx, vy, vz); U.push(UV[i][0], UV[i][1]);
-        if (isik) { C.push(Math.min(1, r * 1.1), Math.min(1, g * 1.1), b); ao.push(3); continue; }
+        if (isik) { C.push(Math.min(1, r * 1.1), Math.min(1, g * 1.1), Math.min(1, b)); ao.push(3); continue; }
         const s = [k[0] ? 1 : -1, k[1] ? 1 : -1, k[2] ? 1 : -1]; let q;
         if (a) { const A = dolu(x + a, y + s[1], z), B = dolu(x + a, y, z + s[2]); q = A && B ? 0 : 3 - A - B - dolu(x + a, y + s[1], z + s[2]); }
         else if (c) { const A = dolu(x + s[0], y + c, z), B = dolu(x, y + c, z + s[2]); q = A && B ? 0 : 3 - A - B - dolu(x + s[0], y + c, z + s[2]); }
@@ -247,7 +262,7 @@ export class DunyaGoruntu {
     this.m = new THREE.Matrix4(); this.q = new THREE.Quaternion(); this.e = new THREE.Euler(); this.p = new THREE.Vector3(); this.s = new THREE.Vector3();
   }
   kur() {
-    saray ? sarayKur() : dunyaKur(); this.kayaB = saray ? this.kayaS : this.kayaD; for (const m of this.parca.values()) { m.geometry.dispose(); m.removeFromParent(); } this.parca.clear(); this.kirli.clear();
+    saray ? sarayKur() : dunyaKur(); this.kayaB = saray ? this.kayaS : this.kayaD; const kr = new THREE.Color(); this.kayaS.forEach((k, i) => this.kaya.setColorAt(i, kr.setHex((saray ? [0x6b4a34, 0x5a3d2c, 0x5f8040, 0xc46aa8, 0x7b57a6] : [0x8f7cc4, 0x5d4a8c, 0xb58aa0, 0x4f5f9e, 0xe57fc4])[i % 5]))); this.kaya.instanceColor.needsUpdate = true; for (const m of this.parca.values()) { m.geometry.dispose(); m.removeFromParent(); } this.parca.clear(); this.kirli.clear();
     for (let x = 0; x < NX / 16; x++) for (let z = 0; z < NZ / 16; z++) this.parcaCiz(x, z);
    
   }
@@ -334,7 +349,7 @@ export function bosYer(taraf, enAz = 6, enCok = 24) { // düz zeminde rastgele, 
 
 // ---- Gökyüzü ve gezegenler ----
 const yumusak = a => { a = Math.min(1, Math.max(0, a)); return a * a * (3 - 2 * a); };
-const GOK = [{ ust: 0x2b1a55, orta: 0x8a4a9e, ufuk: 0xf09a7a }, { ust: 0x060a26, orta: 0x16205a, ufuk: 0x4a3f93 }, { ust: 0x0d0616, orta: 0x3d0f33, ufuk: 0xa8323f }];
+const GOK = [{ ust: 0x2b1a55, orta: 0x8a4a9e, ufuk: 0xf09a7a }, { ust: 0x060a26, orta: 0x16205a, ufuk: 0x4a3f93 }, { ust: 0x222c70, orta: 0x57468f, ufuk: 0xd99ba0 }];
 function gezegenGeo(rakip) { // videolardaki bloklu gezegenler
   const R = 15, P = [], C = [], X = []; let n = 0; const ic = (x, y, z) => x * x + y * y + z * z <= R * R;
   const gun = rakip ? [-.55, .45, .5] : [.55, .45, .5], c = new THREE.Color();
@@ -365,13 +380,14 @@ export class Gokyuzu {
     gr.addColorStop(0, 'rgba(120,170,255,.95)'); gr.addColorStop(.45, 'rgba(110,150,255,.35)'); gr.addColorStop(1, 'rgba(110,140,255,0)'); x.fillStyle = gr; x.fillRect(0, 0, 128, 128); const ht = new THREE.CanvasTexture(cv);
     this.gez = [true, false].map(r => { const g = new THREE.Group(), m = new THREE.Mesh(gezegenGeo(r), new THREE.MeshBasicMaterial({ vertexColors: true, fog: false, transparent: true }));
       const h = new THREE.Sprite(new THREE.SpriteMaterial({ map: ht, transparent: true, fog: false, depthWrite: false })); h.scale.setScalar(44); h.renderOrder = -8; m.renderOrder = -7; g.add(h, m); this.kok.add(g); return g; });
+    this.kusak = new THREE.Mesh(new THREE.TorusGeometry(330, .9, 4, 90), new THREE.MeshBasicMaterial({ color: 0xf3e8dc, fog: false })); this.kusak.rotation.set(1.25, .35, 0); this.kusak.position.y = 60; this.kok.add(this.kusak); // yeni evreni saran parça kuşağı
     this.a = new THREE.Color(); this.b = new THREE.Color(); this.kor = new THREE.Color(0xff5a2a);
   }
   guncelle(kam, ilerleme, t, k) { // ilerleme 0-1: maçın geçen kısmı, k 0-1: hangi evrendeyiz
     const uzay = Math.sin(k * Math.PI) ** .7, tehlike = Math.max(0, (ilerleme - .7) / .3) * .45;
     for (const n of ['ust', 'orta', 'ufuk']) this.u[n].value.copy(this.a.setHex(GOK[saray ? 2 : 0][n])).lerp(this.b.setHex(GOK[1][n]), k).lerp(this.kor, n === 'ust' ? tehlike * .3 : tehlike).lerp(this.b.setHex(0x05030f), uzay * .93);
     this.sahne.fog.color.copy(this.u.ufuk.value).lerp(this.u.orta.value, .35);
-    this.yildiz.material.opacity = .35 + Math.max(k * .6, uzay * .65); this.kok.position.copy(kam.position);
+    this.yildiz.material.opacity = .35 + Math.max(k * .6, uzay * .65); this.kok.position.copy(kam.position); this.kusak.visible = saray;
     const b = 1.1 + 6.2 * ilerleme ** 1.35, y = .27 + .13 * ilerleme;
     this.gez.forEach((g, i) => { const s = i ? -1 : 1; const gor = yumusak(i ? (k - .62) / .3 : (.38 - k) / .3 + .01); g.visible = gor > .01 && !saray; for (const c of g.children) c.material.opacity = gor; g.position.set(Math.cos(y) * 300 * s, Math.sin(y) * 300, -70 * s * (1 - ilerleme * .8)); g.scale.setScalar(b * (1 + (i ? 1 - k : k) * .7)); g.rotation.y = Math.sin(t * .03) * .25 + (i ? .5 : -.5); });
   }

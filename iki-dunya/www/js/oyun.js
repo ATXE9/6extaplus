@@ -3,6 +3,7 @@ import * as THREE from '../lib/three.module.min.js';
 import { sureKur, ZORLUK, DOST, OYUNCU, BOMBA, UCUS, SILAH, KOYLU_CAN, LIDER_CAN, KOYLU_DOGUS, FUZE, TAKLA, INSA, KULE, KALKAN_EK } from './ayarlar.js';
 import { DunyaGoruntu, HALKA, BLOK, Gokyuzu, MERKEZ, ATOLYE, ORTA, ADA0, ADA1, PIST, uzayK, GY, NX, NZ, blok, durakY, yuru, carpar, gorur, yolBul, bosYer, sarayMod } from './dunya.js';
 import { Model, bombaGeo, bombaMat, silahGeo, kutular } from './karakter.js';
+import { DARBE } from './patron.js';
 import { sarayEkle } from './saray.js';
 import { cal, evreAyar } from './ses.js';
 import { giris } from './kontrol.js';
@@ -26,6 +27,7 @@ export class Oyun {
     this.mm = Array.from({ length: 36 }, () => { const m = new THREE.Mesh(kutu, new THREE.MeshBasicMaterial({ fog: false })); m.visible = false; sahne.add(m); return m; });
     this.fm = Array.from({ length: 10 }, () => { const m = new THREE.Mesh(Oyun.fg ??= kutular([[0, 0, 0, .3, .3, .9, 0xf4ead8], [0, 0, .55, .2, .2, .25, 0xff5a3c], [0, 0, -.4, .7, .08, .3, 0xff5a3c], [0, 0, -.4, .08, .7, .3, 0xff5a3c], [0, 0, -.62, .2, .2, .2, 0xffe27a]]), Oyun.fmat ??= new THREE.MeshBasicMaterial({ vertexColors: true, fog: false })); m.visible = false; sahne.add(m); return m; }); this.fuze = []; this.kule = [];
     this.kubbe = new THREE.Mesh(new THREE.IcosahedronGeometry(6.4, 2), new THREE.MeshBasicMaterial({ color: 0x7fe9ff, transparent: true, opacity: .16, wireframe: true, depthWrite: false })); this.kubbe.position.set(MERKEZ[0].x, GY + 1, MERKEZ[0].z); this.kubbe.visible = false; sahne.add(this.kubbe);
+    this.darbeH = new THREE.Mesh(new THREE.CircleGeometry(DARBE, 36).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xff5a5e, transparent: true, opacity: .4, depthWrite: false })); this.darbeH.visible = false; sahne.add(this.darbeH);
     // dünya çekirdekleri
     this.cek = [0, 1].map(t => {
       const g = new THREE.Group(), k = new THREE.Mesh(new THREE.OctahedronGeometry(.95, 0), new THREE.MeshLambertMaterial({ color: TAKIM[t], emissive: TAKIM[t], emissiveIntensity: .45, flatShading: true })); k.position.y = 5.2;
@@ -125,7 +127,7 @@ export class Oyun {
     if (giris.vur || o.salla > -.35) o.yon = acilas(o.yon, this.nisan ? Math.atan2(this.nisan.x - o.x, this.nisan.z - o.z) : this.yaw, 1 - Math.exp(-dt * 20)); else if (o.ucus) o.yon = acilas(o.yon, this.yaw, 1 - Math.exp(-dt * 12)); else if (L > .1) o.yon = acilas(o.yon, Math.atan2(ix, iz), 1 - Math.exp(-dt * 12));
     if (giris.vur && o.bekle <= 0) { o.bekle = W.bekleme; o.salla = .28; const g = 1 + this.seviye * .12;
       if (W.mermi) { const n = this.nisan, y = o.y + 1.35; let d; if (n) { const t = Math.hypot(n.x - o.x, n.z - o.z) / W.mermi; d = [n.x + n.vx * t * .8 - o.x, n.y + 1 - y, n.z + n.vz * t * .8 - o.z]; } else { const c = Math.cos(this.pitch - .1); d = [f[0] * c, -Math.sin(this.pitch - .1), f[1] * c]; } this.ates(o, d, W, W.hasar * g); cal(o.silah); }
-      else { cal('salla'); const y = [Math.sin(o.yon), Math.cos(o.yon)]; for (const e of this.v) if (e.takim && e.can > 0 && Math.abs(e.y - o.y) < 2) { const dx = e.x - o.x, dz = e.z - o.z, D = Math.hypot(dx, dz); if (D < W.menzil && (D < 1 || (dx * y[0] + dz * y[1]) / D > .35 || e === this.nisan)) this.hasar(e, W.hasar * g, o); } for (const k of this.kule) if (k.takim && uz2(k, o) < 3.6 && ((k.x - o.x) * y[0] + (k.z - o.z) * y[1]) > 0) this.kuleHasar(k, W.hasar * g * .8); } }
+      else { cal('salla'); const y = [Math.sin(o.yon), Math.cos(o.yon)]; for (const e of this.v) if (e.takim && e.can > 0 && Math.abs(e.y - o.y) < 2) { const dx = e.x - o.x, dz = e.z - o.z, D = Math.hypot(dx, dz); if (D < W.menzil + (e.patron ? 1 : 0) && (D < 1 || (dx * y[0] + dz * y[1]) / D > .35 || e === this.nisan)) this.hasar(e, W.hasar * g, o); } for (const k of this.kule) if (k.takim && uz2(k, o) < 3.6 && ((k.x - o.x) * y[0] + (k.z - o.z) * y[1]) > 0) this.kuleHasar(k, W.hasar * g * .8); } }
     o.sonHasar = (o.sonHasar || 0) + dt; if (o.sonHasar > 6) o.can = Math.min(o.canMax, o.can + dt * 7);
     // bomba düğmesi
     const is = this.bombaIsi = this.isBul(); if (giris.bombaBas) { giris.bombaBas = false;
@@ -220,18 +222,20 @@ export class Oyun {
   mermiAdim(dt) {
     for (const m of this.mermi) { m.t -= dt; for (let i = 0; i < 4 && m.t > 0; i++) { m.x += m.dx * dt / 4; m.y += m.dy * dt / 4; m.z += m.dz * dt / 4;
       if (blok(Math.floor(m.x), Math.floor(m.y), Math.floor(m.z)) || this.dunya.kayaCarp(m.x, m.y, m.z, .05)) { m.t = 0; const k = this.kuleBul(Math.floor(m.x), Math.floor(m.z), 1 - m.takim); if (k) this.kuleHasar(k, m.hasar * .6); this.parla(m.x, m.y, m.z, m.renk, 3, 2); break; }
-      for (const e of this.v) if (e.takim !== m.takim && e.can > 0 && m.y > e.y - .1 && m.y < e.y + 2 && Math.hypot(e.x - m.x, e.z - m.z) < .62) { this.hasar(e, m.hasar, m.v); m.t = 0; break; } } }
+      for (const e of this.v) if (e.takim !== m.takim && e.can > 0 && m.y > e.y - .1 && m.y < e.y + (e.patron ? 4 : 2) && Math.hypot(e.x - m.x, e.z - m.z) < (e.patron ? 1.15 : .62)) { this.hasar(e, m.hasar, m.v); m.t = 0; break; } } }
     this.mermi = this.mermi.filter(m => m.t > 0);
   }
   hasar(e, h, kim) {
     if (e.can <= 0 || e.koruma > 0 || e.takla > 0 || this.durum !== 'mac') return;
     if (e.kalkan > 0 && kim) { const a = Math.atan2(kim.x - e.x, kim.z - e.z) - e.yon; if (Math.cos(a) > .25) { e.kalkan -= h; this.parla(e.x + Math.sin(e.yon) * .6, e.y + 1, e.z + Math.cos(e.yon) * .6, 0xe2d6c4, 5, 3); cal('cekic', uz2(e, this.oyuncu)); if (e.kalkan <= 0) { e.model.kalkan(false); e.bekle = 1.2; cal('carpma'); this.parla(e.x, e.y + 1, e.z, 0xff3b4e, 12, 5); } return; } } // kalkan önden korur, yeterince vurulunca kırılır
+    if (e.patron) h *= e.hal === 'yorgun' ? 1.5 : 1;
     e.can -= h; e.isabet = .14; e.sonHasar = 0; const u = uz2(e, this.oyuncu); cal(e.oyuncu ? 'yandim' : 'vur', u); if (e.oyuncu) { this.sars = Math.max(this.sars, .25); this.ui.vuruldu(); }
     this.parla(e.x, e.y + 1.2, e.z, 0xffe2c0, 5, 3); if (kim) { const D = uz2(e, kim) || 1; e.savrul = [(e.x - kim.x) / D * 2.4, (e.z - kim.z) / D * 2.4]; if (!e.oyuncu && !e.dusman && kim.can > 0) e.dusman = kim; }
     if (e.can <= 0) return this.oldu(e, kim);
     if (e.tasiyor && --e.tasiyor.tutus <= 0) { const b = e.tasiyor; this.birak(b); if (!b.t) this.ui.duyuru(e.oyuncu ? 'Vuruldun, bomba düştü! Geri al' : 'Bombamız düştü! Geri al', 'uyari', 2.5); else this.ui.duyuru('Rakibin bombası düştü!', 'iyi', 2.5); }
   }
   oldu(e, kim, dustu) {
+    if (e.patron) return this.patronOldu(e);
     e.can = 0; e.ucus = false; e.yatis = 0; e.model.kok.visible = false; this.parla(e.x, e.y + 1, e.z, TAKIM[e.takim], 16, 5); cal(e.oyuncu ? 'oldum' : 'dustu', uz2(e, this.oyuncu)); e.savrul = null; e.yol = [];
     if (e.tasiyor) { const b = e.tasiyor; this.birak(b); if (dustu) this.eveDon(b); this.ui.duyuru(b.t ? 'Rakibin bombası düştü!' : 'Bombamız düştü! Geri al', b.t ? 'iyi' : 'uyari', 3); }
     if (kim?.oyuncu) { this.istat.indirilen++; if (e.akinci && Math.random() < .6) this.kaynakAl(1); }
@@ -368,7 +372,7 @@ export class Oyun {
 
   // ---------- dünya olayları ----------
   blokDusur() { if (this.dusen.length > 14) return; const o = this.oyuncu, yk = Math.random() < .5, x = sik(yk ? o.x + rast(-9, 9) : rast(6, NX - 6), 3, NX - 3) | 0, z = sik(yk ? o.z + rast(-9, 9) : rast(8, 56), 3, NZ - 3) | 0, y = durakY(x, z); if (y >= 0) this.dusen.push({ x: x + .5, z: z + .5, y: y + rast(22, 34), h: y, d: Math.random() * 6 }); }
-  dusenAdim(dt) { for (const d of this.dusen) { d.y -= 15 * dt; if (d.y <= d.h + .6) { d.bit = true; this.parla(d.x, d.h + .4, d.z, 0xa88ad8, 12, 6); cal('carpma', uz2(d, this.oyuncu)); for (const v of this.v) if (v.can > 0 && Math.hypot(v.x - d.x, v.z - d.z) < 1.5 && Math.abs(v.y - d.h) < 2) this.hasar(v, 18, null); } } this.dusen = this.dusen.filter(d => !d.bit); }
+  dusenAdim(dt) { for (const d of this.dusen) { d.y -= 15 * dt; if (d.y <= d.h + .6) { d.bit = true; this.parla(d.x, d.h + .4, d.z, 0xa88ad8, 12, 6); cal('carpma', uz2(d, this.oyuncu)); for (const v of this.v) if (v.can > 0 && !(sarayda && v.takim) && Math.hypot(v.x - d.x, v.z - d.z) < 1.5 && Math.abs(v.y - d.h) < 2) this.hasar(v, 18, null); } } this.dusen = this.dusen.filter(d => !d.bit); }
   kenarKopar() { for (let i = 0; i < 60; i++) { const t = Math.random() < .5 ? 0 : 1, m = MERKEZ[t], a = Math.random() * 6.28, r = rast(23, 32), x = m.x + Math.cos(a) * r | 0, z = m.z + Math.sin(a) * r | 0, y = durakY(x, z); if (y < 0 || Math.abs(z - 32) < 6 || y > GY + 4) continue; if (durakY(x + 1, z) >= 0 && durakY(x - 1, z) >= 0 && durakY(x, z + 1) >= 0 && durakY(x, z - 1) >= 0) continue; for (let q = 1; q < 14; q++) { if (!blok(x, y - q, z)) break; this.dunya.sil(x, y - q, z); } for (let q = 0; q < 5; q++) this.parla(x + .5, y - q, z + .5, t ? 0x4a3560 : 0x6b4a3c, 2, 2, .45); return; } }
   parla(x, y, z, renk, n, guc, boy = .16) { for (let i = 0; i < n && this.par.length < 260; i++) this.par.push({ x, y, z, vx: rast(-1, 1) * guc, vy: rast(.2, 1.3) * guc, vz: rast(-1, 1) * guc, t: rast(.35, .8), renk, b: boy * rast(.7, 1.4) }); }
 
@@ -376,12 +380,14 @@ export class Oyun {
   gorsel(dt) {
     const t = this.zaman, il = 1 - this.kalan / this.toplam, menu = this.durum === 'menu';
     this.dunya.guncelle(this.kay, t); for (const h of this.halka) { h.t -= dt; h.m.visible = this.evre >= 1 && !menu; this.yer(h.m, h.x, h.y, h.z); h.m.rotation.x = t * .7; h.m.scale.setScalar(h.t > 0 ? .55 : 1 + Math.sin(t * 3 + h.x) * .06); }
-    for (const v of this.v) { if (v.can <= 0) continue; this.yer(v.model.kok, v.x, v.y, v.z); v.model.kok.visible = v.x < ORTA || this.kay < 120; if (v.model.kok.visible) v.model.guncelle(v, dt, durakY(v.x, v.z)); }
+    for (const v of this.v) { if (v.can <= 0 && !v.patron) continue; this.yer(v.model.kok, v.x, v.y, v.z); v.model.kok.visible = v.x < ORTA || this.kay < 120; if (v.model.kok.visible) v.model.guncelle(v, dt, durakY(v.x, v.z)); }
     this.cek.forEach((c, i) => { this.yer(c, MERKEZ[i].x, GY + 1, MERKEZ[i].z); c.visible = !sarayda && (!i || this.kay < 150); c.kristal.rotation.y = t * .8; c.kristal.position.y = 5.2 + Math.sin(t * 1.6) * .25; const teh = this.bomba[1 - i].hal === 'kurulu'; c.kristal.scale.setScalar(teh ? 1 + Math.sin(t * 18) * .18 : 1); });
     for (const b of this.bomba) { const k = b.hal === 'tasinan', yap = b.hal === 'yapim'; let o = 1; if (yap) o = this.evre >= 2 ? 1 - b.onarim / this.S.onarim : sik(il / (1 - this.S.bomba / this.toplam), .15, 1); if (menu) o = .8; const y = k ? 2.35 : b.hal === 'hazir' || yap ? .75 + (yap ? 0 : Math.sin(t * 2.5) * .12) : .42; const uc = k && b.tasiyan.ucus, f = uc ? 1.35 : 0; this.yer(b.m, b.x + (uc ? Math.sin(b.tasiyan.yon) * f : 0), b.y + (uc ? .75 : b.uzay ? .8 + Math.sin(t * 2) * .3 : y), b.z + (uc ? Math.cos(b.tasiyan.yon) * f : 0)); b.m.visible = !sarayda && (!b.t || this.kay < 120); if (k) b.m.rotation.set(0, b.tasiyan.yon, 0); else b.m.rotation.set(0, yap ? .4 : t * 1.2, 0); b.m.scale.setScalar(o * (b.hal === 'kurulu' ? 1.35 + Math.sin(t * (22 - b.fitil * 1.4)) * .14 : 1)); const n = b.hal === 'kurulu' ? .8 + Math.sin(t * 14) * .5 : 1; b.m.material.color.setRGB(n + .1, n, n); }
     for (const a of this.alinan) { a.m.visible = a.yok <= 0 && (a.x < ORTA || this.kay < 100); if (!a.m.visible) continue; this.yer(a.m, a.x, a.y + .55 + Math.sin(t * 2.2 + a.x) * .1, a.z); a.m.rotation.y = t * 1.4 + a.x; if (SILAH[a.tur]) a.m.rotation.x = -.5; }
-    this.mm.forEach((m, i) => { const q = this.mermi[i]; m.visible = !!q; if (!q) return; this.yer(m, q.x, q.y, q.z); m.material.color.setHex(q.renk); m.scale.set(.09, .09, .7); m.lookAt(m.position.x + q.dx, m.position.y + q.dy, m.position.z + q.dz); });
+    this.mm.forEach((m, i) => { const q = this.mermi[i]; m.visible = !!q; if (!q) return; this.yer(m, q.x, q.y, q.z); m.material.color.setHex(q.renk); m.scale.set(q.b || .09, q.b || .09, q.b || .7); m.lookAt(m.position.x + q.dx, m.position.y + q.dy, m.position.z + q.dz); });
     this.fm.forEach((m, i) => { const q = this.fuze[i]; m.visible = !!q; if (!q) return; this.yer(m, q.x, q.y, q.z); m.lookAt(m.position.x + q.dx, m.position.y + q.dy, m.position.z + q.dz); });
+    const dp = this.patron; this.darbeH.visible = !!(sarayda && dp && dp.hal === 'darbeHazir' && dp.can > 0); if (this.darbeH.visible) { this.darbeH.position.set(dp.x, Math.max(GY + 1, durakY(dp.x, dp.z)) + .07, dp.z); this.darbeH.material.opacity = .25 + Math.sin(t * 20) * .15; }
+    if (sarayda && !menu && Math.random() < dt * 9 && this.par.length < 200) this.par.push({ x: this.oyuncu.x + rast(-9, 9), y: GY + rast(1, 7), z: this.oyuncu.z + rast(-9, 9), vx: 0, vy: 4, vz: 0, t: rast(.6, 1.2), renk: 0xd9ccff, b: .09 }); // havada süzülen ışık tozu
     this.kubbe.visible = !menu && this.yapi.kalkan > 0; if (this.kubbe.visible) { this.kubbe.rotation.y = t * .15; this.kubbe.material.opacity = (.07 + this.yapi.kalkan * .07) * (this.bomba[1].hal === 'kurulu' ? 2 : 1); }
     const M = Oyun.M ??= new THREE.Matrix4(), Q = new THREE.Quaternion(), E_ = new THREE.Euler(), P = new THREE.Vector3(), S = new THREE.Vector3(), C = new THREE.Color();
     for (const p of this.par) { p.t -= dt; p.vy -= 14 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; } this.par = this.par.filter(p => p.t > 0); this.pi.count = this.par.length;
