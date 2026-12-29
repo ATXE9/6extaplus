@@ -13,6 +13,7 @@ button{font:inherit;color:var(--krem);background:var(--mor);border:0;border-radi
 button:active{box-shadow:inset 0 3px #0004;transform:translateY(1px)}
 button:focus-visible{outline:3px solid #fff}
 svg{fill:currentColor;display:block}
+#sureS{flex:1.9;display:flex;align-items:center;padding:0;background:#1d1038b8;border-radius:4px}#sureS b{flex:1;text-align:center;font-size:14px;white-space:nowrap}#sureS button{width:46px;padding:0;font-size:24px;background:var(--turkuaz);color:#04201f}button:disabled{opacity:.35}
 /* oyun içi */
 #ust{position:absolute;top:var(--ust);left:50%;transform:translateX(-50%);width:250px;text-align:center;text-shadow:0 2px 0 #1d1038}
 #ray{position:relative;height:18px;margin-bottom:-2px}

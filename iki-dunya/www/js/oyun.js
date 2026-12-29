@@ -1,6 +1,6 @@
 // Maç kuralları, savaş, bomba, botlar ve sahnenin güncellenmesi.
 import * as THREE from '../lib/three.module.min.js';
-import { SURE, ZORLUK, DOST, OYUNCU, BOMBA, UCUS, SILAH, KOYLU_CAN, LIDER_CAN, KOYLU_DOGUS, KAYNAK_SEVIYE, EN_COK_SEVIYE } from './ayarlar.js';
+import { sureKur, ZORLUK, DOST, OYUNCU, BOMBA, UCUS, SILAH, KOYLU_CAN, LIDER_CAN, KOYLU_DOGUS, KAYNAK_SEVIYE, EN_COK_SEVIYE } from './ayarlar.js';
 import { DunyaGoruntu, Gokyuzu, MERKEZ, ATOLYE, ORTA, ADA0, ADA1, PIST, uzayK, GY, NX, NZ, blok, durakY, yuru, carpar, gorur, yolBul, bosYer } from './dunya.js';
 import { Model, bombaGeo, bombaMat, silahGeo, kutular } from './karakter.js';
 import { cal, evreAyar } from './ses.js';
@@ -38,7 +38,7 @@ export class Oyun {
 
   // ---------- kurulum ----------
   temizle() { for (const v of this.v) v.model.sil(); this.v = []; for (const a of this.alinan) a.m.removeFromParent(); this.alinan = []; this.mermi = []; this.dusen = []; this.par = []; for (const m of this.mm) m.visible = false; }
-  menuKur() { this.temizle(); this.dunya.kur(); this.durum = 'menu'; this.evre = 0; this.S = SURE.normal; this.kalan = 380; this.toplam = 600; this.zor = ZORLUK.normal; this.takimKur(); this.bombalariSifirla(); evreAyar(0); }
+  menuKur() { this.temizle(); this.dunya.kur(); this.durum = 'menu'; this.evre = 0; this.S = sureKur(10); this.kalan = 380; this.toplam = 600; this.zor = ZORLUK.normal; this.takimKur(); this.bombalariSifirla(); evreAyar(0); }
   ekle(tur, takim, x, z, o = {}) {
     const lider = tur === 'lider', oy = tur === 'oyuncu', can = oy ? OYUNCU.can : lider ? LIDER_CAN : KOYLU_CAN;
     const v = { tur, takim, x, z, y: Math.max(GY + 1, durakY(x, z)), vx: 0, vy: 0, vz: 0, yon: takim ? -Math.PI / 2 : Math.PI / 2, can, canMax: can, oyuncu: oy, bekle: 0, salla: 0, isabet: 0, koruma: 0, kanatli: true, dusun: Math.random() * .4, silah: 'kilic', rol: 'savun', yol: [], yolI: 0, yolT: 0, sikis: 0, yan: 1, ...o };
@@ -54,8 +54,8 @@ export class Oyun {
     this.ekle('rakip', 1, ATOLYE[1].x + 1.6, ATOLYE[1].z, { no: 2, usta: true });
   }
   bombalariSifirla() { for (const b of this.bomba) Object.assign(b, { hal: 'yapim', x: ATOLYE[b.t].x, y: GY + 1, z: ATOLYE[b.t].z, tasiyan: null, fitil: 0, coz: 0, uzay: false, tutus: 0, bekle: 0, onarim: 0, yerT: 0 }); }
-  basla(zorluk, test) {
-    this.temizle(); this.dunya.kur(); this.test = test; this.S = test ? SURE.test : SURE.normal; this.zorAd = zorluk; this.zor = ZORLUK[zorluk]; this.toplam = this.kalan = this.S.toplam;
+  basla(zorluk, dakika) {
+    this.temizle(); this.dunya.kur(); this.test = dakika <= 1; this.S = sureKur(dakika); this.zorAd = zorluk; this.zor = ZORLUK[zorluk]; this.toplam = this.kalan = this.S.toplam;
     this.takimKur(); this.bombalariSifirla(); this.kaynak = 0; this.seviye = 0; this.evre = 0; this.akinI = 0; this.sonT = 0; this.sonTur = null; this.yaw = Math.PI / 2; this.pitch = .16; this.sarsT = 6; this.sonTik = 99; this.kamUz = 5.4; this.akinSay = 0; this.alT = 0; this.istat = { indirilen: 0, dusus: 0 };
     this.koyAlinan('balta', 24.5, 19.5); this.koyAlinan('arbalet', 39.5, 43.5); this.koyAlinan('kristal', 16.5, 32.5);
     for (let i = 0; i < 12; i++) { const p = bosYer(0); this.koyAlinan(i % 2 ? 'odun' : 'cevher', p.x, p.z); }
@@ -229,7 +229,7 @@ export class Oyun {
     // 3) kendi bombasını almak / geri almak
     if (!v.akinci && (bizim.hal === 'yerde' || bizim.hal === 'hazir')) {
       let ben = false;
-      if (t) { const sure = this.bombaBasi - this.kalan; if (this.evre >= 2 && sure >= A.gecikme * (this.test ? .15 : 1)) { const l = this.lider; ben = (bizim.hal === 'yerde' ? this.enYakin(1, bizim, e => !e.akinci) : l.can > 0 && uz2(l, bizim) < 60 ? l : this.enYakin(1, bizim, e => !e.akinci)) === v; } }
+      if (t) { const sure = this.bombaBasi - this.kalan; if (this.evre >= 2 && sure >= A.gecikme * this.S.oran) { const l = this.lider; ben = (bizim.hal === 'yerde' ? this.enYakin(1, bizim, e => !e.akinci) : l.can > 0 && uz2(l, bizim) < 60 ? l : this.enYakin(1, bizim, e => !e.akinci)) === v; } }
       else if (bizim.hal === 'yerde' && bizim.yerT > 5 && !(this.oyuncu.can > 0 && uz2(this.oyuncu, bizim) < 9)) ben = this.enYakin(0, bizim, e => !e.oyuncu) === v;
       if (ben) { if (uz2(v, bizim) < (bizim.uzay ? 2.6 : 1.8) && Math.abs(v.y - bizim.y) < 3.5 && this.al(bizim, v)) return ['git', hedef.x, hedef.z]; v.kosu = true; return ['git', bizim.x, bizim.z, bizim.y]; }
     }

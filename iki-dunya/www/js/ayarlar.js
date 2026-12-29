@@ -1,9 +1,13 @@
 // Oyunun bütün ayarları burada. Dengeyi değiştirmek için yalnızca bu dosya yeter.
-export const SURE = {
-  // saniye: toplam süre, "yaklaşma" ve "bomba" evrelerinin başladığı kalan süre
-  normal: { toplam: 600, yaklasma: 300, bomba: 180, akin: [555, 495, 435, 375, 320, 255], onarim: 20 },
-  test:   { toplam: 60,  yaklasma: 50,  bomba: 42,  akin: [57], onarim: 5 },
-};
+// Menüde seçilebilen maç süreleri (dakika). 1 dakika hızlı deneme içindir.
+export const DAKIKALAR = [1, 2, 3, 5, 10, 15, 20];
+// Seçilen süreye göre evrelerin başladığı KALAN saniyeler. 10 dakikada: 5:00 yaklaşma, 3:00 bomba.
+export function sureKur(dk) {
+  if (dk <= 1) return { toplam: 60, yaklasma: 50, bomba: 42, akin: [57], onarim: 5, oran: .15 };
+  const t = dk * 60, bomba = Math.max(60, t * .3), yaklasma = Math.max(bomba + 20, t * .5), n = Math.max(2, Math.round(dk * .6)), akin = [];
+  for (let i = 0; i < n; i++) akin.push(t * .925 - (t * .925 - bomba * 1.35) * i / (n - 1)); // akınlar bomba evresinden önce biter
+  return { toplam: t, yaklasma, bomba, akin, onarim: Math.max(8, Math.min(20, t / 30)), oran: Math.min(1, t / 600) };
+}
 export const ZORLUK = {
   // hiz: yürüme, isabet: 0-1, hasar, gecikme: bombayı almadan önce bekleme (sn),
   // eskort: taşıyıcının yanındaki köylü, cozucu: bombaya koşan bot, takim: birlikte hareket

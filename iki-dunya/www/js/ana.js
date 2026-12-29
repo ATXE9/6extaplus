@@ -1,19 +1,20 @@
 // Açılış, menüler, oyun içi göstergeler, final videoları ve kare döngüsü.
 import * as THREE from '../lib/three.module.min.js';
 import { Oyun } from './oyun.js';
-import { ZORLUK, SILAH, KAYNAK_SEVIYE, OYUNCU } from './ayarlar.js';
+import { ZORLUK, DAKIKALAR, sureKur, SILAH, KAYNAK_SEVIYE, OYUNCU } from './ayarlar.js';
 import { MERKEZ, GY, yolBul } from './dunya.js';
 import { giris, kontrolKur, sifirla } from './kontrol.js';
 import { sesBaslat, muzikAyar, sesDurdur, sesSurdur, cal } from './ses.js';
 
 const $ = i => document.getElementById(i), yaz = (e, s) => { if (e._s !== s) { e._s = s; e.textContent = s; } };
 const kayit = (k, v) => { try { if (v === undefined) return localStorage.getItem('iki-dunya-' + k); localStorage.setItem('iki-dunya-' + k, v); } catch { return null; } };
-let zorluk = ZORLUK[kayit('zorluk')] ? kayit('zorluk') : 'normal', test = kayit('test') === '1', muzik = kayit('muzik') !== '0', oyun, cizer, sahne, kamera;
+let zorluk = ZORLUK[kayit('zorluk')] ? kayit('zorluk') : 'normal', dakika = +kayit('dakika'), muzik = kayit('muzik') !== '0', oyun, cizer, sahne, kamera;
 
 // ---- final videoları: önceden belleğe alınır, maç sonunda anında açılır ----
 const VIDEO = { kazandin: 'son_kazandin.mp4', kaybettin: 'son_kaybettin.mp4', carpisma: 'son_carpisma.mp4' }, blob = {};
 const SONUC = { kazandin: ['Kazandın', 'Rakip dünya yok oldu, köyümüz kurtuldu.'], kaybettin: ['Kaybettin', 'Bombaları köyümüzde patladı. Biz de yok olduk.'], carpisma: ['İkisi de yok oldu', 'Süre bitti ve iki dünya çarpıştı.'] };
 async function videoHazirla() { for (const [k, d] of Object.entries(VIDEO)) if (!blob[k]) try { const r = await fetch('videos/' + d); if (r.ok) blob[k] = URL.createObjectURL(new Blob([await r.arrayBuffer()], { type: 'video/mp4' })); } catch {} }
+if (!DAKIKALAR.includes(dakika)) dakika = 10;
 let bekci = 0, sonIs = 0;
 function sonOynat(tur) {
   const n = ++sonIs, v = $('video'); let bitti = false, sonK = -1, takili = 0; $('hud').hidden = true; $('son').hidden = false; $('sonuc').hidden = true; $('bGec').hidden = true; $('flas').classList.remove('ac'); sesDurdur();
@@ -32,18 +33,19 @@ const arayuz = {
   vuruldu() { $('kizar').classList.add('ac'); clearTimeout(kz); kz = setTimeout(() => $('kizar').classList.remove('ac'), 90); },
   son(tur) { giris.kilit = true; sifirla(); $('flas').classList.add('ac'); clearTimeout(bekleyenSon); bekleyenSon = setTimeout(() => sonOynat(tur), 750); },
 };
-function basla() { sesBaslat(); clearTimeout(bekleyenSon); if (!$('son').hidden) sonKapat(); $('duyuru').className = ''; $('flas').classList.remove('ac'); for (const i of ['menu', 'dur', 'nasil']) $(i).hidden = true; $('hud').hidden = false; sifirla(); giris.kilit = false; $('silahlar')._k = ''; oyun.basla(zorluk, test); sesSurdur(); }
+function basla() { sesBaslat(); clearTimeout(bekleyenSon); if (!$('son').hidden) sonKapat(); $('duyuru').className = ''; $('flas').classList.remove('ac'); for (const i of ['menu', 'dur', 'nasil']) $(i).hidden = true; $('hud').hidden = false; sifirla(); giris.kilit = false; $('silahlar')._k = ''; oyun.basla(zorluk, dakika); sesSurdur(); }
 function menu() { clearTimeout(bekleyenSon); if (!$('son').hidden) sonKapat(); $('flas').classList.remove('ac'); $('dur').hidden = true; $('hud').hidden = true; $('menu').hidden = false; giris.kilit = true; sifirla(); oyun.menuKur(); sesSurdur(); }
 function duraklat() { if (oyun?.durum !== 'mac') return; oyun.durum = 'duraklat'; giris.kilit = true; sifirla(); $('dur').hidden = false; sesDurdur(); }
 function devam() { if (oyun.durum !== 'duraklat') return; oyun.durum = 'mac'; giris.kilit = false; $('dur').hidden = true; sesSurdur(); son = performance.now(); }
 // Android geri tuşu buraya gelir; true dönerse uygulama kapanmaz
 window.geriTusu = () => { if (!$('nasil').hidden) $('nasil').hidden = true; else if (oyun?.durum === 'mac') duraklat(); else if (oyun?.durum === 'duraklat') devam(); else if (oyun?.durum === 'son') { if (!$('sonuc').hidden) menu(); } else return false; return true; };
 const ZA = { kolay: 'Botlar yavaş, sık ıskalar, bombayı geç alır.', normal: 'Botlar dengeli, hem saldırır hem savunur.', zor: 'Botlar hızlı, takım hâlinde gelir, bombayı hemen alır.' };
-function menuYaz() { for (const b of $('zorluk').children) { b.classList.toggle('sec', b.dataset.z === zorluk); b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', b.dataset.z === zorluk); } yaz($('zorA'), ZA[zorluk]); yaz($('bTest'), test ? 'Test: 1 dakika' : 'Süre: 10 dakika'); $('bTest').setAttribute('aria-pressed', test); for (const i of ['bMuzik', 'bMuzik2']) { yaz($(i), muzik ? 'Müzik açık' : 'Müzik kapalı'); $(i).setAttribute('aria-pressed', muzik); } }
+function menuYaz() { for (const b of $('zorluk').children) { b.classList.toggle('sec', b.dataset.z === zorluk); b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', b.dataset.z === zorluk); } yaz($('zorA'), ZA[zorluk]); yaz($('sureY'), dakika + ' dakika'); $('bAz').disabled = dakika === DAKIKALAR[0]; $('bCok').disabled = dakika === DAKIKALAR.at(-1);
+  const Z = sureKur(dakika), z = s => `${s / 60 | 0}:${String(Math.round(s % 60)).padStart(2, '0')}`; yaz($('z1'), z(Z.toplam)); yaz($('z2'), z(Z.yaklasma)); yaz($('z3'), z(Z.bomba)); for (const i of ['bMuzik', 'bMuzik2']) { yaz($(i), muzik ? 'Müzik açık' : 'Müzik kapalı'); $(i).setAttribute('aria-pressed', muzik); } }
 function dugmeler() {
   const t = (i, f) => $(i).addEventListener('click', () => { sesBaslat(); cal('dugme'); f(); });
   t('bOyna', basla); t('bYeni', basla); t('bYeni2', basla); t('bMenu', menu); t('bMenu2', menu); t('bDevam', devam); t('bDur', duraklat); t('bNasil', () => { $('nasil').hidden = false; }); t('bAnla', () => { $('nasil').hidden = true; });
-  t('bTest', () => { test = !test; kayit('test', test ? '1' : '0'); menuYaz(); }); for (const i of ['bMuzik', 'bMuzik2']) t(i, () => { muzik = !muzik; kayit('muzik', muzik ? '1' : '0'); muzikAyar(muzik); menuYaz(); });
+  for (const [i, y] of [['bAz', -1], ['bCok', 1]]) t(i, () => { dakika = DAKIKALAR[Math.max(0, Math.min(DAKIKALAR.length - 1, DAKIKALAR.indexOf(dakika) + y))]; kayit('dakika', dakika); menuYaz(); }); for (const i of ['bMuzik', 'bMuzik2']) t(i, () => { muzik = !muzik; kayit('muzik', muzik ? '1' : '0'); muzikAyar(muzik); menuYaz(); });
   for (const b of $('zorluk').children) b.addEventListener('click', () => { sesBaslat(); cal('dugme'); zorluk = b.dataset.z; kayit('zorluk', zorluk); menuYaz(); });
   $('silahlar').addEventListener('pointerdown', e => { const k = e.target.closest('button')?.dataset.k; if (k && !giris.kilit) oyun.silahSec(k); });
 }
