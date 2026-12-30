@@ -50,3 +50,10 @@ Ana menüdeki **Atölye** üç bölümden oluşur. Kod: `www/js/atolye.js` (ekra
 - **Dokularım:** her blok 16x16 çizilir ya da fotoğraftan alınır, sekiz boş blok (34-41) oyuncunundur. Dokular bütün modlarda görünür.
 - **Modlarım:** hız, zıplama, yer çekimi, can gibi kurallar. Açık mod bütün modlarda geçerlidir, o sırada rekor kaydedilmez. Bir bölüme kendi modu bağlanabilir.
 - **Paylaşım:** bölüm, doku ve mod `IKD1` ile başlayıp nokta ile biten bir koda dönüşür. Bölüm kodu, içinde kullanılan kendi dokularını da taşır.
+
+## Boss ve Karakter (2.4)
+
+Atölye'nin iki yeni sekmesi. Seçenekler, kayıt denetimi ve boss davranışı: `www/js/boss.js`; modeller: `www/js/karakter.js` (`GIYSI.boss`, `GIYSI.oyuncu`).
+
+- **Boss:** görünüm, renk, boy, can, hız, vuruş ve 11 güç seçilir. "Dövüş" boş bir arenada denetir. Düzenleyicide Nesneler ve düşmanlar listesinden bölüme konur (en çok 4). Bölüm kodu boss'u da taşır.
+- **Karakter:** renkler, başlık türü ve yüz, mont önü, mont sırtı için 16x16 çizim. Oyuncunun kendi karakteriyle oynadığı modlarda görünür; videolar değişmez.

@@ -50,7 +50,7 @@ export class Oyun {
   ekle(tur, takim, x, z, o = {}) {
     const lider = tur === 'lider', oy = tur === 'oyuncu', can = oy ? OYUNCU.can : lider ? LIDER_CAN : KOYLU_CAN;
     const v = { tur, takim, x, z, y: Math.max(GY + 1, durakY(x, z)), vx: 0, vy: 0, vz: 0, yon: takim ? -Math.PI / 2 : Math.PI / 2, can, canMax: can, oyuncu: oy, bekle: 0, salla: 0, isabet: 0, koruma: 0, takla: 0, fuzeT: rast(2, 5), kanatli: true, dusun: Math.random() * .4, silah: 'kilic', rol: 'savun', yol: [], yolI: 0, yolT: 0, sikis: 0, yan: 1, ...o };
-    v.model = new Model(tur, o.no || 0); v.model.silah(v.usta ? 'cekic' : v.silah); this.sahne.add(v.model.kok); this.v.push(v); const by = v.oyuncu ? this.kural.boy : v.takim ? this.kural.dusBoy : 1; if (by !== 1 && this.mod !== 'kur') { v.model.kok.scale.setScalar(by); if (v.oyuncu && by > 1) v.boy = (by - 1) * 1.3; } return v;
+    v.model = new Model(tur, (v.oyuncu && tur === 'oyuncu' && this.kiyafet) || o.no || 0); v.model.silah(v.usta ? 'cekic' : v.silah); this.sahne.add(v.model.kok); this.v.push(v); const by = v.oyuncu ? this.kural.boy : v.takim ? this.kural.dusBoy : 1; if (by !== 1 && this.mod !== 'kur') { v.model.kok.scale.setScalar(by); if (v.oyuncu && by > 1) v.boy = (by - 1) * 1.3; } return v;
   }
   takimKur() {
     this.oyuncu = this.ekle('oyuncu', 0, 30.5, 36.5); this.oyuncu.silahlar = ['kilic'];
@@ -131,7 +131,7 @@ export class Oyun {
     if (giris.vur || o.salla > -.35) o.yon = acilas(o.yon, this.nisan ? Math.atan2(this.nisan.x - o.x, this.nisan.z - o.z) : this.yaw, 1 - Math.exp(-dt * 20)); else if (o.ucus) o.yon = acilas(o.yon, this.yaw, 1 - Math.exp(-dt * 12)); else if (L > .1) o.yon = acilas(o.yon, Math.atan2(ix, iz), 1 - Math.exp(-dt * 12));
     if (giris.vur && o.bekle <= 0) { o.bekle = W.bekleme; o.salla = .28; const g = 1 + this.seviye * .12;
       if (W.mermi) { const n = this.nisan, y = o.y + 1.35; let d; if (n) { const t = Math.hypot(n.x - o.x, n.z - o.z) / W.mermi; d = [n.x + n.vx * t * .8 - o.x, n.y + 1 - y, n.z + n.vz * t * .8 - o.z]; } else { const c = Math.cos(this.pitch - .1); d = [f[0] * c, -Math.sin(this.pitch - .1), f[1] * c]; } this.ates(o, d, W, W.hasar * g); cal(o.silah); }
-      else { cal('salla'); const y = [Math.sin(o.yon), Math.cos(o.yon)]; for (const e of this.v) if (e.takim && e.can > 0 && Math.abs(e.y - o.y) < 2) { const dx = e.x - o.x, dz = e.z - o.z, D = Math.hypot(dx, dz); if (D < W.menzil + (e.patron ? 1 : 0) && (D < 1 || (dx * y[0] + dz * y[1]) / D > .35 || e === this.nisan)) this.hasar(e, W.hasar * g, o); } for (const k of this.kule) if (k.takim && uz2(k, o) < 3.6 && ((k.x - o.x) * y[0] + (k.z - o.z) * y[1]) > 0) this.kuleHasar(k, W.hasar * g * .8); } }
+      else { cal('salla'); const y = [Math.sin(o.yon), Math.cos(o.yon)]; for (const e of this.v) if (e.takim && e.can > 0 && (Math.abs(e.y - o.y) < 2 || (e.boyK > 1 && o.y > e.y && o.y < e.y + 2 * e.boyK))) { const dx = e.x - o.x, dz = e.z - o.z, D = Math.hypot(dx, dz); if (D < W.menzil + (e.patron ? 1 : e.boyK > 1 ? (e.boyK - 1) * .5 : 0) && (D < 1 || (dx * y[0] + dz * y[1]) / D > .35 || e === this.nisan)) this.hasar(e, W.hasar * g, o); } for (const k of this.kule) if (k.takim && uz2(k, o) < 3.6 && ((k.x - o.x) * y[0] + (k.z - o.z) * y[1]) > 0) this.kuleHasar(k, W.hasar * g * .8); } }
     o.sonHasar = (o.sonHasar || 0) + dt; if (o.sonHasar > 6) o.can = Math.min(o.canMax, o.can + dt * 7 * this.kural.iyi);
     // bomba düğmesi
     const is = this.bombaIsi = this.isBul(); if (giris.bombaBas) { giris.bombaBas = false;
@@ -227,13 +227,13 @@ export class Oyun {
     for (const m of this.mermi) { m.t -= dt; for (let i = 0; i < 4 && m.t > 0; i++) { m.x += m.dx * dt / 4; m.y += m.dy * dt / 4; m.z += m.dz * dt / 4;
       if (blok(Math.floor(m.x), Math.floor(m.y), Math.floor(m.z)) || this.dunya.kayaCarp(m.x, m.y, m.z, .05)) { m.t = 0; const k = this.kuleBul(Math.floor(m.x), Math.floor(m.z), 1 - m.takim); if (k) this.kuleHasar(k, m.hasar * .6); this.parla(m.x, m.y, m.z, m.renk, 3, 2); break; }
       for (const k of this.kristal) if (k.takim !== m.takim && k.can > 0 && m.y > GY + 1 && m.y < GY + 8 && Math.hypot(k.x - m.x, k.z - m.z) < 1.3) { this.kristalHasar(k, m.hasar); m.t = 0; break; } if (m.t <= 0) break;
-      for (const e of this.v) if (e.takim !== m.takim && e.can > 0 && m.y > e.y - .1 && m.y < e.y + (e.patron ? 4 : e.dev ? 3 : 2) && Math.hypot(e.x - m.x, e.z - m.z) < (e.patron ? 1.15 : e.dev || e.boy ? .95 : .62)) { this.hasar(e, m.hasar, m.v); m.t = 0; break; } } }
+      for (const e of this.v) if (e.takim !== m.takim && e.can > 0 && m.y > e.y - .1 && m.y < e.y + (e.patron ? 4 : e.boyK ? 2 * e.boyK : e.dev ? 3 : 2) && Math.hypot(e.x - m.x, e.z - m.z) < (e.patron ? 1.15 : e.boyK ? Math.max(.5, .55 * e.boyK) : e.dev || e.boy ? .95 : .62)) { this.hasar(e, m.hasar, m.v); m.t = 0; break; } } }
     this.mermi = this.mermi.filter(m => m.t > 0);
   }
   hasar(e, h, kim) {
     if (e.can <= 0 || e.koruma > 0 || e.takla > 0 || this.durum !== 'mac') return;
     if (e.kalkan > 0 && kim) { const a = Math.atan2(kim.x - e.x, kim.z - e.z) - e.yon; if (Math.cos(a) > .25) { e.kalkan -= h; this.parla(e.x + Math.sin(e.yon) * .6, e.y + 1, e.z + Math.cos(e.yon) * .6, 0xe2d6c4, 5, 3); cal('cekic', uz2(e, this.oyuncu)); if (e.kalkan <= 0) { e.model.kalkan(false); e.bekle = 1.2; cal('carpma'); this.parla(e.x, e.y + 1, e.z, 0xff3b4e, 12, 5); } return; } } // kalkan önden korur, yeterince vurulunca kırılır
-    if (e.patron) h *= e.hal === 'yorgun' ? 1.5 : 1;
+    if (e.patron || e.boss) h *= e.hal === 'yorgun' ? 1.5 : 1;
     const K = this.kural; if (e.oyuncu) h *= K.dusHasar / K.can; else if (e.takim) { h *= (kim?.oyuncu ? K.hasar : 1) / K.dusCan; if (K.canCal && kim?.oyuncu && kim.can > 0) kim.can = Math.min(kim.canMax, kim.can + h * .2); } if (h <= 0) return;
     e.can -= h; e.isabet = .14; e.sonHasar = 0; const u = uz2(e, this.oyuncu); cal(e.oyuncu ? 'yandim' : 'vur', u); if (e.oyuncu) { this.sars = Math.max(this.sars, .25); this.ui.vuruldu(); }
     this.parla(e.x, e.y + 1.2, e.z, 0xffe2c0, 5, 3); if (kim) { const D = uz2(e, kim) || 1; e.savrul = [(e.x - kim.x) / D * 2.4, (e.z - kim.z) / D * 2.4]; if (!e.oyuncu && !e.dusman && kim.can > 0) e.dusman = kim; }
@@ -334,7 +334,7 @@ export class Oyun {
   bot(v, dt) {
     const A = this.ayar(v); if (v.inis) { v.vx = v.vz = 0; return; }
     if ((v.dusun -= dt) <= 0) { v.dusun = v.cozuyor ? .2 : A.tepki * rast(.8, 1.2); v.is = this.dusunce(v); if (v.mola > 0) v.mola -= A.tepki; }
-    const is = v.is || ['dur'], W = SILAH[v.silah], d = v.dusman; let hiz = A.hiz * (v.takim ? this.kural.dusHiz : 1) * (v.tasiyor ? BOMBA.tasimaHizi : 1);
+    const is = v.is || ['dur'], W = SILAH[v.silah], d = v.dusman; let hiz = A.hiz * (v.takim ? this.kural.dusHiz : 1) * (v.boss ? v.boss.hiz : 1) * (v.tasiyor ? BOMBA.tasimaHizi : 1);
     if (is[0] === 'gez') hiz *= .45;
     if (v.ucus && is.length < 3 && is[0] !== 'savas') this.git(v, v.x, v.z, hiz, dt);
     else if (is[0] === 'dur' || (is[0] === 'gez' && v.mola > 0)) this.surt(v, 0, 0, dt);
@@ -396,7 +396,7 @@ export class Oyun {
     for (const a of this.alinan) { a.m.visible = a.yok <= 0 && (a.x < ORTA || this.kay < 100); if (!a.m.visible) continue; this.yer(a.m, a.x, a.y + .55 + Math.sin(t * 2.2 + a.x) * .1, a.z); a.m.rotation.y = t * 1.4 + a.x; if (SILAH[a.tur]) a.m.rotation.x = -.5; }
     this.mm.forEach((m, i) => { const q = this.mermi[i]; m.visible = !!q; if (!q) return; this.yer(m, q.x, q.y, q.z); m.material.color.setHex(q.renk); m.scale.set(q.b || .09, q.b || .09, q.b || .7); m.lookAt(m.position.x + q.dx, m.position.y + q.dy, m.position.z + q.dz); });
     this.fm.forEach((m, i) => { const q = this.fuze[i]; m.visible = !!q; if (!q) return; this.yer(m, q.x, q.y, q.z); m.lookAt(m.position.x + q.dx, m.position.y + q.dy, m.position.z + q.dz); });
-    const dp = this.patron; this.darbeH.visible = !!(dp && dp.hal === 'darbeHazir' && dp.can > 0); if (this.darbeH.visible) { this.darbeH.position.set(dp.x, Math.max(GY + 1, durakY(dp.x, dp.z)) + .07, dp.z); this.darbeH.material.opacity = .25 + Math.sin(t * 20) * .15; }
+    const dp = this.patron || this.v.find(v => v.boss && v.hal === 'darbeHazir' && v.can > 0); if (dp) this.darbeH.scale.setScalar(dp.boss ? dp.menzil / 5.5 : 1); this.darbeH.visible = !!(dp && dp.hal === 'darbeHazir' && dp.can > 0); if (this.darbeH.visible) { this.darbeH.position.set(dp.x, Math.max(GY + 1, durakY(dp.x, dp.z)) + .07, dp.z); this.darbeH.material.opacity = .25 + Math.sin(t * 20) * .15; }
     if (sarayda && !menu && Math.random() < dt * 9 && this.par.length < 200) this.par.push({ x: this.oyuncu.x + rast(-9, 9), y: GY + rast(1, 7), z: this.oyuncu.z + rast(-9, 9), vx: 0, vy: 4, vz: 0, t: rast(.6, 1.2), renk: 0xd9ccff, b: .09 }); // havada süzülen ışık tozu
     const mu = this.kristal.find(k => k.muhur && k.can > 0 && (k.t ? this.oyuncu.x > ORTA : this.oyuncu.x <= ORTA)); this.kubbe.position.x = this.gx(MERKEZ[mu?.t || 0].x); this.kubbe.visible = !menu && !sarayda && (this.yapi.kalkan > 0 || !!mu); if (this.kubbe.visible) { this.kubbe.rotation.y = t * .15; this.kubbe.material.opacity = (.07 + (mu ? 2 : this.yapi.kalkan) * .07) * (this.bomba[1].hal === 'kurulu' ? 2 : 1); }
     const M = Oyun.M ??= new THREE.Matrix4(), Q = new THREE.Quaternion(), E_ = new THREE.Euler(), P = new THREE.Vector3(), S = new THREE.Vector3(), C = new THREE.Color();
@@ -408,6 +408,9 @@ export class Oyun {
   kameraAdim(dt, menu) {
     if (this.durum === 'kur') return this.kurKamera();
     const c = this.kamera; this.sars = Math.max(0, this.sars - dt * .55);
+    if (menu && this.vitrin) { // Atölye önizlemesi: model ekranın sol üçte birinde
+      const w = this.vitrin, H = 2.1 * w.boy + (w.boss ? .5 : .2), d = H * 2.5; if (!this.kaide) { this.kaide = new THREE.Mesh(kutular([[0, -.15, 0, 2, .3, 2, 0x4b2f82], [0, -.4, 0, 1.5, .25, 1.5, 0x33205c]]), new THREE.MeshBasicMaterial({ vertexColors: true })); this.sahne.add(this.kaide); } this.kaide.visible = true; this.kaide.position.set(w.x, w.y, w.z); this.kaide.scale.setScalar(Math.max(1, w.boy)); this.oyuncu.model.kok.visible = false;
+      if (!w.tut && !w.dur) w.yon += dt * .5; w.model.kok.position.set(w.x, w.y, w.z); w.model.guncelle(w, dt, w.y); if (c.fov !== 30) { c.fov = 30; c.updateProjectionMatrix(); } const s = d * .268 * c.aspect * .62; c.position.set(w.x - d, w.y + H * .52, w.z + s); c.lookAt(w.x, w.y + H * .46, w.z + s); return; }
     if (menu) { const a = Math.sin(this.zaman * .12) * .1, o = this.oyuncu; o.x = 50.6; o.z = 32.6; o.y = GY + 1; o.yon = -1.75; c.position.set(47.4 + a * 2, 16.7 + a * .4, 32.6 + a * 4); c.lookAt(60, 18.6, 27.6); return; }
     const o = this.oyuncu, kx = this.gx(o.x) - o.x, fv = 62 + (o.ucus ? sik((o.hizU - 10) * 1.1, 0, 20) : 0); if (Math.abs(c.fov - fv) > .1) { c.fov += (fv - c.fov) * (1 - Math.exp(-dt * 4)); c.updateProjectionMatrix(); } const sx = -Math.cos(this.yaw) * .55, sz = Math.sin(this.yaw) * .55, hx = o.x + sx, hy = o.y + 1.75 + (o.boy || 0), hz = o.z + sz, cp = Math.cos(this.pitch), d = [-Math.sin(this.yaw) * cp, Math.sin(this.pitch), -Math.cos(this.yaw) * cp];
     let D = .4; const enU = 5.4 + (o.boy || 0) * 2; while (D < enU && !carpar(hx + d[0] * D, hy + d[1] * D - .15, hz + d[2] * D, .18, .3)) D += .15; D = Math.max(.4, D - .15); this.kamUz = D < this.kamUz ? D : this.kamUz + (D - this.kamUz) * (1 - Math.exp(-dt * 6));

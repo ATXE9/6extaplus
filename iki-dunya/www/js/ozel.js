@@ -3,6 +3,8 @@ import * as THREE from '../lib/three.module.min.js';
 import { GY, NY, NZ, BLOK, blok, durakY, carpar, gorur, sarayMod, ozelAyar, farkCikar, OZEL_ALAN } from './dunya.js';
 import { cal, evreAyar } from './ses.js';
 import { giris } from './kontrol.js';
+import { metin, bossTemiz } from './boss.js';
+export { metin };
 
 const sik = (v, a, b) => Math.max(a, Math.min(b, v)), uz = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 export const HEDEF = { yildiz: ['Yıldızları topla', 'yıldız', 'yildiz'], bitis: ['Bitişe ulaş', 'bitiş kapısı', 'bitis'], dusman: ['Düşmanları yen', 'düşman', null], dayan: ['Süre bitene kadar dayan', 'düşman', null] };
@@ -10,8 +12,8 @@ export const TABAN = { duz: 'Düz ada', bos: 'Boş gökyüzü', koy: 'Köy', cay
 export const GOKLER = ['Akşam', 'Gece', 'Gündüz', 'Açık mavi', 'Kızıl', 'Uzay'];
 export const NESNE = { bas: 'Başlangıç', bitis: 'Bitiş kapısı', yildiz: 'Yıldız', kayit: 'Kayıt noktası', koylu: 'Köylü', can: 'Yiyecek', balta: 'Taş balta', arbalet: 'Arbalet', kristal: 'Kristal tüfek', halka: 'Hız halkası', k: 'Kılıçlı muhafız', o: 'Okçu', s: 'Kalkanlı', u: 'Uçan muhafız', d: 'Dev', h: 'Hiçhan' };
 const VAR = Object.prototype.hasOwnProperty;
-const DUS = { k: { silah: 'pala', no: 0, can: 55, gucK: .75 }, o: { silah: 'arbalet', no: 1, can: 45, gucK: .75 }, s: { silah: 'pala', no: 2, can: 65, kalkan: 60, gucK: .75 }, u: { silah: 'arbalet', no: 3, can: 45, havaci: true, gucK: .75 }, d: { silah: 'pala', no: 2, can: 280, gucK: 1.8, dev: true, boyu: 1.6 }, h: { silah: 'parca', no: 0, can: 650, gucK: 1.3, dev: true, boyu: 1.35 } };
-export const ENCOK = { dusman: 24, halka: 5, isaret: 120 };
+const DUS = { k: { silah: 'pala', no: 0, can: 55, gucK: .75 }, o: { silah: 'arbalet', no: 1, can: 45, gucK: .75 }, s: { silah: 'pala', no: 2, can: 65, kalkan: 60, gucK: .75 }, u: { silah: 'arbalet', no: 3, can: 45, havaci: true, gucK: .75 }, d: { silah: 'pala', no: 2, can: 280, gucK: 1.8, dev: true, boyu: 1.6 }, h: { silah: 'parca', no: 0, can: 650, gucK: 1.3, dev: true, boyu: 1.35 }, b: {} }; // b: oyuncunun kendi boss'u, tanımı işaretin içinde durur
+export const ENCOK = { dusman: 24, boss: 4, halka: 5, isaret: 120 };
 
 // ---- mod kuralları ----
 export const KURAL = { hiz: 1, zipla: 1, cekim: 1, ucus: 1, boy: 1, can: 1, iyi: 1, hasar: 1, dusHiz: 1, dusCan: 1, dusHasar: 1, dusBoy: 1, silah: 0, canCal: 0, patla: 0, fuze: 0 };
@@ -21,7 +23,6 @@ export function kuralTemiz(k) { const r = { ...KURAL }; for (const a in KURAL) {
 export const kuralBos = k => Object.keys(KURAL).every(a => k[a] === KURAL[a]);
 
 // ---- kayıt ve paylaşım kodu ----
-export const metin = (s, n) => String(s ?? '').replace(/[\u0000-\u001f<>&"]/g, ' ').slice(0, n);
 const b64 = u => { let s = ''; for (let i = 0; i < u.length; i += 8192) s += String.fromCharCode(...u.subarray(i, i + 8192)); return btoa(s); }, coz64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 export function farkKodla(l) { const o = [], v = n => { while (n > 127) { o.push(n & 127 | 128); n >>>= 7; } o.push(n); }; let son = 0; for (const [i, n, t] of l) { v(i - son); v(n); o.push(t); son = i + n; } return b64(Uint8Array.from(o)); }
 export function farkCoz(s) {
@@ -30,12 +31,12 @@ export function farkCoz(s) {
 }
 export function dokuTemiz(d) { const r = {}; for (const t in d || {}) if (+t > 0 && +t < 64 && /^[0-9a-f]{768}$/.test(d[t]?.p)) r[+t] = { p: d[t].p, isik: d[t].isik ? 1 : 0 }; return r; }
 export function bolumTemiz(b) { // kayıttan ya da koddan gelen bölümü denetler
-  const say = { bas: 0, halka: 0, dus: 0 }, isaret = []; for (const q of Array.isArray(b?.isaret) ? b.isaret : []) { if (!Array.isArray(q) || !VAR.call(NESNE, q[0]) || isaret.length >= ENCOK.isaret) continue; const [t, x, y, z] = q, c = [x, y, z].map(Number); if (c.some(n => !Number.isFinite(n))) continue; if (t === 'bas' && say.bas++) continue; if (t === 'halka' && say.halka++ >= ENCOK.halka) continue; if (DUS[t] && say.dus++ >= ENCOK.dusman) continue; isaret.push([t, sik(c[0] | 0, 1, 62), sik(c[1] | 0, 1, NY - 3), sik(c[2] | 0, 1, 62), ...(t === 'koylu' ? [metin(q[4], 90)] : [])]); }
+  const say = { bas: 0, halka: 0, dus: 0, boss: 0 }, isaret = []; for (const q of Array.isArray(b?.isaret) ? b.isaret : []) { if (!Array.isArray(q) || !(q[0] === 'b' || VAR.call(NESNE, q[0])) || isaret.length >= ENCOK.isaret) continue; const [t, x, y, z] = q, c = [x, y, z].map(Number); if (c.some(n => !Number.isFinite(n))) continue; if (t === 'bas' && say.bas++) continue; if (t === 'halka' && say.halka++ >= ENCOK.halka) continue; if (t === 'b' && say.boss++ >= ENCOK.boss) continue; if (DUS[t] && say.dus++ >= ENCOK.dusman) continue; isaret.push([t, sik(c[0] | 0, 1, 62), sik(c[1] | 0, 1, NY - 3), sik(c[2] | 0, 1, 62), ...(t === 'koylu' ? [metin(q[4], 90)] : t === 'b' ? [bossTemiz(q[4])] : [])]); }
   const f = farkCoz(typeof b?.fark === 'string' ? b.fark : ''), var_ = (o, k, d) => typeof k === 'string' && VAR.call(o, k) ? k : d;
   return { id: metin(b?.id, 24) || 'b' + Date.now().toString(36) + (Math.random() * 1e4 | 0), ad: metin(b?.ad, 28).trim() || 'Adsız bölüm', taban: var_(TABAN, b?.taban, 'duz'), renk: b?.renk ? 1 : 0, gok: sik(b?.gok | 0, 0, GOKLER.length - 1), hedef: var_(HEDEF, b?.hedef, 'yildiz'), kanat: b?.kanat === 0 ? 0 : 1, kural: b?.kural ? kuralTemiz(b.kural) : null, kuralAd: metin(b?.kuralAd, 24), giris: metin(b?.giris, 240), bitis: metin(b?.bitis, 240), fark: farkKodla(f), isaret, doku: dokuTemiz(b?.doku), enIyi: +b?.enIyi > 0 ? +b.enIyi : 0 };
 }
 export const kodYap = (tur, v) => 'IKD1' + b64(new TextEncoder().encode(JSON.stringify({ tur, v }))) + '.'; // nokta: kodun sonu, eksik kopyalanan kod buradan anlaşılır
-export function kodOku(s) { try { const m = /IKD1([A-Za-z0-9+/=]+)\./.exec(String(s).replace(/\s+/g, '')); const q = JSON.parse(new TextDecoder().decode(coz64(m[1]))); return ['bolum', 'mod', 'doku'].includes(q.tur) && q.v ? q : null; } catch { return null; } }
+export function kodOku(s) { try { const m = /IKD1([A-Za-z0-9+/=]+)\./.exec(String(s).replace(/\s+/g, '')); const q = JSON.parse(new TextDecoder().decode(coz64(m[1]))); return ['bolum', 'mod', 'doku', 'boss', 'kiyafet'].includes(q.tur) && q.v ? q : null; } catch { return null; } }
 export const eksik = B => { const h = HEDEF[B.hedef], var_ = B.isaret.some(q => h[2] ? q[0] === h[2] : DUS[q[0]]); return var_ ? '' : `Bu hedef için en az bir ${h[1]} koymalısın`; };
 export function ornekBolum() { // ilk açılışta gelen örnek: yıldızlı parkur
   const l = [], k = (x, y, z, t) => l.push([x + 64 * (z + 64 * y), 1, t]), d = (x, y, z, t, r = 1) => { for (let a = -r; a <= r; a++) for (let b = -r; b <= r; b++) k(x + a, y, z + b, t); }, yol = [[38, 14, 32], [42, 15, 34], [46, 16, 32], [49, 17, 28], [47, 18, 23], [42, 19, 20], [37, 20, 19], [32, 20, 20], [28, 21, 23], [25, 22, 27], [23, 22, 31]];
@@ -50,14 +51,15 @@ export const ozelEkle = {
     B.isaret.forEach(([t, x, y, z, s], i) => {
       const X = x + .5, Z = z + .5; if (oyunda) for (let k = 0; k < 12 && y < NY - 3 && carpar(X, y, Z, .3, 1.7); k++) y++;
       if (t === 'bas') return; if (t === 'halka') { ha.push([X, y + 1.5, Z]); if (oyunda) return; }
-      if (DUS[t]) { this.ozelDusman(t, X, y, Z); return; }
+      if (DUS[t]) { this.ozelDusman(t, X, y, Z, s); return; }
       if (t === 'koylu') { this.ekle('biz', 0, X, Z, { y, no: i % 5, sabit: true, kanatli: false, koruma: Infinity, soz: s, yon: Math.atan2(32 - X, 32 - Z) }); return; }
       this.koyAlinan(t, X, Z); const a = this.alinan[this.alinan.length - 1]; a.y = y; a.tek = true; if (t === 'yildiz') { a.yildiz = true; this.yildizTop++; } if (t === 'bitis' || t === 'kayit' || t === 'halka') a.sabit = true;
     });
     if (oyunda && ha.length) { this.halkaAc(ha); this.halka.forEach((h, i) => { h.gecti = i >= ha.length; }); }
   },
   ozelBas() { const b = this.oz.isaret.find(q => q[0] === 'bas'); if (b) return { x: b[1] + .5, y: b[2], z: b[3] + .5 }; const y = durakY(32, 32); return { x: 32.5, y: y < 0 ? GY + 1 : y, z: 32.5 }; },
-  ozelDusman(c, x, y, z) {
+  ozelDusman(c, x, y, z, b) {
+    if (c === 'b') return this.bossKur(b, x, y, z);
     const T = DUS[c], v = this.ekle(c === 'h' ? 'imparator' : 'muhafiz', 1, x, z, { y, no: T.no, silah: T.silah, ozel: c, havaci: T.havaci, kanatli: !!T.havaci, kalkan: T.kalkan || 0, gucK: T.gucK, dev: T.dev, rol: 'ozel', oyuncu: false, bekle: 1, hal: 'dur', aci: Math.random() * 6.28, yuva: [x, y, z] });
     v.can = v.canMax = T.can * { Kolay: .85, Normal: 1, Zor: 1.25 }[this.zor.ad]; if (T.kalkan) v.model.kalkan(true); if (T.boyu) v.model.kok.scale.setScalar(T.boyu * this.kural.dusBoy); if (c === 'h' && this.durum !== 'kur') { v.ad = 'Hiçhan'; this.kahraman = v; } return v;
   },
@@ -70,18 +72,19 @@ export const ozelEkle = {
   },
   ozelDogur() { const o = this.oyuncu, k = this.kayitYer; Object.assign(o, { x: k.x, y: k.y + .05, z: k.z, vx: 0, vy: 0, vz: 0, ucus: false, savrul: null, koruma: 2 }); for (const v of this.v) if (v.ozel) v.uyan = false; this.bakY = undefined; },
   ozelDusun(v) {
-    const o = this.oyuncu; v.dusman = null; if (o.can > 0) { const D = uz(v, o); if (this.oz.hedef === 'dayan' || v.can < v.canMax || (D < 18 && Math.abs(v.y - o.y) < 8 && gorur(v.x, v.y + 1.4, v.z, o.x, o.y + 1.2, o.z))) v.uyan = true; else if (D > 34) v.uyan = false; } else v.uyan = false;
+    const o = this.oyuncu; v.dusman = null; if (o.can > 0) { const D = uz(v, o); if (this.oz.hedef === 'dayan' || v.can < v.canMax || (D < 18 && Math.abs(v.y - o.y) < (v.boss ? 14 : 8) && gorur(v.x, v.y + 1.4, v.z, o.x, o.y + 1.2, o.z))) v.uyan = true; else if (D > 34) v.uyan = false; } else v.uyan = false;
     if (v.uyan) { v.dusman = o; return ['savas', o]; } return Math.hypot(v.x - v.yuva[0], v.z - v.yuva[2]) > 2 ? ['git', v.yuva[0], v.yuva[2]] : ['dur'];
   },
   ozelUc(v, dt) {
-    const o = this.oyuncu; if ((v.dusun -= dt) <= 0) { v.dusun = .4; this.ozelDusun(v); } v.ucus = true; v.yerde = false; v.aci += dt * .55; const u = v.uyan && o.can > 0, x = u ? o.x + Math.cos(v.aci) * 8 : v.yuva[0], z = u ? o.z + Math.sin(v.aci) * 8 : v.yuva[2], y = (u ? o.y + 4.5 : v.yuva[1] + 1) + Math.sin(v.aci * 2.3), a = 1 - Math.exp(-dt * 2.5), dx = x - v.x, dy = y - v.y, dz = z - v.z, D = Math.hypot(dx, dy, dz) || 1, q = Math.min(this.zor.hiz * 1.5 * this.kural.dusHiz, D * 2);
+    const o = this.oyuncu; if ((v.dusun -= dt) <= 0) { v.dusun = .4; this.ozelDusun(v); } v.ucus = true; v.yerde = false; v.aci += dt * .55; const u = v.uyan && o.can > 0, yk = v.boss && !v.silah.match(/arbalet|kristal/), R = yk ? 1.7 : 8, x = u ? o.x + Math.cos(v.aci) * R : v.yuva[0], z = u ? o.z + Math.sin(v.aci) * R : v.yuva[2], y = (u ? o.y + (yk ? .6 : 4.5) : v.yuva[1] + 1) + Math.sin(v.aci * 2.3) * (yk ? .4 : 1), a = 1 - Math.exp(-dt * 2.5), dx = x - v.x, dy = y - v.y, dz = z - v.z, D = Math.hypot(dx, dy, dz) || 1, q = Math.min(this.zor.hiz * 1.5 * this.kural.dusHiz * (v.boss ? v.boss.hiz : 1), D * 2);
     v.vx += (dx / D * q - v.vx) * a; v.vy += (dy / D * q - v.vy) * a; v.vz += (dz / D * q - v.vz) * a; v.dusman = u ? o : null; if (u) this.botSaldir(v, o, this.zor, dt);
   },
-  ozelOldu(e) { e.sil = true; this.yenilen++; if (e === this.kahraman) this.kahraman = null; if (this.oz.hedef === 'dayan') this.donus.push([7, e.ozel, ...e.yuva]); if (Math.random() < .25 && durakY(e.x, e.z) >= 0) { this.koyAlinan('can', e.x, e.z); this.alinan[this.alinan.length - 1].tek = true; } },
+  ozelOldu(e) { e.sil = true; if (e.yar) return; if (e.boss) this.bossOldu(e); this.yenilen++; if (e === this.kahraman) this.kahraman = null; if (this.oz.hedef === 'dayan') this.donus.push([e.boss ? 20 : 7, e.ozel, ...e.yuva, e.boss]); if (Math.random() < .25 && durakY(e.x, e.z) >= 0) { this.koyAlinan('can', e.x, e.z); this.alinan[this.alinan.length - 1].tek = true; } },
   ozelBitir(k) { if (this.bitiyor) return; this.bitiyor = true; if (k && this.oz.bitis) return this.konus(this.oz.ad, this.oz.bitis, ['Bitir'], () => this.modBitir(true, 'ozel')); this.modBitir(k, 'ozel'); },
   ozelIsle(dt) {
     const B = this.oz, o = this.oyuncu; this.kalan = Math.max(0, this.kalan - dt); if (this.kalan <= 0) return this.ozelBitir(B.hedef === 'dayan'); const s = Math.ceil(this.kalan); if (s === 30 && this.uy30 !== this.toplam) { this.uy30 = this.toplam; this.ui.duyuru('Son 30 saniye!', 'uyari', 2.5); } if (s > 31) this.uy30 = 0;
     for (const d of this.donus) if ((d[0] -= dt) <= 0) this.ozelDusman(...d.slice(1)); this.donus = this.donus.filter(d => d[0] > 0);
+    const bs = this.v.filter(v => v.can > 0 && (v.boss || v.ozel === 'h')); if (bs.length) this.kahraman = bs.sort((a, b) => uz(a, o) - uz(b, o))[0]; // can çubuğu en yakın boss'un
     if (o.can > 0) {
       const alt = o.yerde ? blok(Math.floor(o.x), Math.floor(o.y - .1), Math.floor(o.z)) : 0;
       if (alt === BLOK.LAV && (this.lavT = (this.lavT || 0) - dt) <= 0) { this.lavT = .4; this.parla(o.x, o.y + .2, o.z, 0xff7a2a, 8, 4); this.hasar(o, 14, null); if (o.can > 0) { o.vy = 6; o.yerde = false; } }
@@ -129,8 +132,8 @@ export const ozelEkle = {
     else if (is === 'boya') { if (!sec.b) return this.ui.duyuru('Boyamak için bir blok seç', 'uyari', 1.6); if (r.vur) { kutu(r.vur, (x, y, z) => { if (blok(x, y, z)) yaz(x, y, z, sec.b); }); if (eski.length) cal('al'); } }
     else if (sec.b) { kutu(r.once, (x, y, z) => { if (!blok(x, y, z)) yaz(x, y, z, sec.b); }); if (eski.length) cal('insa'); else if (!this.kurIc(r.once)) this.ui.duyuru('Burası alanın dışı', 'uyari', 1.4); }
     else { const q = r.once, t = sec.n; if (!this.kurIc(q) || r.i !== undefined) return this.ui.duyuru(r.i !== undefined ? 'Burada zaten bir nesne var' : 'Burası alanın dışı', 'uyari', 1.6);
-      const dol = B.isaret.length >= ENCOK.isaret ? 'Nesne sınırı doldu' : DUS[t] && B.isaret.filter(dus).length >= ENCOK.dusman ? `En çok ${ENCOK.dusman} düşman koyabilirsin` : t === 'halka' && B.isaret.filter(m => m[0] === 'halka').length >= ENCOK.halka ? `En çok ${ENCOK.halka} halka koyabilirsin` : ''; if (dol) return this.ui.duyuru(dol, 'uyari', 2);
-      g.i = B.isaret.map(m => [...m]); if (t === 'bas') B.isaret = B.isaret.filter(m => m[0] !== 'bas'); const m = [t, ...q, ...(t === 'koylu' ? [''] : [])]; B.isaret.push(m); this.isaretYenile(); cal('al'); if (t === 'koylu') this.ui.koyluSoz?.(m); }
+      const dol = B.isaret.length >= ENCOK.isaret ? 'Nesne sınırı doldu' : DUS[t] && B.isaret.filter(dus).length >= ENCOK.dusman ? `En çok ${ENCOK.dusman} düşman koyabilirsin` : t === 'b' && B.isaret.filter(m => m[0] === 'b').length >= ENCOK.boss ? `En çok ${ENCOK.boss} boss koyabilirsin` : t === 'halka' && B.isaret.filter(m => m[0] === 'halka').length >= ENCOK.halka ? `En çok ${ENCOK.halka} halka koyabilirsin` : ''; if (dol) return this.ui.duyuru(dol, 'uyari', 2);
+      g.i = B.isaret.map(m => [...m]); if (t === 'bas') B.isaret = B.isaret.filter(m => m[0] !== 'bas'); const m = [t, ...q, ...(t === 'koylu' ? [''] : t === 'b' ? [bossTemiz(sec.v)] : [])]; B.isaret.push(m); this.isaretYenile(); cal('al'); if (t === 'koylu') this.ui.koyluSoz?.(m); }
     if (eski.length || g.i) { S.geri.push(g); if (S.geri.length > 80) S.geri.shift(); S.kirli = true; }
   },
   kurGeri() { const g = this.kurS.geri.pop(); if (!g) return this.ui.duyuru('Geri alınacak bir şey yok', 'iyi', 1.4); for (const q of g.b.reverse()) this.dunya.yaz(...q); if (g.i) { this.oz.isaret = g.i; this.isaretYenile(); } this.kurS.kirli = true; cal('dugme'); },
