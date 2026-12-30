@@ -38,12 +38,12 @@
 </div>
 
 <section id="menu" class="ekran">
-  <div id="ustSag"><button id="bHikaye">Hikâyeler</button><button id="bSaray" hidden>Saraya devam et</button></div><small id="surum">Sürüm 2.2</small>
+  <div id="ustSag"><button id="bHikaye">Hikâyeler</button><button id="bSaray" hidden>Saraya devam et</button></div><small id="surum">Sürüm 2.3</small>
   <div class="kol">
     <h1><span>İki</span> <span>Dünya</span></h1>
     <p id="slogan">Onlar bizi yok etmeden bombayı öbür evrene uçur.</p>
     <button class="ana" id="bOyna">Oyna</button>
-    <div class="satir"><button id="bAyar">Ayarlar</button><button id="bMini">Mini Oyun</button><button id="bNasil">Nasıl oynanır</button></div>
+    <div class="satir"><button id="bAyar">Ayarlar</button><button id="bMini">Mini Oyun</button><button id="bAtolye">Atölye</button><button id="bNasil">Yardım</button></div>
     <p id="secili"></p>
   </div>
 </section>
@@ -74,6 +74,18 @@
 <section id="sarayS" class="ekran perde" hidden><div class="kutu hik"><h2>Hiçhan yenildi</h2><p>Topladığı parçalar yerlerine döndü, evrenler özgür. Şimdi iki halkı barıştırmak sana düşüyor.</p><button class="ana kucuk" id="bSarayK">Hikâyeye devam et</button><button id="bSarayY">Tekrar savaş</button><button id="bSarayB">Sarayı baştan oyna</button><button id="bSarayM">Ana Menü</button></div></section>
 <section id="konus" class="ekran" hidden><div class="kutu"><h2 id="konA"></h2><p id="konY"></p><div id="konS"></div></div></section>
 <section id="modSon" class="ekran perde" hidden><div class="kutu hik"><h2 id="msB"></h2><p id="msA"></p><p id="msE"></p><button class="ana kucuk" id="bMsY">Yeniden Başla</button><button id="bMsM">Ana Menü</button></div></section>
+<section id="atolye" class="ekran perde" hidden><div class="kutu">
+  <div class="bas"><div id="atSekme" role="tablist" aria-label="Atölye"><button role="tab" data-s="bolum">Bölümlerim</button><button role="tab" data-s="doku">Dokularım</button><button role="tab" data-s="mod">Modlarım</button></div><span class="atIz"><button id="atDokuA" hidden></button><button id="atDokuP" hidden>Paylaş</button></span><button class="ana kucuk" id="atK">Tamam</button></div>
+  <p id="atYardim"></p><div id="atG"></div></div></section>
+<section id="kur" hidden>
+  <div id="kuUst"><button id="kuMenuB">Bölüm ayarları</button><button id="kuDene">Dene</button><button id="kuGeri">Geri al</button><button id="kuFirca">Fırça 1</button></div><button id="kuCik">Kaydet ve çık</button>
+  <p id="kuDurum"></p><i id="kuNisan"></i><span id="kuSecili"></span><div id="kuCubuk"></div>
+  <button class="ku" id="kuYuk">Yüksel</button><button class="ku" id="kuAsa">Alçal</button><button class="ku" id="kuBoya">Boya</button><button class="ku" id="kuSil">Kır</button><button class="ku" id="kuKoy">Koy</button>
+</section>
+<section id="kuPanel" class="ekran perde" hidden><div class="kutu genis"><div class="bas"><div id="kuSekme"><button data-p="blok">Bloklar</button><button data-p="nesne">Nesneler ve düşmanlar</button></div><button class="ana kucuk" id="kuPanelK">Kapat</button></div><div id="kuPanelG"></div></div></section>
+<section id="kuMenu" class="ekran perde" hidden><div class="kutu genis"><div class="bas"><h2>Bölüm ayarları</h2><button class="ana kucuk" id="kuMenuK">Tamam</button></div><div id="kuMenuG"></div></div></section>
+<section id="atSor" class="ekran perde" hidden><div class="kutu" id="atSorK"></div></section>
+<div id="atMesaj" role="status"></div><input type="file" id="atFoto" accept="image/*" hidden>
 <div id="goz"><i></i><i></i></div>
 <div id="flas"></div>
 <div id="cevir"><svg viewBox="0 0 24 16"><path d="M1 2h22v12H1zM4 4v8h15V4z"/></svg><p>Telefonunu yan çevir</p></div>

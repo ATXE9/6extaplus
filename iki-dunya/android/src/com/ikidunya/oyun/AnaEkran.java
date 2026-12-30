@@ -1,13 +1,20 @@
 package com.ikidunya.oyun;
 
 import android.app.Activity;
+import android.content.ActivityNotFoundException;
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.content.Context;
+import android.content.Intent;
 import android.graphics.Bitmap;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 import android.view.WindowManager;
+import android.webkit.JavascriptInterface;
 import android.webkit.RenderProcessGoneDetail;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
@@ -24,7 +31,9 @@ import java.util.Map;
 /** Oyunu tam ekran, yatay açar. Bütün dosyalar APK'nın içinden okunur, ağa çıkılmaz. */
 public class AnaEkran extends Activity {
     private static final String KOK = "https://oyun.ikidunya.invalid/";
+    private static final int RESIM = 7;
     private WebView web;
+    private ValueCallback<Uri[]> resimCevap;
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
@@ -56,10 +65,48 @@ public class AnaEkran extends Activity {
         web.setWebViewClient(new Istemci());
         web.setWebChromeClient(new WebChromeClient() { // video açılırken çıkan gri oynatma simgesi yerine saydam resim
             @Override public Bitmap getDefaultVideoPoster() { return Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888); }
+            @Override public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> c, FileChooserParams p) { // doku için fotoğraf seçimi, izin istemez
+                if (resimCevap != null) resimCevap.onReceiveValue(null);
+                resimCevap = c;
+                Intent i = new Intent(Intent.ACTION_GET_CONTENT).addCategory(Intent.CATEGORY_OPENABLE).setType("image/*");
+                try { startActivityForResult(i, RESIM); } catch (ActivityNotFoundException e) { resimCevap = null; return false; }
+                return true;
+            }
         });
+        web.addJavascriptInterface(new Telefon(), "Telefon");
         setContentView(web);
         tamEkran();
         web.loadUrl(KOK + "index.html");
+    }
+
+    /** Atölye'deki paylaşım kodları için pano ve gönder penceresi. Sayfa yalnızca APK'nın içinden gelir. */
+    private final class Telefon {
+        @JavascriptInterface public boolean kopyala(String s) {
+            try { ((ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("İki Dünya", s)); return true; } catch (RuntimeException e) { return false; }
+        }
+        @JavascriptInterface public String yapistir() {
+            try {
+                ClipData c = ((ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE)).getPrimaryClip();
+                CharSequence s = c == null || c.getItemCount() == 0 ? null : c.getItemAt(0).getText();
+                return s == null || s.toString().indexOf("IKD1") < 0 ? "" : s.toString(); // oyun kodu değilse panoyu sayfaya verme
+            } catch (RuntimeException e) { return ""; }
+        }
+        @JavascriptInterface public boolean paylas(final String ad, final String s) {
+            if (s.length() > 100000) return false;
+            runOnUiThread(new Runnable() { @Override public void run() {
+                Intent i = new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_SUBJECT, ad).putExtra(Intent.EXTRA_TEXT, s);
+                try { startActivity(Intent.createChooser(i, ad)); } catch (RuntimeException e) { /* gönderecek uygulama yok */ }
+            } });
+            return true;
+        }
+    }
+
+    @Override protected void onActivityResult(int istek, int sonuc, Intent veri) {
+        if (istek != RESIM) { super.onActivityResult(istek, sonuc, veri); return; }
+        if (resimCevap == null) return;
+        Uri u = sonuc == RESULT_OK && veri != null ? veri.getData() : null;
+        resimCevap.onReceiveValue(u == null ? null : new Uri[] { u });
+        resimCevap = null;
     }
 
     private final class Istemci extends WebViewClient {

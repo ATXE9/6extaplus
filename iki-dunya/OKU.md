@@ -41,3 +41,12 @@ Ana menüdeki **Hikâyeler** ana hikâyeyi ve paralel hikâyeyi bölüm bölüm 
 - Hikâyenin bütün metinleri ve görev sıraları `www/js/hikaye.js` dosyasında. Ana hikâye: Önsöz, Bomba Savaşı, Enkaz, Hiçhan'ın sarayı, Taht odası, Yeni kral. Paralel hikâye: Uyanış, Kralın Demircisi, Hesaplaşma, Gerçek mektup, Yıllar sonra.
 - Hikâyenin ana fikri: savaşı iki tarafa da sahte mektup yollayan Hiçhan başlattı.
 - `www/js/yaris.js`: Halka Yarışı mini oyunu. Parkur `dunya.js` içindeki `PARKUR` listesidir; her turda halkalar küçülür ve kaymaya başlar. Rekor zorluk ve süreye göre tutulur.
+
+## Atölye (2.3)
+
+Ana menüdeki **Atölye** üç bölümden oluşur. Kod: `www/js/atolye.js` (ekranlar) ve `www/js/ozel.js` (kayıt biçimi, oynanış, düzenleyici, mod kuralları).
+
+- **Bölümlerim:** beş hazır yerden birinin üstüne blok, düşman, yıldız, kapı, köylü konur. Dört hedef var. Süre ve zorluk Ayarlar'dakiyle aynıdır. Kayıtta tabandan farklı bloklar tutulur; `dunya.js` içindeki taban haritalar (köy, gece çayırı, barış) değişirse eski bölümler kayar.
+- **Dokularım:** her blok 16x16 çizilir ya da fotoğraftan alınır, sekiz boş blok (34-41) oyuncunundur. Dokular bütün modlarda görünür.
+- **Modlarım:** hız, zıplama, yer çekimi, can gibi kurallar. Açık mod bütün modlarda geçerlidir, o sırada rekor kaydedilmez. Bir bölüme kendi modu bağlanabilir.
+- **Paylaşım:** bölüm, doku ve mod `IKD1` ile başlayıp nokta ile biten bir koda dönüşür. Bölüm kodu, içinde kullanılan kendi dokularını da taşır.
