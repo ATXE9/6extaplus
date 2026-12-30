@@ -1,8 +1,9 @@
 // Ek oyun modları: Kuşatma, Hiçhan Sensin ve Öbür Taraf (karşı evrenin başkanının hikâyesi).
 import * as THREE from '../lib/three.module.min.js';
-import { TAHTYERI, KAPSUL, MERKEZ, ATOLYE, HALKA, ADA0, ADA1, GY, durakY, carpar, gorur, bosYer, sarayMod } from './dunya.js';
+import { BLOK, blok, TAHTYERI, KAPSUL, MERKEZ, ATOLYE, HALKA, ADA0, ADA1, GY, durakY, carpar, gorur, bosYer, sarayMod } from './dunya.js';
 import { ZORLUK, OYUNCU, SILAH, KOYLU_DOGUS, FUZE, sureKur } from './ayarlar.js';
 import { Model, kutular } from './karakter.js';
+import { BOLUM, EK } from './hikaye.js';
 import { cal, evreAyar } from './ses.js';
 import { giris } from './kontrol.js';
 
@@ -11,12 +12,13 @@ export const MODLAR = {
   kusatma: { ad: 'Kuşatma', yazi: 'Dalga dalga gelen düşmandan kristali koru, köyü güçlendir. Son dalgada Hiçhan gelir.' },
   hichan: { ad: 'Hiçhan Sensin', yazi: 'Hiçhan ol. Süre bitmeden iki dünyanın kristalini de kır.' },
   lider: { ad: 'Öbür Taraf', yazi: 'Karşı evrenin başkanı hafızasını yitirmiş. Kararları sen ver. Yıllar sonrasına uzanan üç son var.' },
+  halka: { ad: 'Halka Yarışı', yazi: 'Mini oyun: kanatlarla halkalardan geç, seri yap, üç rakibi geride bırak.' },
 };
 export const SONLAR = { demirci2: 'Kralın Demircisi', hesap: 'Hesaplaşma', birlik2: 'Kralın Muhafızı' };
 const PARCA = { x0: 12, x1: 54, z0: 13, z1: 52 };
 const uz = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), rast = (a, b) => a + Math.random() * (b - a), sik = (v, a, b) => Math.max(a, Math.min(b, v)), sec = l => l[Math.random() * l.length | 0];
 const olcek = (dk, l) => l[dk <= 1 ? 0 : dk <= 2 ? 1 : dk <= 3 ? 2 : dk <= 5 ? 3 : dk <= 10 ? 4 : dk <= 15 ? 5 : 6];
-const MOR = 0xe4dcff;
+const MOR = 0xe4dcff, YARALI = { x: 31.5, z: 28.5 }, KORAD = { kral: 'Kral', usta: 'Usta', kapsul: 'Kapsül', yarali: 'Yaralı' };
 
 // ---- Öbür Taraf: üç yol, her yolda sırayla açılan altı görev ----
 const YOL = {
@@ -31,7 +33,7 @@ const YOL = {
     { ad: 'Taç parçalarını bul', sec: ['Kırık tacın peşine düş', 'Muhafızların koruduğu parçaları bul'], tip: 'topla', tur: 'tac', n: n => Math.max(3, n >> 1), koru: 'kko', bitti: 'Parçalar birleşti. Bir anı: turuncu paltolu biri, elinde bombayla senin çayırına uçuyor. İçini öfke kapladı.' },
     { ad: 'Kara muhafızı yen', sec: ['İntikam için güçlen', 'Hiçhan\'ın en iri muhafızını yen'], tip: 'oldur', liste: () => 'dk', bitti: 'Dev muhafız devrildi. Baltası artık senin. Anı büyüdü: çayırın alev alev, turuncu paltolu uzaklaşıyor.', odul: 'balta' },
     { ad: 'Gök nöbetçilerini düşür', sec: ['Göğe meydan oku', 'Uçan nöbetçileri düşür'], tip: 'oldur', liste: n => 'uuuuuuuuu'.slice(0, Math.max(3, n - 1)), bitti: 'Son nöbetçi de düştü. Yukarıdan çayırın eski hâlini gördün. Burada bir taht vardı. Senin tahtın.' },
-    { ad: 'İzleri takip et', sec: ['Bombanın izini sür', 'Işık izlerini uçarak takip et'], tip: 'halka', yer: 1, n: () => 5, bitti: 'İz seni yanık bir taşa götürdü. Bir anı daha: aynı gece sen de bir bomba hazırlatmıştın. Bunu düşünmek istemedin.' },
+    { ad: 'İzleri takip et', sec: ['Bombanın izini sür', 'Işık izlerini uçarak takip et'], tip: 'halka', yerler: 1, n: () => 5, bitti: 'İz seni yanık bir taşa götürdü. Bir anı daha: aynı gece sen de bir bomba hazırlatmıştın. Bunu düşünmek istemedin.' },
     { ad: 'Muhafız kampını bas', sec: ['Hiçhan\'ın kampını bas', 'Kamptaki herkesi yen'], tip: 'oldur', liste: n => 'skoskokskoksko'.slice(0, n + 3), bitti: 'Kampta bir harita buldun. Turuncu paltolunun saklandığı yer işaretliydi. Yanında tek bir not: "İzin ver, birbirlerini bitirsinler."' },
     { ad: 'Hiçhan\'ın sınavını geç', sec: ['Hiçhan\'ın sınavına gir', 'Gelen bütün muhafızları yen'], tip: 'oldur', liste: n => 'kkokdskokuskokudk'.slice(0, n + 4), bitti: 'Gökten bir ses geldi: "Güçlüsün. Turuncu paltoluyu yen, sana hafızanı vereyim." Bu, Hiçhan\'ın sesiydi.' }],
   dost: [
@@ -42,35 +44,20 @@ const YOL = {
     { ad: 'Birlikte köyü savun', sec: ['Omuz omuza savaş', 'Köyü turuncu paltoluyla savun'], tip: 'oldur', liste: n => 'kkokskoskkokskk'.slice(0, n + 3), dost: true, bitti: 'Sırt sırta savaştınız. Eskiden düşmandınız, artık hanginizin hangi evrenden geldiği önemli değil.' },
     { ad: 'Saray anahtarını al', sec: ['Sarayın anahtarını kap', 'Anahtarı taşıyan devi ve ekibini yen'], tip: 'oldur', liste: n => 'dkokuskokuskdk'.slice(0, n + 3), dost: true, bitti: 'Devin boynundan altın bir anahtar düştü. Hiçhan\'ın sarayının kapısı artık açılabilir.' }],
 };
-// Yıllar sonra: kısa oyunda yalnızca "oz" olan görevler oynanır
-const BOLUM2 = {
-  demir: [
-    { ad: 'Kralın yanına git', sec: [0, 'Kral seni taht köşküne çağırdı'], tip: 'git', oz: 1, kim: 'Kral', bitti: '"Beni tanıdın mı?" dedi kral. Bu, turuncu paltoluydu. Hiçhan\'ı yenmiş, iki halkı birleştirmişti. "Krallığın kılıcını senin dövmeni istiyorum."' },
-    { ad: 'Yıldız cevheri topla', sec: [0, 'Kralın kılıcı için cevher topla'], tip: 'topla', tur: 'cevher', n: n => n + 1, don: true, kim: 'Örs Usta', bitti: 'Usta artık yaşlıydı ama gözü keskindi. "İki evrenin cevheri bir arada. Böylesini ben bile dövmedim."' },
-    { ad: 'Krallığın kılıcını döv', sec: [0, 'Yalnızca demir kızgınken vur'], tip: 'vur', sicak: true, oz: 1, n: n => n + 6, kim: 'Örsün başında', bitti: 'Son vuruşta kılıç iki renkte parladı: biri köyün turuncusu, biri çayırın turkuazı. Tam o sırada dışarıdan sesler geldi.' },
-    { ad: 'Kılıcı ve ustayı koru', sec: [0, 'Yağmacılar kılıcı çalmaya geldi'], tip: 'koru', kor: 'usta', yagmaci: true, liste: n => 'kkoksokkskoskokdk'.slice(0, n + 3), kim: 'Örs Usta', bitti: '"Başka bir evrenden gelmişler" dedi usta. "Kılıcı krala sağ salim götür. Bu krallığın ona ihtiyacı var."' },
-    { ad: 'Kılıcı krala götür', sec: [0, 'Kılıcı kendi ellerinle ver'], tip: 'git', oz: 1, kim: 'Kral', bitti: 'Kral kılıcı kaldırdı, meydan sustu. "Bir zamanlar bana karşı bomba yaptırdın. Bugün barışın kılıcını dövdün. Bundan sonra rütben Kralın Demircisi."' }],
-  dost: [
-    { ad: 'Kralı bul', sec: [0, 'Taht köşküne git'], tip: 'git', oz: 1, kim: 'Kral', bitti: '"Uyandın!" Kral tahtından kalkıp sana sarıldı. Bu, turuncu paltoluydu. "Sen uyurken yıllar geçti. İki halk burada birlikte yaşıyor. Artık savaş yok."' },
-    { ad: 'Halkla tanış', sec: [0, 'Köylülere selam ver'], tip: 'dagit', selam: true, n: () => 4, kim: 'Barış evreni', bitti: 'Turuncu evlerle mor çatılar yan yana. Çocuklar senin hikâyeni ezbere biliyor: Hiçhan\'a karşı kralın yanında duran başkan.' },
-    { ad: 'Krallığın göğünde devriye', sec: [0, 'Halkalardan geçerek devriye uç'], tip: 'halka', yer: 2, n: () => 5, kim: 'Gökyüzünde', bitti: 'Yukarıda yeşil bir yarık gördün. İçinden biri bakıyordu. Yarık kapandı ama ışığı bir süre daha kaldı.' },
-    { ad: 'Kralı koru', sec: [0, 'Yağmacıları krala yaklaştırma'], tip: 'koru', kor: 'kral', yagmaci: true, oz: 1, liste: n => 'kkokskoskkok'.slice(0, n + 2), kim: 'Kral', bitti: '"Bunlar bizim evrenlerimizden değil" dedi kral. "Birisi barışımızı kıskanıyor. Yanımda kal."' },
-    { ad: 'Kayıpları kaleye getir', sec: [0, 'Saklanan köylüleri meydana getir'], tip: 'bul', n: n => Math.min(5, Math.max(3, n - 2)), kim: 'Meydan', bitti: 'Köylüler güvende. Biri titreyerek anlattı: "Kendine Boşluk Avcısı diyor. Kralı olan evrenleri bulup krallarını yok ediyormuş."' },
-    { ad: 'Büyük baskını durdur', sec: [0, 'Baskın! Kralın yanından ayrılma'], tip: 'koru', kor: 'kral', yagmaci: true, liste: n => 'skkodskokkskodksko'.slice(0, n + 5), kim: 'Kral', bitti: 'Baskın durdu ama yeşil yarık yeniden açıldı. Bu kez içinden kendisi çıkıyor.' },
-    { ad: 'Boşluk Avcısı\'nı yen', sec: [0, 'Kralı yok etmesine izin verme'], tip: 'avci', kor: 'kral', oz: 1, kim: 'Kral', bitti: 'Avcı yeşil ışığa karışıp dağıldı. Kral elini omzuna koydu: "Bir zamanlar evrenimi yok etmek istiyordun. Bugün onu kurtardın. Kralın Muhafızı sensin."' }],
-};
+for (const k in EK) YOL[k].splice(-1, 0, ...EK[k]);
 const HALKALAR = [[[52, 28, 40], [34, 30, 54], [10, 31, 40], [16, 30, 14], [46, 28, 12]], [[50, 29, 22], [32, 33, 10], [9, 32, 24], [22, 29, 54], [48, 31, 48]], [[54, 30, 32], [44, 34, 52], [24, 32, 56], [8, 34, 32], [30, 31, 9]]];
 const FINAL = {
   demir: ['Tacı erit', 'Savaşı bırak, demirci ol'], savas: ['Turuncu paltoluyla hesaplaş', 'Onu bul ve yen'], dost: ['Hiçhan\'a karşı birleşin', 'Turuncu paltoluyla saraya gir'],
 };
 
 export const modEkle = {
+  bolumAd() { return BOLUM[this.bolum2]?.ad; },
   alan() { return this.taht ? null : this.mod === 'lider' ? PARCA : null; },
   modBasla(mod, zorluk, dk, bolum) {
     this.temizle(); this.mod = mod; this.zorAd = zorluk; this.zor = ZORLUK[zorluk]; this.dk = dk; this.S = sureKur(dk); this.toplam = this.kalan = dk * 60; this.test = dk <= 1;
     sarayMod(mod === 'lider' ? 2 : 0); this.sarayda = mod === 'lider'; this.dunya.kur(); this.bombalariSifirla();
     Object.assign(this, { taht: false, patron: null, pAlan: null, kahraman: null, gorev: null, olaylar: [], evre: 0, kay: mod === 'kusatma' ? 340 : 0, sars: 0, seviye: 0, kaynak: 0, kilit: null, kilitT: 0, sarjor: FUZE.sarjor, dolum: 0, taklaT: 0, alT: 0, tehdit: 99, kamUz: 5.4, ilkInsa: true, akinSay: 0, sonTur: null, yenilen: 0, istat: { indirilen: 0, dusus: 0 }, yaw: Math.PI / 2, pitch: .16, zamanBitti: false, bitis: 0 });
-    this.bolum2 = null; this.dustu = 0; this.durum = 'mac'; this[mod + 'Basla'](dk, bolum);
+    this.bolum2 = null; this.dustu = 0; this.dikilecek = []; this.durum = 'mac'; this[mod + 'Basla'](dk, bolum);
   },
   konus(ad, yazi, secenek, sonra) { this.durum = 'konusma'; this.ui.konus(ad, yazi, secenek, i => { this.durum = 'mac'; sonra?.(i); }); },
   modBitir(kazandi, tur) { if (this.durum === 'son') return; this.durum = 'son'; this.sonTur = tur; cal(kazandi ? 'seviye' : 'patla'); evreAyar(0); this.ui.modSon({ mod: this.mod, kazandi, tur }); },
@@ -93,19 +80,19 @@ export const modEkle = {
     let n = 0; for (const v of this.v.filter(v => v.muhafiz && v.can > 0).sort((a, b) => uz(a, o) - uz(b, o))) v.sira = v.silah === 'pala' ? n++ : 0;
     for (const v of this.v) {
       v.bekle -= dt; v.salla -= dt; v.isabet -= dt; v.koruma -= dt; v.takla -= dt; v.fuzeT -= dt;
-      if (v.can <= 0) { if (!v.sil && !v.patron) this.modOlu(v, dt); continue; } if (v.patron) continue;
+      if (v.yarisci) continue; if (v.can <= 0) { if (!v.sil && !v.patron) this.modOlu(v, dt); continue; } if (v.patron) continue;
       if (!v.oyuncu) v.usta ? this.usta(v, dt) : v.havaci && !v.muhafiz ? this.havaUc(v, dt) : v.muhafiz ? this.muhafizAdim(v, dt) : this.bot(v, dt); this.fizik(v, dt);
     }
     this.v = this.v.filter(v => { if (v.sil) v.model.sil(); return !v.sil; }); this.mermiAdim(dt); this.alinanAdim(dt); if (this.patron) this.patronIsleyis(dt); if (this.durum === 'mac') this[this.mod + 'Isle'](dt, vurdu);
   },
   modOlu(v, dt) {
-    if (v.oyuncu && this.taht) { if ((v.dogus -= dt) <= 0) this.tahtDon(); return; }
+    if (v.yarisci) return; if (v.oyuncu && this.taht) { if ((v.dogus -= dt) <= 0) this.tahtDon(); return; }
     const m = v.canMax; this.oluAdim(v, dt); if (v.can <= 0) return; v.can = v.canMax = m;
     if (v.ev) { v.x += MERKEZ[1].x - MERKEZ[0].x; if (durakY(v.x, v.z) < 0) { v.x = MERKEZ[1].x + 4; v.z = MERKEZ[1].z; } v.y = durakY(v.x, v.z) + .1; }
     if (v.oyuncu && this.kahraman?.can > 0) { const k = this.kahraman; k.can = Math.min(k.canMax, k.can + k.canMax * .2); this.ui.duyuru('Kalk! O da biraz toparlandı', 'uyari', 2.5); }
   },
   modOldu(e, kim) {
-    if (e.rol === 'kral' || e === this.gorev?.kor) { e.dogus = Infinity; return; } if (e.sui) { e.sil = true; if (Math.random() < .35) { this.koyAlinan('can', e.x, e.z); this.alinan[this.alinan.length - 1].tek = true; } return; }
+    if (e.sabit || e.rol === 'kral' || e === this.gorev?.kor) { e.dogus = Infinity; return; } if (e.sui) { e.sil = true; if (Math.random() < .35) { this.koyAlinan('can', e.x, e.z); this.alinan[this.alinan.length - 1].tek = true; } return; }
     if (e.muhafiz) { if (e.kahraman) e.sil = true; else this.muhafizOldu(e); if (e.sar) this.yenilen = Math.max(0, this.yenilen - 1); return; }
     if (this.mod === 'kusatma' && e.takim) { e.sil = true; this.yenilen++; this.kaynakAl(e.dev ? 5 : 1); if (Math.random() < .12) { this.koyAlinan('can', e.x, e.z); this.alinan[this.alinan.length - 1].tek = true; } return; }
     if (this.mod === 'hichan') { const k = this.kristal[e.ev]; k.olen++; if (k.muhur && k.olen >= this.gerek) { k.muhur = false; cal('seviye'); this.ui.duyuru('Mühür kırıldı! Kristali parçala', 'bomba', 3.5); } e.dogus = 6; return; }
@@ -118,7 +105,7 @@ export const modEkle = {
   modDusun(v) {
     const o = this.oyuncu; if (v.sui || v.avci) { const k = this.gorev?.kor; let h = o.can > 0 && uz(v, o) < (v.avci ? v.oyuncuT > 0 ? 99 : 5 : 4) && Math.abs(v.y - o.y) < 4 ? o : k?.can > 0 ? k : o; if (h.can <= 0) { v.dusman = null; return ['dur']; } v.dusman = h; return ['savas', h]; }
     if (v.muhafiz) return this.muhafizDusun(v); v.dusman = null; v.vurK = false;
-    if (v.takip) return uz(v, o) > 2.2 ? ['git', o.x, o.z] : ['dur']; if (v.bekler) return ['dur'];
+    if (v.takip) return uz(v, o) > 2.2 ? ['git', o.x, o.z] : ['dur']; if (v.bekler || v.sabit) return ['dur'];
     const yakin = (t, r) => { let e = null, m = r; for (const q of this.v) if (q.takim === t && q.can > 0 && !q.usta && !(t === 0 && this.mod === 'lider' && !q.oyuncu && !q.dost)) { const d = uz(q, v); if (d < m && (q.patron || Math.abs(q.y - v.y) < 9) && gorur(v.x, v.y + 1.4, v.z, q.x, q.y + 1.2, q.z)) { m = d; e = q; } } return e; };
     if (this.mod === 'kusatma') {
       const K = this.kristal[0]; if (v.takim) { const e = yakin(0, v.dev ? 3 : SILAH[v.silah].mermi ? 12 : 5); if (e) { v.dusman = e; return ['savas', e]; } if (uz(v, K) < 3) { v.vurK = true; return ['dur']; } return ['git', K.x, K.z]; }
@@ -187,8 +174,8 @@ export const modEkle = {
     this.turTop = olcek(dk, [1, 2, 3, 5, 8, 11, 14]); this.nK = olcek(dk, [3, 4, 5, 6, 7, 8, 9]); this.tur = 0; this.yol = { demir: 0, savas: 0, dost: 0 }; this.sonYol = null; this.zamanBitti = false;
     const o = this.oyuncu = this.ekle('lider', 0, 44.5, 33.5, { oyuncu: true, can: OYUNCU.can, canMax: OYUNCU.can }); o.silahlar = ['kilic', 'arbalet']; this.yaw = -2; this.pitch = .1;
     this.ekle('biz', 0, ATOLYE[0].x + 1.6, ATOLYE[0].z, { no: 4, usta: true }); for (let i = 0; i < 4; i++) this.ekle(i % 2 ? 'biz' : 'rakip', 0, 30 + i * 2, 27 + i * 3, { no: i, rol: 'koylu', kanatli: false }); for (let i = 0; i < 4; i++) { const p = bosYer(0); this.koyAlinan('can', p.x, p.z); }
-    if (bolum === 'demir' || bolum === 'dost') return this.barisBasla(bolum); if (bolum === 'savas' || bolum === 'birlik') { this.zamanBitti = true; o.silahlar.push('balta'); this.silahSec('balta'); return this.finalAc(bolum === 'savas' ? 'savas' : 'dost'); }
-    evreAyar(0); this.gorev = { tip: 'git', ad: 'Demirciyle konuş', x: ATOLYE[0].x, z: ATOLYE[0].z, r: 4.2, sonra: () => this.konus('Örs Usta', 'Uyandın demek. İki evren birbirine çarptı, sen de bu parçayla birlikte buraya düştün. Yanında kırık bir taç vardı. Adını hatırlıyor musun?', ['Hiçbir şey hatırlamıyorum'], () => this.liderSec()) };
+    if (BOLUM[bolum]) return this.bolumBasla(bolum); if (bolum === 'savas' || bolum === 'birlik') { this.zamanBitti = true; o.silahlar.push('balta'); this.silahSec('balta'); return this.finalAc(bolum === 'savas' ? 'savas' : 'dost'); }
+    evreAyar(0); this.gorev = { tip: 'git', ad: 'Demirciyle konuş', x: ATOLYE[0].x, z: ATOLYE[0].z, r: 4.2, sonra: () => this.konus('Örs Usta', 'Uyandın demek. Ben Örs, bu çayırın demircisiyim. İki dünya birbirine çarptı, bizden geriye bir tek bu parça kaldı. Yanında kırık bir taç vardı. Adını hatırlıyor musun?', ['Hiçbir şey hatırlamıyorum'], () => this.liderSec()) };
     this.konus('Neredeyim?', 'Gözlerini açıyorsun. Gökyüzü parça parça. Bu çayırı tanıyor gibisin ama adın aklına gelmiyor.', ['Ayağa kalk']);
   },
   liderSec() {
@@ -198,15 +185,18 @@ export const modEkle = {
   gorevAc(yol, T) {
     const o = this.oyuncu, n = T.n?.(this.nK), g = this.gorev = { yol, T, tip: T.tip, ad: T.ad, say: 0, top: n || 0 }; this.yenilen = 0; const el = () => { this.alinan[this.alinan.length - 1].gorev = true; };
     if (T.tip === 'topla') { for (let i = 0; i < n; i++) { const p = bosYer(0, 8, 23); this.koyAlinan(T.tur, p.x, p.z); el(); } if (T.koru) { this.dalgaGetir(0, T.koru, PARCA); for (const v of this.v) if (v.muhafiz) v.sar = true; } }
-    if (T.tip === 'oldur' || T.tip === 'koru') { g.liste = T.liste(this.nK); g.top = g.liste.length; g.i = 0; g.ara = 2; } if (T.dost) this.dostGetir();
-    if (T.tip === 'halka') this.halkaAc(HALKALAR[T.yer || 0]);
+    if (T.tip === 'oldur' || T.tip === 'koru') { g.liste = T.liste(this.nK); g.top = g.liste.length; g.i = 0; g.ara = 2; } if (T.dost) this.dostGetir(); if (T.yagmaci && T.tip === 'oldur') g.yag = true;
+    if (T.tip === 'halka') this.halkaAc(HALKALAR[T.yerler || 0]);
     if (T.tip === 'dagit') g.kime = this.v.filter(v => v.rol === 'koylu').slice(0, n);
     if (T.tip === 'bul') { g.kime = this.v.filter(v => v.rol === 'koylu').slice(0, n); g.top = g.kime.length; for (const v of g.kime) { const p = bosYer(0, 13, 23); Object.assign(v, { x: p.x, z: p.z, y: p.y + .1, bekler: true, takip: false, yol: [] }); } }
     if (T.tip === 'vur') { g.x = ATOLYE[0].x; g.z = ATOLYE[0].z; }
-    if (T.tip === 'git') { g.x = TAHTYERI.x; g.z = TAHTYERI.z; g.r = 4; g.yer = 'Kral'; g.sonra = () => { this.gorev = g; this.gorevBitti(); }; }
+    if (T.tip === 'onar') for (let i = 0; i < n; i++) { let p, k = 0; do p = bosYer(0, 7, 22); while (++k < 40 && (this.kapali(p) || this.alinan.some(a => a.onar && a.yok <= 0 && uz(a, p) < 4))); this.koyAlinan('onar', p.x, p.z); el(); Object.assign(this.alinan[this.alinan.length - 1], { onar: true, vur: 0 }); }
+    if (T.tip === 'git') { const y = { usta: ATOLYE[0], yarali: YARALI }[T.yer] || TAHTYERI; g.x = y.x; g.z = y.z; g.r = 4; g.yer = { usta: 'Usta', yarali: 'Yaralı', taht: 'Taht köşkü' }[T.yer] || 'Kral'; g.sonra = () => { this.gorev = g; this.gorevBitti(); }; }
     if (T.kor) g.kor = this.korunan(T.kor); this.ui.duyuru(T.sec[1], T.kor ? 'uyari' : 'bomba', 3.5); if (T.tip === 'avci') this.avciGetir(); if (T.kor) cal('alarm');
   },
-  korunan(kim) { // korunacak kişi: tam canla baştan kurulur
+  kapali(p) { for (let y = GY + 1; y < GY + 16; y++) if (blok(p.x | 0, y, p.z | 0)) return true; return false; }, // üstünde çatı ya da ağaç var
+  korunan(kim) {
+    const sb = { kapsul: ['lider', KAPSUL], yarali: ['oyuncu', YARALI] }[kim]; if (sb) { for (const v of this.v) if (v.rol === kim) v.sil = true; const c = { Kolay: 420, Normal: 380, Zor: 460 }[this.zor.ad] * (1 + .2 * Math.min(5, this.dustu)); if (kim === 'kapsul') this.kapsulKur(); return this.ekle(sb[0], 0, sb[1].x, sb[1].z, { rol: kim, sabit: true, oyuncu: false, kanatli: false, can: c, canMax: c, ...(kim === 'kapsul' ? { y: GY + 1.25 } : {}) }); } // korunacak kişi: tam canla baştan kurulur
     for (const v of this.v) if (kim === 'kral' ? v.rol === 'kral' : v.usta) v.sil = true; const c = Math.round({ Kolay: 420, Normal: 380, Zor: 460 }[this.zor.ad] * (1 + .2 * Math.min(5, this.dustu || 0)));
     return kim === 'kral' ? this.ekle('kral', 0, TAHTYERI.x, TAHTYERI.z, { rol: 'kral', silah: 'balta', kanatli: false, can: c, canMax: c }) : this.ekle('biz', 0, ATOLYE[0].x + 1.6, ATOLYE[0].z, { no: 4, usta: true, can: c, canMax: c });
   },
@@ -219,8 +209,8 @@ export const modEkle = {
     h.model.kok.scale.setScalar(1.35); this.parla(h.x, h.y + 2, h.z, 0x8affa8, 50, 9, .3); this.sars = 1; evreAyar(3); this.ui.duyuru('Boşluk Avcısı: Her evrenin kralı düşer!', 'uyari', 3.5);
   },
   korunanDustu(g) { // korunan kişi düşerse aynı görev baştan
-    this.gorev = null; this.dustu++; for (const v of this.v) if (v.sui || v.avci) v.sil = true; this.kahraman = null; this.mermi = []; const kral = g.T.kor === 'kral';
-    this.konus(kral ? 'Kral düştü' : 'Örs Usta düştü', 'Hikâye böyle bitmemeli. Biraz geri dönüp yeniden dene. Düşmanları sen karşıla, ona yaklaştırma.', ['Yeniden dene'], () => { const o = this.oyuncu; o.can = o.canMax; this.gorevAc(g.yol, g.T); });
+    this.gorev = null; this.dustu++; for (const v of this.v) if (v.sui || v.avci) v.sil = true; this.kahraman = null; this.mermi = []; const ad = { kral: 'Kral düştü', usta: 'Usta düştü', kapsul: 'Kapsül kırıldı', yarali: 'Yaralı düştü' }[g.T.kor];
+    this.konus(ad, 'Hikâye böyle bitmemeli. Biraz geri dönüp yeniden dene. Düşmanları sen karşıla, yaklaştırma.', ['Yeniden dene'], () => { const o = this.oyuncu; o.can = o.canMax; this.gorevAc(g.yol, g.T); });
   },
   halkaAc(l) { this.halka.forEach((h, i) => { const p = l?.[i] || HALKA[i]; h.x = p[0]; h.y = p[1]; h.z = p[2]; h.t = 0; h.gecti = false; }); this.halkaGor = !!l; },
   dostGetir() { if (this.v.some(v => v.dost)) return; const o = this.oyuncu, d = this.ekle('oyuncu', 0, o.x + 1.5, o.z + 1.5, { oyuncu: false, dost: true, silah: 'arbalet', rol: 'dost', gucK: 1.3 }); if (durakY(d.x, d.z) < 0 || carpar(d.x, d.y, d.z, .3, 1.7)) Object.assign(d, { x: o.x, z: o.z, y: o.y }); d.can = d.canMax = 160; },
@@ -228,17 +218,17 @@ export const modEkle = {
   gorevBitti() {
     const g = this.gorev; this.gorev = null; for (const a of this.alinan) if (a.gorev) a.yok = Infinity; for (const v of this.v) { if (v.sar || v.sui) v.sil = true; v.takip = v.bekler = false; } if (this.halkaGor) this.halkaAc(null); cal('seviye'); this.kahraman = null; this.mermi = [];
     const o = this.oyuncu; if (o.can > 0) o.can = o.canMax; if (g.T.odul && !o.silahlar.includes(g.T.odul)) { o.silahlar.push(g.T.odul); this.silahSec(g.T.odul); }
-    if (this.bolum2) { evreAyar(0); return this.konus(g.T.kim, g.T.bitti, ['Devam'], () => this.barisSira()); }
+    if (this.bolum2) { evreAyar(0); if (g.T.tacla) { o.model.sil(); o.model = new Model('kral', 0); o.model.silah(o.silah); this.sahne.add(o.model.kok); this.parla(o.x, o.y + 2, o.z, 0xffd23f, 40, 7, .25); } return this.anlat(typeof g.T.bitti === 'string' ? [[g.T.kim, g.T.bitti]] : g.T.bitti, 'Devam', () => this.barisSira()); }
     this.yol[g.yol]++; this.tur++; if (g.yol === 'dost' && this.yol.dost === 3) this.dostGetir(); this.konus('Bir şey hatırlıyorsun', g.T.bitti, ['Devam'], () => this.liderSec());
   },
-  birlikUyku() { this.gorev = null; this.konus('Hiçhan yenildi', 'Turuncu paltolu kolunu havaya kaldırdı. Sen de gülümsedin ama dizlerin tutmadı. Son gördüğün şey, sana doğru koşan dostundu.', ['Gözlerin kapanıyor'], () => this.barisBasla('dost')); },
-  barisBasla(yol) { // ikinci bölüm: yıllar sonra, turuncu paltolunun kral olduğu barış evreni
-    const dost = yol === 'dost'; this.ui.ilerle?.(dost ? 'birlik' : 'demirci'); this.temizle(); sarayMod(3); this.sarayda = true; this.dunya.kur(); this.bombalariSifirla(); this.zamanBitti = true; this.kalan = this.toplam; this.gorev = null; this.sars = 0;
-    const o = this.oyuncu = this.ekle(dost ? 'lider' : 'demirci', 0, dost ? KAPSUL.x : 29.5, dost ? KAPSUL.z : 38.5, { oyuncu: true, can: OYUNCU.can, canMax: OYUNCU.can }); o.silahlar = ['kilic', 'balta', 'arbalet']; this.silahSec('balta'); this.yaw = -Math.PI / 2; this.pitch = .12; o.yon = this.yaw;
-    this.korunan('usta'); this.korunan('kral'); for (let i = 0; i < 5; i++) this.ekle(i % 2 ? 'biz' : 'rakip', 0, 30 + i * 2, 27 + i * 2.5, { no: i, rol: 'koylu', kanatli: false }); for (let i = 0; i < 6; i++) { const p = bosYer(0); this.koyAlinan('can', p.x, p.z); }
-    this.bolum2 = yol; this.bSira = BOLUM2[yol].filter(T => this.dk > 2 || T.oz); this.bI = 0; evreAyar(0);
-    if (!dost) { this.ui.goz?.(); return this.konus('Yıllar sonra', 'Parçalar birleşti, iki evrenden tek bir barış evreni doğdu. Sen her sabah ocağını yaktın. Bugün kapına kralın habercisi geldi.', ['Önlüğünü bağla'], () => this.barisSira()); }
-    this.kapsulKur(); this.konus('Kapsülün içinde', 'Turuncu paltolu seni iyileşme kapsülüne yatırdı. "Uyanınca her şey güzel olacak" dedi. Camın ardında mevsimler, sonra yıllar geçti.', ['Uyan'], () => { this.ui.goz?.(); cal('kanat'); this.kapsul.ac = true; this.parla(o.x, o.y + 1, o.z, 0x8ff6ff, 40, 6, .22); this.ui.duyuru('Kapsül açılıyor', 'iyi', 2.5); this.gorev = { tip: 'uyan', ad: 'Uyanıyorsun', t: 2.4 }; });
+  birlikUyku() { this.gorev = null; this.konus('Hiçhan yenildi', 'Turuncu paltolu kolunu havaya kaldırdı. Sen de gülümsedin ama dizlerin tutmadı. Son gördüğün şey, sana doğru koşan dostundu.', ['Gözlerin kapanıyor'], () => this.bolumBasla('dost')); },
+  anlat(sayfa, dugme, sonra, i = 0) { const [ad, yazi] = sayfa[i], son = i === sayfa.length - 1; this.konus(ad, yazi, [son ? dugme : 'Devam'], () => son ? sonra() : this.anlat(sayfa, dugme, sonra, i + 1)); },
+  bolumBasla(k) { // hikâye bölümü: harita, kişiler ve görev sırası hikaye.js'de
+    const B = BOLUM[k], y = B.kapsul ? KAPSUL : B; if (B.ilerle) this.ui.ilerle?.(B.ilerle); this.temizle(); this.dikilecek = []; sarayMod(B.harita); this.sarayda = true; this.dunya.kur(); this.bombalariSifirla(); this.zamanBitti = true; this.kalan = this.toplam; this.gorev = null; this.sars = 0;
+    const o = this.oyuncu = this.ekle(B.tur, 0, y.x, y.z, { oyuncu: true, can: OYUNCU.can, canMax: OYUNCU.can }); o.silahlar = [...B.silah]; this.silahSec(B.silah.includes('balta') ? 'balta' : 'kilic'); this.yaw = -Math.PI / 2; this.pitch = .12; o.yon = this.yaw;
+    this.bolum2 = k; this.korunan('usta'); if (B.kral) this.korunan('kral'); if (B.yarali) this.korunan('yarali'); for (let i = 0; i < 5; i++) this.ekle(B.koylu[i % B.koylu.length], 0, 30 + i * 2, 27 + i * 2.5, { no: i, rol: 'koylu', kanatli: false }); for (let i = 0; i < 6; i++) { const p = bosYer(0); this.koyAlinan('can', p.x, p.z); }
+    this.bSira = B.liste.filter(T => this.dk > 2 || T.oz); this.bI = 0; evreAyar(0); if (B.goz) this.ui.goz?.(); if (B.kapsul) this.kapsulKur();
+    this.anlat(B.giris, B.dugme, () => { if (!B.kapsul) return this.barisSira(); this.ui.goz?.(); cal('kanat'); this.parla(o.x, o.y + 1, o.z, 0x8ff6ff, 40, 6, .22); this.ui.duyuru('Kapsül açılıyor', 'iyi', 2.5); this.gorev = { tip: 'uyan', ad: 'Uyanıyorsun', t: 2.4 }; });
   },
   kapsulKur() {
     if (!this.kapsul) { const g = this.kapsul = new THREE.Group(), cam = new THREE.Mesh(new THREE.BoxGeometry(1.5, 2.3, 1.5), new THREE.MeshBasicMaterial({ color: 0x8ff6ff, transparent: true, opacity: .3, depthWrite: false })); cam.position.y = 1.35;
@@ -246,7 +236,7 @@ export const modEkle = {
       const mat = new THREE.MeshBasicMaterial({ vertexColors: true }); g.cam = cam; g.add(new THREE.Mesh(kutular([...k, ...ust]), mat), cam); this.sahne.add(g); }
     this.kapsul.position.set(KAPSUL.x, GY + 1, KAPSUL.z); this.kapsul.visible = true; this.kapsul.ac = false; this.kapsul.cam.visible = true; this.kapsul.cam.scale.y = 1; this.kapsul.cam.position.y = 1.35;
   },
-  barisSira() { const T = this.bSira[this.bI++]; if (T) return this.gorevAc(this.bolum2, T); this.modBitir(true, this.bolum2 === 'dost' ? 'birlik2' : 'demirci2'); },
+  barisSira() { const T = this.bSira[this.bI++]; if (T) return this.gorevAc(this.bolum2, T); this.modBitir(true, BOLUM[this.bolum2].son); },
   liderFinal() {
     this.zamanBitti = true; this.gorev = null; let k = Object.keys(this.yol).filter(q => this.yol[q]); if (!k.length) k = Object.keys(this.yol); if (k.length === 1) return this.konus('Yolun belli oldu', { demir: 'Yaptıkların seni ocağın başına getirdi. Kırık tacı ateşe atma vakti.', savas: 'Öfken büyüdü. Turuncu paltolu çayırın ortasında seni bekliyor.', dost: 'Turuncu paltolu elini uzattı: "Hiçhan sarayında. Birlikte gidersek onu yeneriz."' }[k[0]], [FINAL[k[0]]], () => this.finalAc(k[0]));
     this.konus('Son karar', 'Yaptığın görevler önüne bu yolları açtı. Bundan sonra kim olacaksın?', k.map(q => FINAL[q]), i => this.finalAc(k[i]));
@@ -258,22 +248,24 @@ export const modEkle = {
     if (k === 'dost') { const s = o.silahlar; this.tahtBasla(s); this.dostGetir(); this.gorev = { tip: 'patron', ad: 'Hiçhan\'ı birlikte yenin' }; }
   },
   liderIsle(dt, vurdu) {
+    for (const d of this.dikilecek) if (!this.v.some(v => v.can > 0 && Math.hypot(v.x - d[0], v.z - d[2]) < 1.1)) { const [x, y, z] = d.map(Math.floor); d.bitti = true; this.blokKoy([[x, y, z, BLOK.KUTUK], [x, y + 1, z, BLOK.KUTUK], [x, y + 2, z, BLOK.FENER]]); } this.dikilecek = this.dikilecek.filter(d => !d.bitti); // fener, yeri boşalınca dikilir
     const o = this.oyuncu, g = this.gorev; if (!this.taht) o.x = Math.min(o.x, 66);
     if (!this.zamanBitti && (this.kalan -= dt) <= 0) { this.kalan = 0; this.zamanBitti = true; for (const v of this.v) { if (v.muhafiz || v.sui) v.sil = true; v.takip = v.bekler = false; } for (const a of this.alinan) if (a.gorev) a.yok = Infinity; if (this.halkaGor) this.halkaAc(null); return this.konus('Vakit doldu', 'Hiçhan\'ın evreni büyüyor, görevlere zaman kalmadı. Artık son kararını vermelisin.', ['Hazırım'], () => this.liderFinal()); }
     if (!g || o.can <= 0) return; const yakin = (p, r) => uz(o, p) < r && Math.abs(o.y - (p.y ?? o.y)) < 4;
     if (g.tip === 'git') { if (yakin(g, g.r)) { this.gorev = null; g.sonra(); } }
     else if (g.tip === 'topla') { if (g.say >= g.top && (!g.T.don || yakin(ATOLYE[0], 4.4))) this.gorevBitti(); }
-    else if (g.tip === 'vur') { const sicak = !g.T?.sicak || this.zaman % 2.1 < 1.25; g.kizgin = sicak; if (vurdu && yakin(g, 4.4) && !sicak) { cal('carpma'); this.parla(g.x, GY + 2, g.z, 0x8a88a4, 5, 2); } else if (vurdu && yakin(g, 4.4)) { g.say++; cal('cekic'); this.parla(g.x, GY + 2, g.z, 0xffd070, 10, 4); this.sars = Math.max(this.sars, .2); if (g.say >= g.top) g.final ? this.konus('Örs Usta', '"Taçtan güzel bir saban oldu. Hafızan dönerse ne yapacaksın?" Çekici eline alıyorsun. "Yarın yine erken gelirim usta."', ['Ocağı yak'], () => this.barisBasla('demir')) : this.gorevBitti(); } }
-    else if (g.tip === 'oldur') { let sag = this.v.filter(v => v.muhafiz && v.can > 0).length; if (g.i < g.liste.length && sag < 4) { sag++; const c = g.liste[g.i++]; this.dalgaGetir(0, c === 'd' ? 'k' : c, PARCA); if (c === 'd') { const v = this.v[this.v.length - 1]; v.can = v.canMax = 280; v.gucK = 1.8; v.dev = true; v.model.kok.scale.setScalar(1.6); } } g.say = Math.min(g.top, this.yenilen); if (g.i >= g.liste.length && !sag) this.gorevBitti(); }
+    else if (g.tip === 'vur') { const sicak = !g.T?.sicak || this.zaman % 2.1 < 1.25; g.kizgin = sicak; if (vurdu && yakin(g, 4.4) && !sicak) { cal('carpma'); this.parla(g.x, GY + 2, g.z, 0x8a88a4, 5, 2); } else if (vurdu && yakin(g, 4.4)) { g.say++; cal('cekic'); this.parla(g.x, GY + 2, g.z, 0xffd070, 10, 4); this.sars = Math.max(this.sars, .2); if (g.say >= g.top) g.final ? this.konus('Örs Usta', '"Taçtan güzel bir saban oldu. Hafızan dönerse ne yapacaksın?" Çekici eline alıyorsun. "Yarın yine erken gelirim usta."', ['Ocağı yak'], () => this.bolumBasla('demir')) : this.gorevBitti(); } }
+    else if (g.tip === 'oldur') { let sag = this.v.filter(v => v.muhafiz && v.can > 0).length; if (g.i < g.liste.length && sag < 4) { sag++; const c = g.liste[g.i++]; this.dalgaGetir(0, c === 'd' ? 'k' : c, PARCA); if (g.yag) { const v = this.v[this.v.length - 1], e = v.model; v.model = new Model('yagmaci', { o: 1, s: 2, u: 3 }[c] || 0); v.model.silah(v.silah); v.model.kalkan(v.kalkan > 0); e.sil(); this.sahne.add(v.model.kok); } if (c === 'd') { const v = this.v[this.v.length - 1]; v.can = v.canMax = 280; v.gucK = 1.8; v.dev = true; v.model.kok.scale.setScalar(1.6); } } g.say = Math.min(g.top, this.yenilen); if (g.i >= g.liste.length && !sag) this.gorevBitti(); }
     else if (g.tip === 'halka') { for (const h of this.halka) if (h.t === 3 && !h.gecti) { h.gecti = true; g.say++; } if (g.say >= g.top) this.gorevBitti(); }
+    else if (g.tip === 'onar') { const a = vurdu && this.alinan.filter(a => a.onar && a.yok <= 0 && yakin(a, 2.7)).sort((a, b) => uz(a, o) - uz(b, o))[0]; if (a) { cal('cekic'); this.parla(a.x, a.y + .8, a.z, 0xffd9a0, 6, 4); a.m.scale.setScalar(1 - a.vur * .06); if (++a.vur >= 4) { a.yok = Infinity; g.say++; cal('insa'); if (g.T.kir) this.parla(a.x, a.y + 1, a.z, 0xffc24a, 24, 7); else { if (!this.kapali(a)) this.dikilecek.push([a.x, a.y | 0, a.z]); } if (g.say >= g.top) this.gorevBitti(); } } }
     else if (g.tip === 'uyan') { const k = this.kapsul.cam; k.scale.y = Math.max(.02, k.scale.y - dt * .5); k.position.y = .2 + 1.15 * k.scale.y; if (k.scale.y <= .03) k.visible = false; if ((g.t -= dt) <= 0) { this.gorev = null; this.barisSira(); } }
     else if (g.tip === 'koru') { if (g.kor.can <= 0) return this.korunanDustu(g); const sag = this.v.filter(v => v.sui && v.can > 0).length; if (g.i < g.liste.length && sag < { Kolay: 3, Normal: 4, Zor: 5 }[this.zor.ad] && (g.ara -= dt) <= 0) { g.ara = 1.4; this.suikastEkle(g.liste[g.i++], g.T.yagmaci); return; } g.say = g.i - sag; if (g.i >= g.liste.length && !sag) this.gorevBitti(); }
     else if (g.tip === 'bul') { for (const v of g.kime) { if (v.bekler && yakin(v, 2.6)) { v.bekler = false; v.takip = true; cal('al'); this.ui.duyuru(sec(['Köylü: Seninle geliyorum!', 'Köylü: Beni bulacağını biliyordum', 'Köylü: Meydana gidelim']), 'iyi', 2); } if (v.takip && uz(v, o) > 14) { v.x = o.x; v.z = o.z; v.y = Math.max(durakY(o.x, o.z), GY + 1) + .1; } } const geldi = g.kime.filter(v => v.takip); if (geldi.length && yakin(MERKEZ[0], 4.5)) for (const v of geldi) if (uz(v, MERKEZ[0]) < 8) { v.takip = false; v.gez = null; g.kime.splice(g.kime.indexOf(v), 1); g.say++; cal('can'); } if (!g.kime.length) this.gorevBitti(); }
     else if (g.tip === 'avci') { const h = this.kahraman, k = g.kor; if (k.can <= 0) return this.korunanDustu(g); if (h.can <= 0) { this.parla(h.x, h.y + 1, h.z, 0x8affa8, 60, 10, .3); this.sars = 1.2; cal('patla'); return this.gorevBitti(); }
       h.oyuncuT -= dt; if (h.isabet > .1) h.oyuncuT = 3.5; const f = h.can > h.canMax * .66 ? 1 : h.can > h.canMax * .33 ? 2 : 3, d = h.dusman; if (f > h.faz) { h.faz = f; this.sars = .8; cal('patla'); this.parla(h.x, h.y + 1, h.z, 0x8affa8, 40, 9, .3); Object.assign(h, { x: 44.5, z: 32.5, y: GY + 1.1, koruma: 1.5, oyuncuT: 0, yol: [], savrul: null }); for (const c of f === 2 ? 'kko' : 'kskd') this.suikastEkle(c, true); this.ui.duyuru(f === 2 ? 'Avcı yarıktan yağmacı çağırdı! Kralı koru' : 'Avcı öfkelendi! Krala koşuyor', 'uyari', 3.2); }
       if (d) { const D = uz(h, d); if ((h.degis -= dt) <= 0) { h.silah = h.silah === 'pala' && f > 1 ? 'arbalet' : 'pala'; h.model.silah(h.silah); h.degis = 5; } if ((h.atil -= dt) <= 0 && D < 11 && D > 2.6 && h.silah === 'pala') { h.atil = 4.5 - f; h.savrul = [(d.x - h.x) / D * 8, (d.z - h.z) / D * 8]; cal('takla'); this.parla(h.x, h.y + 1, h.z, 0x8affa8, 12, 5); } } }
-    else if (g.tip === 'dagit') { g.kime = g.kime.filter(v => { if (!yakin(v, 2.4)) return true; g.say++; cal('al'); this.ui.duyuru(sec(g.T.selam ? ['Köylü: Hoş geldin, uyuyan başkan!', 'Köylü: Kral seni çok bekledi', 'Köylü: Hikâyeni çocuklarıma anlattım'] : ['Köylü: Sağ ol usta!', 'Köylü: Tam da bu lazımdı', 'Köylü: Çatıyı bugün bitiririz']), 'iyi', 2); return false; }); if (!g.kime.length) this.gorevBitti(); }
-    else if (g.tip === 'kahraman') { const h = this.kahraman; if (h.can <= 0) { this.gorev = null; return this.konus('Hesaplaşma bitti', 'Turuncu paltolu dizlerinin üstüne çöktü. "Kazandın" dedi. Hafızan geri geldi: ilk bombayı kimin attığını artık ikiniz de bilmiyorsunuz.', ['Kılıcını indir'], () => this.modBitir(true, 'hesap')); }
+    else if (g.tip === 'dagit') { g.kime = g.kime.filter(v => { if (!yakin(v, 2.4)) return true; g.say++; cal('al'); this.ui.duyuru(sec(g.T.konu ? [g.T.konu[g.say % g.T.konu.length]] : ['Köylü: Sağ ol usta!', 'Köylü: Tam da bu lazımdı', 'Köylü: Çatıyı bugün bitiririz']), 'iyi', 2); return false; }); if (!g.kime.length) this.gorevBitti(); }
+    else if (g.tip === 'kahraman') { const h = this.kahraman; if (h.can <= 0) { this.gorev = null; return this.konus('Hesaplaşma bitti', 'Turuncu paltolu dizlerinin üstüne çöktü. "Kazandın" dedi. Ona son kez vurmak için kılıcını kaldırdın. Kolun inmedi.', ['Kılıcını indir'], () => this.bolumBasla('gercek')); }
       if (h.faz === 1 && h.can < h.canMax * .5) { h.faz = 2; h.gucK *= 1.15; h.koruma = 2; h.x = 24.5; h.z = 30.5; h.y = GY + 1.1; h.yol = []; this.sars = .8; cal('alarm'); this.parla(h.x, h.y + 1, h.z, 0xffa63d, 40, 8, .3); for (let i = 0; i < 2; i++) { const b = this.ekle('biz', 1, 27.5, 30.5 + i * 3, { no: i, silah: i ? 'arbalet' : 'kilic', muhafiz: true, kanatli: false, rol: 'muhafiz' }); b.can = b.canMax = 60; } this.ui.duyuru('Turuncu paltolu: Köyüm için kalkacağım!', 'uyari', 3.5); }
       const D = uz(h, o); if ((h.degis -= dt) <= 0 || (D > 9 && h.silah === 'balta' && h.degis < 4)) { h.silah = h.silah === 'balta' ? 'arbalet' : 'balta'; h.model.silah(h.silah); h.degis = 6; } if ((h.atil -= dt) <= 0 && D < 10 && D > 2.5 && h.silah === 'balta') { h.atil = 4; h.savrul = [(o.x - h.x) / D * 7, (o.z - h.z) / D * 7]; cal('takla'); this.parla(h.x, h.y + 1, h.z, 0xffa63d, 10, 5); } }
   },
@@ -281,11 +273,13 @@ export const modEkle = {
   // ---------- gösterge bilgisi ----------
   modHud() {
     const o = this.oyuncu, T = '#ffa63d', P = '#ff6fce', l = [], K = this.kristal, yuz = k => '%' + Math.max(0, Math.ceil(k.can / k.canMax * 100)), r = { evre: '', yazi: '', hedef: l, bar: null, sure: this.kalan };
+    if (this.mod === 'halka') return this.yarisHud(r);
     if (this.mod === 'kusatma') { r.evre = this.dalgaNo ? `Dalga ${this.dalgaNo}/${this.dalgaTop}` : 'Hazırlık'; r.yazi = `<b>Kristal</b> ${yuz(K[0])}${this.gelen.length || !this.temiz ? '' : `<br>Sonraki dalga ${Math.ceil(this.dalT)} sn`}`; const y = this.v.filter(v => v.takim && v.can > 0 && !v.patron).sort((a, b) => uz(a, K[0]) - uz(b, K[0]))[0]; if (y) l.push({ x: y.x, y: y.y + 2.6, z: y.z, r: P, ad: 'Düşman' }); if (uz(o, K[0]) > 9) l.push({ x: K[0].x, y: GY + 6, z: K[0].z, r: T, ad: 'Kristal' }); if (this.temiz) { const s = this.alinan.filter(a => a.yok <= 0 && SILAH[a.tur]).sort((a, b) => uz(a, o) - uz(b, o))[0]; if (s) l.push({ x: s.x, y: s.y + 1.6, z: s.z, r: '#8ff0e8', ad: SILAH[s.tur].ad }); } }
     else if (this.mod === 'hichan') { r.evre = 'Kristalleri kır'; r.yazi = K.map((k, i) => `<b${i ? ' class="r"' : ''}>${i ? 'Gece çayırı' : 'Köy'}</b> ${k.can <= 0 ? 'yıkıldı' : k.muhur ? `savunan ${k.olen}/${this.gerek}` : `kristal ${yuz(k)}`}`).join('<br>'); K.forEach((k, i) => { if (k.can > 0) l.push({ x: k.x, y: GY + 6, z: k.z, r: i ? P : T, ad: k.muhur ? 'Mühürlü' : 'Kır' }); }); }
-    else { const g = this.gorev; r.evre = this.bolum2 ? 'Yıllar sonra' : this.zamanBitti ? 'Son bölüm' : `Karar ${Math.min(this.tur + 1, this.turTop)}/${this.turTop}`; if (this.zamanBitti) r.sure = null; if (g) { r.yazi = `<b>${g.ad}</b>${g.top ? `<br>${g.say}/${g.top}` : ''}${g.T?.sicak ? (g.kizgin ? '<br><b>Kızgın: VUR!</b>' : '<br>Soğudu, bekle') : ''}${g.kor ? `<br>${g.T.kor === 'kral' ? 'Kral' : 'Usta'} %${Math.max(0, Math.ceil(g.kor.can / g.kor.canMax * 100))}` : ''}`; const it = (x, y, z, ad) => l.push({ x, y, z, r: T, ad });
-      if (g.tip === 'git' || g.tip === 'vur') it(g.x, GY + 4, g.z, g.tip === 'git' ? g.yer || 'Demirci' : 'Örs'); if (g.tip === 'topla') { if (g.say >= g.top) it(ATOLYE[0].x, GY + 4, ATOLYE[0].z, 'Demirciye götür'); else { const a = this.alinan.filter(a => a.gorev && a.yok <= 0).sort((a, b) => uz(a, o) - uz(b, o))[0]; if (a) it(a.x, a.y + 1.6, a.z, { tac: 'Taç parçası', odun: 'Odun' }[g.T.tur] || 'Cevher'); } }
-      if (g.tip === 'halka') { const h = this.halka.filter(h => !h.gecti).sort((a, b) => uz(a, o) - uz(b, o))[0]; if (h) it(h.x, h.y, h.z, 'Halka'); } if (g.tip === 'bul') { const b = g.kime.filter(v => v.bekler).sort((a, b) => uz(a, o) - uz(b, o))[0]; if (b) it(b.x, b.y + 2.6, b.z, 'Kayıp köylü'); if (g.kime.some(v => v.takip)) it(MERKEZ[0].x, GY + 4, MERKEZ[0].z, 'Meydan'); } if (g.kor) { if (uz(o, g.kor) > 5) it(g.kor.x, g.kor.y + 3, g.kor.z, g.T.kor === 'kral' ? 'Kral' : 'Usta'); const s = this.v.filter(v => v.sui && v.can > 0).sort((a, b) => uz(a, g.kor) - uz(b, g.kor))[0]; if (s) l.push({ x: s.x, y: s.y + 2.6, z: s.z, r: P, ad: 'Düşman' }); }
+    else { const g = this.gorev; r.evre = this.bolum2 ? this.bolumAd() : this.zamanBitti ? 'Son bölüm' : `Karar ${Math.min(this.tur + 1, this.turTop)}/${this.turTop}`; if (this.zamanBitti) r.sure = null; if (g) { r.yazi = `<b>${g.ad}</b>${g.top ? `<br>${g.say}/${g.top}` : ''}${g.T?.sicak ? (g.kizgin ? '<br><b>Kızgın: VUR!</b>' : '<br>Soğudu, bekle') : ''}${g.kor ? `<br>${KORAD[g.T.kor]} %${Math.max(0, Math.ceil(g.kor.can / g.kor.canMax * 100))}` : ''}`; const it = (x, y, z, ad) => l.push({ x, y, z, r: T, ad });
+      if (g.tip === 'git' || g.tip === 'vur') it(g.x, GY + 4, g.z, g.tip === 'git' ? g.yer || 'Demirci' : 'Örs'); if (g.tip === 'topla') { if (g.say >= g.top) it(ATOLYE[0].x, GY + 4, ATOLYE[0].z, 'Demirciye götür'); else { const a = this.alinan.filter(a => a.gorev && a.yok <= 0).sort((a, b) => uz(a, o) - uz(b, o))[0]; if (a) it(a.x, a.y + 1.6, a.z, { tac: 'Taç parçası', odun: 'Odun', mektup: 'Mektup' }[g.T.tur] || 'Cevher'); } }
+      if (g.tip === 'onar') { const a = this.alinan.filter(a => a.onar && a.yok <= 0).sort((a, b) => uz(a, o) - uz(b, o))[0]; if (a) it(a.x, a.y + 2, a.z, g.T.kir ? 'Kır' : 'Onar'); }
+      if (g.tip === 'halka') { const h = this.halka.filter(h => !h.gecti).sort((a, b) => uz(a, o) - uz(b, o))[0]; if (h) it(h.x, h.y, h.z, 'Halka'); } if (g.tip === 'bul') { const b = g.kime.filter(v => v.bekler).sort((a, b) => uz(a, o) - uz(b, o))[0]; if (b) it(b.x, b.y + 2.6, b.z, 'Kayıp köylü'); if (g.kime.some(v => v.takip)) it(MERKEZ[0].x, GY + 4, MERKEZ[0].z, 'Meydan'); } if (g.kor) { if (uz(o, g.kor) > 5) it(g.kor.x, g.kor.y + 3, g.kor.z, KORAD[g.T.kor]); const s = this.v.filter(v => v.sui && v.can > 0).sort((a, b) => uz(a, g.kor) - uz(b, g.kor))[0]; if (s) l.push({ x: s.x, y: s.y + 2.6, z: s.z, r: P, ad: 'Düşman' }); }
       if (g.tip === 'dagit') for (const v of g.kime) it(v.x, v.y + 2.6, v.z, 'Köylü'); if (g.tip === 'oldur') { const m = this.v.filter(v => v.muhafiz && v.can > 0).sort((a, b) => uz(a, o) - uz(b, o))[0]; if (m) l.push({ x: m.x, y: m.y + 2.6, z: m.z, r: P, ad: 'Muhafız' }); } } }
     const B = this.patron?.can > 0 ? ['Hiçhan', this.patron] : this.kahraman?.can > 0 ? [this.kahraman.ad, this.kahraman] : null; if (B) { r.bar = { ad: B[0], k: B[1].can / B[1].canMax }; if (uz(o, B[1]) > 14) l.unshift({ x: B[1].x, y: B[1].y + (B[1].patron ? 4.6 : 2.6), z: B[1].z, r: P, ad: B[0] }); } return r;
   },

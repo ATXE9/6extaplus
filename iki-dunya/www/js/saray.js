@@ -1,5 +1,6 @@
 // Hiçhan'ın sarayı: salonlar, 25 muhafız, kapılar. Oyun sınıfına saray bölümünü ekler.
 import { modEkle } from './modlar.js';
+import { yarisEkle } from './yaris.js';
 import { SARAY, TAHT, GY, blok, durakY, carpar, sarayMod } from './dunya.js';
 import { patronEkle } from './patron.js';
 import { cal, evreAyar } from './ses.js';
@@ -12,7 +13,7 @@ const SIRA = { Kolay: 1, Normal: 2, Zor: 3 }; // aynı anda saldıran kılıçl�
 const uz = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
 export const sarayEkle = {
-  ...patronEkle, ...modEkle,
+  ...patronEkle, ...modEkle, ...yarisEkle,
   alan() { return this.taht ? TAHT : modEkle.alan.call(this) || SARAY[this.salon]; },
   sarayBasla(silahlar) {
     if (!this.mod) this.mod = 'klasik'; this.temizle(); sarayMod(1); this.sarayda = true; this.taht = false; this.patron = null; this.dunya.kur(); this.durum = 'mac'; this.evre = 0; this.kay = 0; this.toplam = this.kalan = 600; this.sars = 0; this.bombalariSifirla();

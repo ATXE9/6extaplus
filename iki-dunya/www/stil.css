@@ -59,11 +59,11 @@ svg{fill:currentColor;display:block}
 .taht #duyuru{top:calc(var(--ust) + 46px);font-size:14px;padding:4px 12px}
 #surum{position:absolute;right:var(--sr);bottom:8px;font-size:13px;opacity:.8}
 #video{opacity:0}#video.hazir{opacity:1} /* ilk kare gelene kadar siyah */
-.m-kusatma #bBomba,.m-lider #bBomba,.m-lider #kay,.m-hichan #kay,.m-kusatma #ray,.m-lider #ray,.m-hichan #ray{display:none}.m-hichan #canD{background:#b98adf}
+.m-kusatma #bBomba,.m-lider #bBomba,.m-lider #kay,.m-hichan #kay,.m-kusatma #ray,.m-lider #ray,.m-hichan #ray{display:none}.m-halka #bZipla{right:var(--sr);bottom:var(--alt);width:98px;height:98px}.m-halka #bBomba,.m-halka #bVur,.m-halka #bFuze,.m-halka #bTakla,.m-halka #sol,.m-halka #ray,.m-halka #silahlar,.m-halka #nisan{display:none!important}.m-hichan #canD{background:#b98adf}
 .barli #ust{visibility:hidden}.barli #duyuru{top:calc(var(--ust) + 46px);font-size:14px;padding:4px 12px}
 .dug i.dol{position:absolute;inset:0;background:#0009;transform-origin:top;transform:scaleY(0)}
 .m-hichan .dug#bFuze{background:#7b4fc0}.m-hichan .dug#bTakla{background:#4a5fd0}.m-hichan .dug#bBomba{background:#8c1c3a;color:#fff}
-#modlar{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}#modlar button{display:flex;flex-direction:column;gap:5px;text-align:left;padding:12px;min-height:112px}#modlar b{font-size:16px}#modlar span{font-size:13px;line-height:1.3}#modlar .sec{background:var(--krem);color:#2a1206}
+#hikL small{display:block;font:400 12px/1.3 inherit;font-size:12px;color:var(--krem);opacity:.85}#modlar{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}#modlar button{display:flex;flex-direction:column;gap:5px;text-align:left;padding:12px;min-height:112px}#modlar b{font-size:16px}#modlar span{font-size:13px;line-height:1.3}#modlar .sec{background:var(--krem);color:#2a1206}
 .bas{display:flex;align-items:center;justify-content:space-between}.bas .ana{width:auto;min-height:44px;padding:0 26px}#ayar .satir{margin:0}#secili{margin-top:10px;font-size:15px}
 #konus{z-index:3;align-items:flex-end;justify-content:center;padding:10px 10px max(12px,var(--alt));background:linear-gradient(0deg,#130a28e6,#130a2800 90%)}#konus .kutu{width:min(720px,94vw);gap:10px}#konus p{font-size:16px}#konS{display:flex;gap:8px}#konS button{flex:1;padding:9px 12px;text-align:left;min-height:52px}#konS b{display:block;color:var(--turuncu)}#konS span{font-size:13px}#konS button.tek{text-align:center;background:var(--turuncu);color:#2a1206}#konS .tek b{color:inherit}
 #modA{display:none}

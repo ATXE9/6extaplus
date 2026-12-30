@@ -35,3 +35,9 @@ Ana menüdeki **Ayarlar** düğmesinden mod, zorluk, süre ve müzik seçilir; s
 ## Hikâyeler ekranı (2.1)
 
 Ana menüdeki **Hikâyeler** ana hikâyeyi ve paralel hikâyeyi bölüm bölüm gösterir; açılan bölümler buradan başlatılır. İlerleme `iki-dunya-sonlar` kaydında tutulur (demirci, birlik, hesap, demirci2, birlik2, zafer). Hepsi bitince Büyük Son açılır.
+
+## Hikâye bölümleri ve Halka Yarışı (2.2)
+
+- Hikâyenin bütün metinleri ve görev sıraları `www/js/hikaye.js` dosyasında. Ana hikâye: Önsöz, Bomba Savaşı, Enkaz, Hiçhan'ın sarayı, Taht odası, Yeni kral. Paralel hikâye: Uyanış, Kralın Demircisi, Hesaplaşma, Gerçek mektup, Yıllar sonra.
+- Hikâyenin ana fikri: savaşı iki tarafa da sahte mektup yollayan Hiçhan başlattı.
+- `www/js/yaris.js`: Halka Yarışı mini oyunu. Parkur `dunya.js` içindeki `PARKUR` listesidir; her turda halkalar küçülür ve kaymaya başlar. Rekor zorluk ve süreye göre tutulur.

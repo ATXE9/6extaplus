@@ -43,7 +43,7 @@ export class Oyun {
   yer(o, x, y, z) { o.position.set(this.gx(x), y, z); }
 
   // ---------- kurulum ----------
-  temizle() { for (const v of this.v) v.model.sil(); this.v = []; for (const a of this.alinan) a.m.removeFromParent(); this.alinan = []; this.mermi = []; this.dusen = []; this.par = []; this.fuze = []; this.kule = []; this.kristal = []; this.patron = this.kahraman = null; this.taht = false; if (this.halkaGor) this.halkaAc(null); if (this.kapsul) this.kapsul.visible = false; this.yapi = { kule: 0, duvar: 0, kalkan: 0, guc: 0 }; for (const m of this.mm) m.visible = false; }
+  temizle() { for (const v of this.v) v.model.sil(); this.v = []; for (const a of this.alinan) a.m.removeFromParent(); this.alinan = []; this.mermi = []; this.dusen = []; this.par = []; this.fuze = []; this.kule = []; this.kristal = []; this.patron = this.kahraman = null; this.taht = false; if (this.halkaGor) this.halkaAc(null); if (this.kapsul) this.kapsul.visible = false; this.yaris = null; for (const h of this.halka || []) if (h.t > 100) h.t = 0; this.yapi = { kule: 0, duvar: 0, kalkan: 0, guc: 0 }; for (const m of this.mm) m.visible = false; }
   get sarayda() { return sarayda; } set sarayda(a) { sarayda = a; }
   menuKur() { this.temizle(); this.mod = 'klasik'; sarayMod(0); sarayda = false; this.dunya.kur(); this.durum = 'menu'; this.evre = 0; this.S = sureKur(10); this.kalan = 380; this.toplam = 600; this.zor = ZORLUK.normal; this.takimKur(); this.bombalariSifirla(); evreAyar(0); }
   ekle(tur, takim, x, z, o = {}) {
@@ -71,7 +71,7 @@ export class Oyun {
     this.durum = 'mac'; evreAyar(0); this.ui.duyuru('Silah ve kaynak topla. Uçmak için Zıpla, havada tekrar Zıpla', 'iyi', 4);
   }
   koyAlinan(tur, x, z) {
-    AG ??= { odun: kutular([[0, 0, 0, .62, .26, .26, 0x9a6238], [.32, 0, 0, .02, .2, .2, 0xe2b57c], [0, .24, .05, .55, .22, .22, 0x85522d]]), cevher: kutular([[0, 0, 0, .3, .5, .3, 0x74e8f0], [.2, -.1, .1, .2, .3, .2, 0x4cc4dc], [-.18, -.12, -.06, .2, .26, .2, 0xa6f6ff]]), tac: kutular([[0, 0, 0, .6, .16, .2, 0xe0a13a], [-.2, .18, 0, .12, .24, .16, 0xe0a13a], [.2, .2, 0, .12, .3, .16, 0xffc24a], [0, .02, .11, .12, .1, .04, 0xff6fce]]), can: kutular([[0, 0, 0, .5, .26, .5, 0xc0503c], [0, .14, 0, .42, .04, .42, 0xffc46a], [.1, .3, 0, .06, .16, .06, 0xffffff], [-.1, .32, .05, .06, .14, .06, 0xffffff]]) };
+    AG ??= { odun: kutular([[0, 0, 0, .62, .26, .26, 0x9a6238], [.32, 0, 0, .02, .2, .2, 0xe2b57c], [0, .24, .05, .55, .22, .22, 0x85522d]]), cevher: kutular([[0, 0, 0, .3, .5, .3, 0x74e8f0], [.2, -.1, .1, .2, .3, .2, 0x4cc4dc], [-.18, -.12, -.06, .2, .26, .2, 0xa6f6ff]]), mektup: kutular([[0, 0, 0, .56, .4, .04, 0xf6ead0], [0, .08, .03, .4, .04, .02, 0x8a7a6a], [0, -.02, .03, .4, .04, .02, 0x8a7a6a], [.14, -.13, .03, .12, .1, .03, 0xe0a13a]]), onar: kutular([[0, 0, 0, .14, 1.3, .14, 0x6e452d], [.2, -.2, 0, .5, .12, .12, 0xb07a4a, .5], [-.15, .2, .05, .5, .12, .12, 0x9a6238, -.6], [0, -.52, 0, .7, .2, .7, 0x77708c]]), tac: kutular([[0, 0, 0, .6, .16, .2, 0xe0a13a], [-.2, .18, 0, .12, .24, .16, 0xe0a13a], [.2, .2, 0, .12, .3, .16, 0xffc24a], [0, .02, .11, .12, .1, .04, 0xff6fce]]), can: kutular([[0, 0, 0, .5, .26, .5, 0xc0503c], [0, .14, 0, .42, .04, .42, 0xffc46a], [.1, .3, 0, .06, .16, .06, 0xffffff], [-.1, .32, .05, .06, .14, .06, 0xffffff]]) };
     const m = new THREE.Mesh(AG[tur] || silahGeo(tur), AM ??= new THREE.MeshBasicMaterial({ vertexColors: true })); if (SILAH[tur]) m.scale.setScalar(1.25); this.sahne.add(m);
     this.alinan.push({ tur, x, y: Math.max(GY + 1, durakY(x, z)), z, m, yok: 0 });
   }
@@ -255,7 +255,7 @@ export class Oyun {
   // ---------- toplanan eşyalar ----------
   kaynakAl(n) { this.kaynak = Math.max(0, this.kaynak + n); if (!this.ilkInsa && this.kaynak >= INSA.kule.bedel) { this.ilkInsa = true; cal('seviye'); this.ui.duyuru('Kaynak yetti! Sol üstteki İnşa düğmesine dokun', 'bomba', 4); } }
   alinanAdim(dt) {
-    const o = this.oyuncu; for (const a of this.alinan) {
+    const o = this.oyuncu; for (const a of this.alinan) { if (a.onar) continue;
       if (a.yok > 0) { if ((a.yok -= dt) <= 0) { const p = bosYer(a.x > ORTA ? 1 : 0); a.x = p.x; a.y = p.y; a.z = p.z; } continue; }
       if (o.can <= 0 || Math.hypot(a.x - o.x, a.z - o.z) > 1.35 || Math.abs(a.y - o.y) > 1.8) continue;
       if (a.gorev) this.gorevAl(a);
@@ -384,7 +384,7 @@ export class Oyun {
   // ---------- görüntü ----------
   gorsel(dt) {
     const t = this.zaman, il = 1 - this.kalan / this.toplam, menu = this.durum === 'menu';
-    this.dunya.guncelle(this.kay, t); for (const h of this.halka) { h.t -= dt; h.m.visible = (this.evre >= 1 || !!this.halkaGor) && !h.gecti && !menu; this.yer(h.m, h.x, h.y, h.z); h.m.rotation.x = t * .7; h.m.scale.setScalar(h.t > 0 ? .55 : (this.halkaGor ? 1.45 : 1) + Math.sin(t * 3 + h.x) * .06); }
+    this.yarisGorsel(); this.dunya.guncelle(this.kay, t); for (const h of this.halka) { h.t -= dt; h.m.visible = (this.evre >= 1 || !!this.halkaGor) && !h.gecti && !menu; this.yer(h.m, h.x, h.y, h.z); h.m.rotation.x = t * .7; h.m.scale.setScalar(h.t > 0 ? .55 : (this.halkaGor ? 1.45 : 1) + Math.sin(t * 3 + h.x) * .06); }
     for (const v of this.v) { if (v.can <= 0 && !v.patron) continue; this.yer(v.model.kok, v.x, v.y, v.z); v.model.kok.visible = v.x < ORTA || this.kay < 120; if (v.model.kok.visible) v.model.guncelle(v, dt, durakY(v.x, v.z)); }
     this.cek.forEach((c, i) => { this.yer(c, MERKEZ[i].x, GY + 1, MERKEZ[i].z); c.visible = !sarayda && (!i || this.kay < 150) && !(this.kristal[i]?.can <= 0); c.kristal.rotation.y = t * .8; c.kristal.position.y = 5.2 + Math.sin(t * 1.6) * .25; const teh = this.bomba[1 - i].hal === 'kurulu' || this.kristal[i]?.can < this.kristal[i]?.canMax * .3; c.kristal.scale.setScalar(teh ? 1 + Math.sin(t * 18) * .18 : 1); });
     for (const b of this.bomba) { const k = b.hal === 'tasinan', yap = b.hal === 'yapim'; let o = 1; if (yap) o = this.evre >= 2 ? 1 - b.onarim / this.S.onarim : sik(il / (1 - this.S.bomba / this.toplam), .15, 1); if (menu) o = .8; const y = k ? 2.35 : b.hal === 'hazir' || yap ? .75 + (yap ? 0 : Math.sin(t * 2.5) * .12) : .42; const uc = k && b.tasiyan.ucus, f = uc ? 1.35 : 0; this.yer(b.m, b.x + (uc ? Math.sin(b.tasiyan.yon) * f : 0), b.y + (uc ? .75 : b.uzay ? .8 + Math.sin(t * 2) * .3 : y), b.z + (uc ? Math.cos(b.tasiyan.yon) * f : 0)); b.m.visible = this.mod === 'klasik' && !sarayda && (!b.t || this.kay < 120); if (k) b.m.rotation.set(0, b.tasiyan.yon, 0); else b.m.rotation.set(0, yap ? .4 : t * 1.2, 0); b.m.scale.setScalar(o * (b.hal === 'kurulu' ? 1.35 + Math.sin(t * (22 - b.fitil * 1.4)) * .14 : 1)); const n = b.hal === 'kurulu' ? .8 + Math.sin(t * 14) * .5 : 1; b.m.material.color.setRGB(n + .1, n, n); }
