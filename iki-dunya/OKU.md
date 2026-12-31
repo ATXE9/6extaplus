@@ -73,3 +73,4 @@ Atölye'nin iki yeni sekmesi. Seçenekler, kayıt denetimi ve boss davranışı:
 - Raunt sayısı 2 ya da 15 (`raunt`), süre bir raundun uzunluğunu, zorluk botları (`ZOR`) belirler. Yeni oyun eklemek için `OYUN` listesine `oz`, `kur`, `isle` ve `bot` yazmak yeter.
 - 59 bot toplu çizilir (`turnuvaGorsel`), her biri için ayrı model kurulmaz.
 - 2.8: Bomba Savaşı, Kuşatma, Hiçhan Sensin ve Öbür Taraf kısa raunt olarak eklendi (`tsavas`, `tkusat`, `thic`, `tlider`). Toplam 12 oyun.
+- 2.9: İtiş Kakış, Sıcak Bomba, Kristal Kapma, Boss Dalgası ve Gölge Gecesi Ayarlar'da tek başına da seçilir (`MODLAR` içinde `tek`). Raunt sayısını süre belirler (`TEKSAY`).

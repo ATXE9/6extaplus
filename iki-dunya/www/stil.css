@@ -142,3 +142,7 @@ h2{font:700 28px/1 Piksel,monospace}
 /* 2.7: Büyük Turnuva */
 .m-turnuva #bombaD{background:#1d1038b0;border-radius:10px;padding:2px 10px 5px}.m-turnuva.m-halka #ust{background:#1d1038b0;border-radius:10px;padding:2px 10px 5px;width:auto;min-width:170px}
 .alt #bRaunt{background:var(--turkuaz);color:#04201f;font-size:15px;white-space:nowrap}
+/* 2.9: 15 mod, üç sıra */
+@media(max-height:620px){#modA{display:block}#modlar span{display:none}#modlar button{min-height:44px;justify-content:center}}
+@media(max-height:400px){#ayar .kutu{padding:8px 14px;gap:5px}#ayar h2{font-size:18px}#ayar .bas .ana{min-height:32px}#modlar{gap:6px}#modlar button{min-height:36px;padding:4px 8px}#modlar b{font-size:14px;white-space:nowrap}#ayar .satir button{min-height:36px}#ayar p{font-size:12px;line-height:1.25;min-height:0}}
+@media(max-height:330px){#ayar .kutu{padding:5px 12px;gap:3px}#ayar h2{font-size:16px}#ayar .bas .ana{min-height:28px;font-size:14px}#modlar{gap:4px}#modlar button{min-height:32px;padding:2px 7px}#modlar b{font-size:12px}#ayar .satir button{min-height:32px}}

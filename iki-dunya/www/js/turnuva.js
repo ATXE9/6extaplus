@@ -9,6 +9,7 @@ import { EFENDI } from './bosskule.js';
 
 const rast = (a, b) => a + Math.random() * (b - a), sik = (v, a, b) => Math.max(a, Math.min(b, v)), sec = l => l[Math.random() * l.length | 0], karistir = l => { for (let i = l.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [l[i], l[j]] = [l[j], l[i]]; } return l; };
 const uz = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), O = 32, TEPE = GY + 1.05; // O: arenaların ortası
+const TEKSAY = { 1: 2, 2: 3, 3: 4, 5: 6, 10: 8, 15: 10, 20: 12 }; // tek oyunda raunt sayısını süre belirler
 const US = 14, RENKAD = ['Mavi', 'Yeşil', 'Pembe', 'Sarı'], RENKK = ['#5fb8f0', '#8fc060', '#ff9ad8', '#ffc65a'];
 const dilimde = (v, q, p = .35) => (q & 1 ? v.x - 32 : 32 - v.x) > -p && (q & 2 ? v.z - 32 : 32 - v.z) > -p; // sınırda küçük pay var
 const bombaYer = (k, t) => Object.assign(k, { x: 32 + rast(-4, 4), y: TEPE, z: 32 + rast(-15, 15), t, sah: null });
@@ -154,21 +155,21 @@ export const OYUN = {
 
 export const turnuvaEkle = {
   alt() { return this.mod === 'turnuva' ? this.oyunT : this.mod; }, // oynanan mini oyun
-  takimBitti(p) { const kay = p[0] === p[1] ? (Math.random() * 2 | 0) : p[0] < p[1] ? 0 : 1; const K = this.sag(), L = K.filter(t => t.grup === kay).sort((a, b) => b.v.ks - a.v.ks), kur = new Set(this.turTop === 2 ? L.slice(0, Math.ceil(L.length * .25)) : []), y = t => t.grup === kay && !kur.has(t); /* kısa turnuvada kaybeden takımın en iyileri kurtulur */ this.kaybeden = kay; const l = K.sort((a, b) => y(b) - y(a) || kur.has(a) - kur.has(b) || a.v.ks - b.v.ks || !!a.ben - !!b.ben); for (const t of l.slice(0, l.length - this.hedef)) { this.turElen(t); if (this.turSon) return; } },
+  takimBitti(p) { const kay = p[0] === p[1] ? (Math.random() * 2 | 0) : p[0] < p[1] ? 0 : 1; const K = this.sag(), L = K.filter(t => t.grup === kay).sort((a, b) => b.v.ks - a.v.ks), kur = new Set(this.turTop === 2 && !this.tek ? L.slice(0, Math.ceil(L.length * .25)) : []), y = t => t.grup === kay && !kur.has(t); /* kısa turnuvada kaybeden takımın en iyileri kurtulur */ this.kaybeden = kay; const l = K.sort((a, b) => y(b) - y(a) || kur.has(a) - kur.has(b) || a.v.ks - b.v.ks || !!a.ben - !!b.ben); for (const t of l.slice(0, l.length - this.hedef)) { this.turElen(t); if (this.turSon) return; } },
   sag() { return this.tkl.filter(t => !t.out); },
   turnuvaOz: () => ({ ad: 'Büyük Turnuva', renk: 0, kanat: 0, hedef: 'dayan', liste: [], isaret: [], ...disk(20) }),
   turnuvaBasla(dk) {
-    const l = karistir([...AD]); this.tkl = [{ ad: 'Sen', ben: true, grup: 0 }, ...l.map((ad, i) => ({ ad, grup: i < 29 ? 0 : 1 }))]; this.turTop = this.raunt === 2 ? 2 : 15; Object.assign(this, { kuralT: kuralBos(this.kural), turNo: 0, torba: [], birinci: null, oyunT: 'itis', benimYer: 60, rol: null, esya: [], kilik: null });
-    const o = this.oyuncu = this.ekle('oyuncu', 0, O, O, { y: TEPE, kanatli: false }); o.silahlar = ['kilic']; o.tk = this.tkl[0]; o.tk.v = o; this.turKur('Büyük Turnuva', '60 kişi, iki takım. Her rauntta elenenler çıkar, hayatta kalan son kişi birinci olur. ');
+    const l = karistir([...AD]); this.tkl = [{ ad: 'Sen', ben: true, grup: 0 }, ...l.map((ad, i) => ({ ad, grup: i < 29 ? 0 : 1 }))]; this.turTop = this.tek ? TEKSAY[dk] || 8 : this.raunt === 2 ? 2 : 15; Object.assign(this, { kuralT: kuralBos(this.kural), turNo: 0, torba: [], birinci: null, oyunT: 'itis', benimYer: 60, rol: null, esya: [], kilik: null });
+    const o = this.oyuncu = this.ekle('oyuncu', 0, O, O, { y: TEPE, kanatli: false }); o.silahlar = ['kilic']; o.tk = this.tkl[0]; o.tk.v = o; this.turKur(this.tek ? OYUN[this.tek].ad : 'Büyük Turnuva', '60 kişi, iki takım. Her rauntta elenenler çıkar, hayatta kalan son kişi birinci olur. ');
   },
   turKur(bas, yazi) {
     const son = ++this.turNo >= this.turTop, sag = this.sag(), n = sag.length, T = this.turTop, F = T < 3 ? 20 : 9; this.finalT = son; this.hedef = son ? 1 : sik(Math.round(60 * (F / 60) ** (this.turNo / (T - 1))), 2, n - 1);
-    const olur = k => (!son || OYUN[k].son) && (!OYUN[k].takim || [0, 1].every(g => sag.filter(t => t.grup === g).length > 2)) && k !== this.oyunT; let i = this.torba.findIndex(olur); if (i < 0) { this.torba = this.torbaKur(); i = this.torba.findIndex(olur); } this.oyunT = this.torba.splice(i, 1)[0];
+    const olur = k => (!son || OYUN[k].son) && (!OYUN[k].takim || [0, 1].every(g => sag.filter(t => t.grup === g).length > 2)) && k !== this.oyunT; let i = this.tek ? 0 : this.torba.findIndex(olur); if (this.tek) this.torba = [this.tek]; if (i < 0) { this.torba = this.torbaKur(); i = this.torba.findIndex(olur); } this.oyunT = this.torba.splice(i, 1)[0];
     const G = OYUN[this.oyunT], A = ZOR[this.zor.ad], o = this.oyuncu; this.v = this.v.filter(v => { if (!v.oyuncu) v.model.sil(); return v.oyuncu; }); Object.assign(this.oz, { kanat: 0, tema: 0, fener: 0, ince: 0, engel: 0, ...G.oz() }); this.dunya.kur();
     Object.assign(this, { turUz: sik(this.toplam / T, 25, G.dk), geriT: 3, sonTik: 4, turSon: false, gecB: 0, halkaP: null, yaris: null, catlak: null, parcaD: [], krs: [], dalgaH: [], par: [], rol: null, kilik: null, esya: [], bossV: null, kuk: null, emir: null }); this.turT = this.turUz; this.kalan = this.toplam * (1 - .69 * (this.turNo - 1) / T);
     Object.assign(o, { vx: 0, vy: 0, vz: 0, savrul: null, ucus: false, yatis: 0, inis: false, can: o.canMax, hizK: 1, bomb: false, bagT: 0, verT: 0, don: 0, itK: 0, ks: 0, kalp: 0, hic: 0, salO: 0 });
     if (this.oyunT !== 'sakla') { karistir(sag); const ic = G.ic || 0, R = G.r || 5; sag.forEach((t, i) => { const a = i * 2.39996, r = ic + (R - ic) * Math.sqrt((i + .5) / n), x = O + Math.cos(a) * r, z = O + Math.sin(a) * r, y = G.y || TEPE; t.bitti = 0; const v = t.ben ? o : this.kalabalikEkle(t); Object.assign(v, G.bitis ? { x: rast(5, 14), y, z: rast(27, 36) } : { x, y, z }); if (this.oyunT === 'zemin' || !blok(Math.floor(x), Math.floor(y), Math.floor(z))) return; Object.assign(v, { x: x + 2, z: z + 2 }); }); for (const v of this.v) v.yon = v.aci = Math.atan2(O - v.x, O - v.z); this.yaw = o.yon; this.pitch = .3; } G.kur(this, A); this.bakY = undefined; evreAyar(Math.min(3, son ? 3 : 1 + (this.turNo * 2 / T | 0)));
-    this.konus(bas, `${yazi}${son ? 'FİNAL' : `${this.turNo}. raunt`}: ${G.ad}. ${G.yazi} ${son ? `${n} kişiden tek kişi kalacak.` : `${n} kişi başlar, ${this.hedef} kişi geçer.`}`, ['Hazırım'], () => {});
+    this.konus(bas, `${yazi}${son ? 'FİNAL' : `${this.turNo}. raunt`}: ${this.tek ? '' : `${G.ad}. `}${G.yazi} ${son ? `${n} kişiden tek kişi kalacak.` : `${n} kişi başlar, ${this.hedef} kişi geçer.`}`, ['Hazırım'], () => {});
   },
   torbaKur() { // takım oyunları iki takım da kalabalıkken, yani başlarda gelir
     const k = karistir(Object.keys(OYUN)), t = k.filter(a => OYUN[a].takim), l = k.filter(a => !OYUN[a].takim); for (const a of t) l.splice(Math.random() * Math.min(5, l.length + 1) | 0, 0, a); return l;

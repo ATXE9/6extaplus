@@ -20,6 +20,12 @@ export const MODLAR = {
   turnuva: { ad: 'Büyük Turnuva', yazi: '30\'a 30 iki takım, oyundaki bütün türler tek turnuvada. 2 ya da 15 raunt. Elenme, hayatta kalan son kişi ol.' },
   lider: { ad: 'Öbür Taraf', yazi: 'Karşı evrenin başkanı hafızasını yitirmiş. Kararları sen ver. Yıllar sonrasına uzanan üç son var.' },
   halka: { ad: 'Halka Yarışı', yazi: 'Mini oyun: kanatlarla halkalardan geç, seri yap, üç rakibi geride bırak.' },
+  // tek: turnuvadaki oyun, 60 kişiyle tek başına oynanır (OYUN listesindeki anahtar)
+  itis: { tek: 1, ad: 'İtiş Kakış', yazi: '60 kişi küçülen arenada. Rakipleri kenardan aşağı it, son kalan sen ol.' },
+  bomba: { tek: 1, ad: 'Sıcak Bomba', yazi: '60 kişi, elden ele bomba. Sendeyse birine değ, patlarken sende kalmasın.' },
+  kristal: { tek: 1, ad: 'Kristal Kapma', yazi: '30\'a 30 takım oyunu. Kristal topla, Vur\'la rakibinkini kap, elenme.' },
+  boss: { tek: 1, ad: 'Boss Dalgası', yazi: 'Kule Efendisi yere vurur, dalga gelir. Zıpla, 60 kişiden son kalan ol.' },
+  gece: { tek: 1, ad: 'Gölge Gecesi', yazi: 'Gölgeler 60 kişiyi kovalıyor, dokundukları elenir. Kaç, son kalan sen ol.' },
 };
 export const SONLAR = { demirci2: 'Kralın Demircisi', hesap: 'Hesaplaşma', birlik2: 'Kralın Muhafızı' };
 const PARCA = { x0: 12, x1: 54, z0: 13, z1: 52 };
