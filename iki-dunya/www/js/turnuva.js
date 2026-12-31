@@ -16,7 +16,6 @@ const bombaYer = (k, t) => Object.assign(k, { x: 32 + rast(-4, 4), y: TEPE, z: 3
 export const TAKIMAD = ['Bizim Dünya', 'Öbür Dünya'];
 const AD = ['Çakıl', 'Fındık', 'Zıpzıp', 'Boncuk', 'Tırtıl', 'Kıvılcım', 'Pıtır', 'Ceviz', 'Karamel', 'Şimşek', 'Badem', 'Poyraz', 'Tosbağa', 'Lokum', 'Minik', 'Kaplan', 'Zeytin', 'Bıdık', 'Fırtına', 'Kurabiye', 'Çekirge', 'Pamuk', 'Roket', 'Turşu', 'Kirpi', 'Limon', 'Yumak', 'Serçe', 'Gofret', 'Paytak', 'Sincap', 'Biber', 'Topaç', 'Yıldız', 'Köpük', 'Marul', 'Atmaca', 'Pusula', 'Simit', 'Bulut', 'Kestane', 'Ufaklık', 'Dinamit', 'Leblebi', 'Tilki', 'Meltem', 'Kaktüs', 'Düğme', 'Çilek', 'Panda', 'Nohut', 'Volkan', 'Mısır', 'Kartal', 'Vişne', 'Gümüş', 'Patik', 'Zıpkın', 'Ayaz'];
 const ZOR = { Kolay: { hiz: 4.2, tepki: .5, atla: .78, it: .35, ucus: 13, can: 3 }, Normal: { hiz: 4.8, tepki: .34, atla: .86, it: .6, ucus: 15, can: 2 }, Zor: { hiz: 5.3, tepki: .2, atla: .92, it: .85, ucus: 17, can: 2 } };
-const HALKALAR = Array.from({ length: 14 }, (_, i) => { const a = i / 14 * 6.283; return [36 - Math.cos(a) * 26, 25 + Math.sin(a * 3) * 3.5, 32 + Math.sin(a) * 42]; });
 const disk = (r, o = {}) => ({ taban: 'disk', r, duvar: 0, tema: 0, gok: 2, ...o });
 
 // Her oyun: harita, nasıl oynandığı, kurulum, adım ve botun aklı
@@ -75,20 +74,6 @@ export const OYUN = {
       for (const v of g.v) if (v.avT && !(v.don > 0) && (v.doy -= dt) <= 0) { const e = g.v.find(e => e.tk && uz(e, v) < 1.1 && Math.abs(e.y - v.y) < 1.4); if (e) { v.doy = 1.6; v.salla = .28; g.turElen(e.tk); if (g.turSon) return; } }
     },
     bot(g, v, dt, A) { if ((v.karT -= dt) <= 0 || v.engel) { v.karT = A.tepki * rast(.7, 1.3); const e = g.yakinT(v, 9, e => e.avT); v.aci = e && !v.engel ? Math.atan2(v.x - e.x, v.z - e.z) + rast(-.6, .6) : v.aci + rast(-.7, .7) * (v.engel ? 3 : 1); v.kac = !!e; } g.kosT(v, A.hiz * (v.kac ? 1 : .55), dt); } },
-  halka: { ad: 'Halka Yarışı', yazi: 'Kanatlarla halkalardan geç. Bitişe ilk varanlar turu geçer.', dk: 75, bitis: 1,
-    oz: () => ({ taban: 'ucus', gok: 3, kanat: 1 }), y: 23.05,
-    kur(g, A) {
-      g.halkaP = HALKALAR; g.yA = { r: 4.6, hiz: A.ucus, kay: 0 }; g.hedefH = sik(Math.round(g.turUz * .85 * A.ucus / 16.5), 14, 56); g.biten = 0; g.yaris = { i: 1, d: null, bekle: 0, yerde: 0, seri: 0, gecilen: 0 }; const o = g.oyuncu; Object.assign(o, { x: 9.5, z: 32.5 }); g.yaw = o.yon = 0; g.pitch = .12;
-      for (const v of g.v) if (!v.oyuncu) Object.assign(v, { yarisci: true, yol2: rast(.45, .98), hizK2: rast(.8, 1.07), ofs: rast(-2.6, 2.6), kac: 0 });
-    },
-    isle(g, dt) {
-      const Y = g.yaris, o = g.oyuncu; Y.t = (Y.t || 0) + dt; if (Y.t === dt) { o.y += .3; g.kanatAc(o, [0, 1]); o.hizU = 17; for (const v of g.v) if (!v.oyuncu) { v.ucus = true; v.yerde = false; } }
-      const bit = t => { t.bitti = ++g.biten; if (t.ben) { cal('seviye'); return g.yarisSon(); } if (g.biten >= g.hedef) g.yarisSon(); };
-      for (const v of g.v) if (!v.oyuncu) { g.yarisciAdim(v, dt); if (!v.tk.bitti && v.yol2 >= g.hedefH + 1) { bit(v.tk); if (g.turSon) return; } }
-      if (o.ucus) Y.yerde = 0; else Y.yerde += dt; Y.bekle += dt; if (o.y < 3 || Y.yerde > 1.2 || Y.bekle > 9) { g.ui.duyuru('Son halkadan devam', 'uyari', 1.4); cal('dustu'); return g.yarisYer(); }
-      const h = g.halkaYer(Y.i), dx = o.x - h.x, dy = o.y + .8 - h.y, dz = o.z - h.z, d = dx * h.nx + dz * h.nz, R = Math.hypot(dx * -h.nz + dz * h.nx, dy);
-      if (Y.d !== null && Y.d < 0 && d >= 0 && R < h.r + .5) { Y.i++; Y.gecilen++; Y.bekle = 0; Y.d = null; o.hizU = Math.min(30, o.hizU + 5); cal('halka'); g.parla(h.x, h.y, h.z, 0x8ff6ff, 14, 7); if (Y.i > g.hedefH) bit(o.tk); } else Y.d = d;
-    } },
   sakla: { ad: 'Saklambaç', yazi: 'Kılık düğmesiyle eşya ol, kıpırdama. Arayıcıların bulduğu elenir.', dk: 80,
     oz: () => ({ taban: 'koy', gok: 0 }),
     kur(g) {
@@ -168,7 +153,7 @@ export const turnuvaEkle = {
     const G = OYUN[this.oyunT], A = ZOR[this.zor.ad], o = this.oyuncu; this.v = this.v.filter(v => { if (!v.oyuncu) v.model.sil(); return v.oyuncu; }); Object.assign(this.oz, { kanat: 0, tema: 0, fener: 0, ince: 0, engel: 0, ...G.oz() }); this.dunya.kur();
     Object.assign(this, { turUz: sik(this.toplam / T, 25, G.dk), geriT: 3, sonTik: 4, turSon: false, gecB: 0, halkaP: null, yaris: null, catlak: null, parcaD: [], krs: [], dalgaH: [], par: [], rol: null, kilik: null, esya: [], bossV: null, kuk: null, emir: null }); this.turT = this.turUz; this.kalan = this.toplam * (1 - .69 * (this.turNo - 1) / T);
     Object.assign(o, { vx: 0, vy: 0, vz: 0, savrul: null, ucus: false, yatis: 0, inis: false, can: o.canMax, hizK: 1, bomb: false, bagT: 0, verT: 0, don: 0, itK: 0, ks: 0, kalp: 0, hic: 0, salO: 0 });
-    if (this.oyunT !== 'sakla') { karistir(sag); const ic = G.ic || 0, R = G.r || 5; sag.forEach((t, i) => { const a = i * 2.39996, r = ic + (R - ic) * Math.sqrt((i + .5) / n), x = O + Math.cos(a) * r, z = O + Math.sin(a) * r, y = G.y || TEPE; t.bitti = 0; const v = t.ben ? o : this.kalabalikEkle(t); Object.assign(v, G.bitis ? { x: rast(5, 14), y, z: rast(27, 36) } : { x, y, z }); if (this.oyunT === 'zemin' || !blok(Math.floor(x), Math.floor(y), Math.floor(z))) return; Object.assign(v, { x: x + 2, z: z + 2 }); }); for (const v of this.v) v.yon = v.aci = Math.atan2(O - v.x, O - v.z); this.yaw = o.yon; this.pitch = .3; } G.kur(this, A); this.bakY = undefined; evreAyar(Math.min(3, son ? 3 : 1 + (this.turNo * 2 / T | 0)));
+    if (this.oyunT !== 'sakla') { karistir(sag); const ic = G.ic || 0, R = G.r || 5; sag.forEach((t, i) => { const a = i * 2.39996, r = ic + (R - ic) * Math.sqrt((i + .5) / n), x = O + Math.cos(a) * r, z = O + Math.sin(a) * r, y = G.y || TEPE; t.bitti = 0; const v = t.ben ? o : this.kalabalikEkle(t); Object.assign(v, { x, y, z }); if (this.oyunT === 'zemin' || !blok(Math.floor(x), Math.floor(y), Math.floor(z))) return; Object.assign(v, { x: x + 2, z: z + 2 }); }); for (const v of this.v) v.yon = v.aci = Math.atan2(O - v.x, O - v.z); this.yaw = o.yon; this.pitch = .3; } G.kur(this, A); this.bakY = undefined; evreAyar(Math.min(3, son ? 3 : 1 + (this.turNo * 2 / T | 0)));
     this.konus(bas, `${yazi}${son ? 'FİNAL' : `${this.turNo}. raunt`}: ${this.tek ? '' : `${G.ad}. `}${G.yazi} ${son ? `${n} kişiden tek kişi kalacak.` : `${n} kişi başlar, ${this.hedef} kişi geçer.`}`, ['Hazırım'], () => {});
   },
   torbaKur() { // takım oyunları iki takım da kalabalıkken, yani başlarda gelir
@@ -192,9 +177,6 @@ export const turnuvaEkle = {
   bombaDagit() { const l = karistir(this.v.filter(v => v.tk)), kal = l.length - this.hedef, W = Math.max(1, 5 - this.dalgaB++), n = Math.max(1, Math.min(kal, this.finalT ? Math.ceil(l.length * .3) : Math.ceil(kal / W))); for (const v of l) v.bomb = false; for (const v of l.slice(0, n)) { v.bomb = true; v.verT = .6; } this.fitTop = this.fitT = sik(this.turUz / 5, 9, 14); cal('alarm'); if (this.oyuncu.bomb) this.ui.duyuru('Bomba sende! Birine değ', 'uyari', 2); },
   bombaVer(a, b) { a.bomb = false; b.bomb = true; a.bagT = 1.2; b.verT = .5; this.parla(b.x, b.y + 2, b.z, 0xffb08a, 5, 3); if (a.oyuncu) { cal('cozuldu'); this.ui.duyuru('Bombayı verdin, kaç!', 'iyi', 1.4); } if (b.oyuncu) { cal('bombaAl'); this.ui.duyuru('Bomba sende! Birine değ', 'uyari', 2); this.sars = .4; } },
   kristalYer(k) { for (let i = 0; i < 20; i++) { const a = rast(0, 6.28), r = 20 * Math.sqrt(Math.random()), x = O + Math.cos(a) * r, z = O + Math.sin(a) * r; if (durakY(x, z) !== GY + 1) continue; Object.assign(k, { x, y: GY + 1, z }); break; } k.t = k.t === 0 && !k.var ? 0 : rast(.6, 1.6); k.var = 1; k.x ??= O; k.z ??= O; k.y ??= GY + 1; return k; },
-  yarisSon() { // geçecek sayı dolunca ya da sen bitirince kalanlar yoldaki yerlerine göre sıralanır
-    const ilerle = t => t.bitti ? 1e6 - t.bitti : t.ben ? this.yaris.i : t.v.yol2; const l = this.sag().sort((a, b) => ilerle(a) - ilerle(b)); for (const t of l.slice(0, l.length - this.hedef)) { this.turElen(t); if (this.turSon) return; }
-  },
   // ---- tur akışı ----
   turElen(t) {
     if (this.turSon || t.out) return; const n = this.sag().length; t.out = true; t.yer = n; const v = t.v; if (v && !t.ben) { v.sil = true; this.parla(v.x, v.y + 1, v.z, t.grup ? 0xb98cff : 0xffa63d, 7, 5); cal('dustu', uz(v, this.oyuncu)); }
@@ -211,10 +193,10 @@ export const turnuvaEkle = {
   turSaklaBitti(k) { if (k) this.turGecti(); else this.turElen(this.tkl[0]); },
   turnuvaIsle(dt) {
     const G = OYUN[this.oyunT], o = this.oyuncu; if (this.turSon) { if (this.gecB > 0 && (this.gecB -= dt) <= 0) this.turSonra(); return; }
-    if (this.geriT > 0) { this.geriT -= dt; if (G.bitis) { o.x = 9.5; o.z = 32.5; o.vx = o.vz = 0; } const n = Math.ceil(this.geriT); if (n < this.sonTik) { this.sonTik = n; if (n > 0) cal('tik'); else { cal('alarm'); this.ui.duyuru('Başla!', 'bomba', 1.2); } } return; }
+    if (this.geriT > 0) { this.geriT -= dt; const n = Math.ceil(this.geriT); if (n < this.sonTik) { this.sonTik = n; if (n > 0) cal('tik'); else { cal('alarm'); this.ui.duyuru('Başla!', 'bomba', 1.2); } } return; }
     this.turT = Math.max(0, this.turT - dt); G.isle(this, dt, ZOR[this.zor.ad]); if (this.turSon || this.durum !== 'mac') return;
-    const alt = this.oyunT === 'zemin' ? ZEMIN[3] - 5 : G.bitis || this.oyunT === 'sakla' ? -20 : GY - 5; for (const v of this.v) if (v.tk && !v.sil && v.y < alt) { this.turElen(v.tk); if (this.turSon) return; }
-    if (this.turT <= 0 && !this.turSon) { if (G.bitti) G.bitti(this); else if (G.bitis) this.yarisSon(); else if (!this.finalT) this.turGecti(); }
+    const alt = this.oyunT === 'zemin' ? ZEMIN[3] - 5 : this.oyunT === 'sakla' ? -20 : GY - 5; for (const v of this.v) if (v.tk && !v.sil && v.y < alt) { this.turElen(v.tk); if (this.turSon) return; }
+    if (this.turT <= 0 && !this.turSon) { if (G.bitti) G.bitti(this); else if (!this.finalT) this.turGecti(); }
   },
   turnuvaOldu(e) { if (e.tk) this.turElen(e.tk); else e.sil = true; },
   turnuvaHud(r) {
@@ -225,7 +207,6 @@ export const turnuvaEkle = {
     if (this.oyunT === 'tkusat') { const y = k => `%${Math.ceil(Math.max(0, k.can / k.top) * 100)}`; r.yazi = `${puan(...this.kuk.map(y))}<br>Senin vuruşun ${o.ks}`; this.kuk.forEach((k, i) => r.hedef.push({ x: k.x, y: TEPE + 3.6, z: k.z, r: i ? '#b98cff' : '#ffa63d', ad: i ? 'Kır' : 'Koru' })); }
     if (this.oyunT === 'thic') { if (o.hic > 0) { r.sure = this.geriT > 0 ? this.geriT : o.hic; r.yazi += '<br><b class="r">Hiçhan sensin</b>'; } else for (const v of this.v.filter(v => v.hic > 0).sort((a, b) => uz(a, o) - uz(b, o)).slice(0, 2)) r.hedef.push({ x: v.x, y: v.y + 3, z: v.z, r: '#ff5f7a', ad: 'Hiçhan' }); }
     if (this.oyunT === 'tlider') { const E = this.emir; if (E) { r.sure = E.t; r.yazi += `<br><b style="color:${RENKK[E.r]}">${RENKAD[E.r]}</b>`; r.hedef.push({ x: 32 + (E.r & 1 ? 8 : -8), y: TEPE + 1.5, z: 32 + (E.r & 2 ? 8 : -8), r: RENKK[E.r], ad: RENKAD[E.r] }); } }
-    if (this.oyunT === 'halka' && this.yaris) { const Y = this.yaris, h = this.halkaYer(Y.i), s = 1 + this.v.filter(v => v.kal && v.yol2 > Y.i).length; r.yazi = `<b>Sıran</b> ${s}, geçecek ${this.hedef}<br><b>Halka</b> ${Y.gecilen}/${this.hedefH}`; r.hedef.push({ x: h.x, y: h.y, z: h.z, r: '#ff9a3c', ad: 'Halka' }); }
     if (this.oyunT === 'gece') for (const v of this.v.filter(v => v.avT).sort((a, b) => uz(a, o) - uz(b, o)).slice(0, 2)) r.hedef.push({ x: v.x, y: v.y + 2.6, z: v.z, r: '#5fe0a0', ad: 'Gölge' });
   },
   // ---- görüntü: 59 karakter toplam 14 çizimle ----

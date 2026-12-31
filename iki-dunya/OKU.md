@@ -69,8 +69,9 @@ Atölye'nin iki yeni sekmesi. Seçenekler, kayıt denetimi ve boss davranışı:
 - `www/js/sakla.js`: her turda saklanma ya da arama seçilir. Kılıklar `KILIK` listesindedir. Saklanan arada bir ıslık çalar, taş atıp arayıcıları başka yere çekebilir.
 
 ## Büyük Turnuva (2.7)
-- `www/js/turnuva.js`: 30'ar kişilik iki takım, her tur `OYUN` listesinden başka bir mini oyun: Zemin Çöküyor, İtiş Kakış, Sıcak Bomba, Kristal Kapma, Boss Dalgası, Gölge Gecesi, Halka Yarışı, Saklambaç. Finalde tek kişi kalır.
+- `www/js/turnuva.js`: 30'ar kişilik iki takım, her tur `OYUN` listesinden başka bir mini oyun: Zemin Çöküyor, İtiş Kakış, Sıcak Bomba, Kristal Kapma, Boss Dalgası, Gölge Gecesi, Saklambaç. Finalde tek kişi kalır.
 - Raunt sayısı 2 ya da 15 (`raunt`), süre bir raundun uzunluğunu, zorluk botları (`ZOR`) belirler. Yeni oyun eklemek için `OYUN` listesine `oz`, `kur`, `isle` ve `bot` yazmak yeter.
 - 59 bot toplu çizilir (`turnuvaGorsel`), her biri için ayrı model kurulmaz.
 - 2.8: Bomba Savaşı, Kuşatma, Hiçhan Sensin ve Öbür Taraf kısa raunt olarak eklendi (`tsavas`, `tkusat`, `thic`, `tlider`). Toplam 12 oyun.
 - 2.9: İtiş Kakış, Sıcak Bomba, Kristal Kapma, Boss Dalgası ve Gölge Gecesi Ayarlar'da tek başına da seçilir (`MODLAR` içinde `tek`). Raunt sayısını süre belirler (`TEKSAY`).
+- 2.9.1: Halka Yarışı turnuvadan çıkarıldı, tek başına mod olarak duruyor. Turnuvada 11 oyun var.

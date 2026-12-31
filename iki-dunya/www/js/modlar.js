@@ -17,7 +17,7 @@ export const MODLAR = {
   bkule: { ad: 'Boss Kulesi', yazi: 'Her katta daha güçlü bir boss. Her kattan sonra bir güç seç, tepeye çık.' },
   zemin: { ad: 'Zemin Çöküyor', yazi: 'Bastığın blok düşer. Durma, rakipleri it, son kalan sen ol.' },
   sakla: { ad: 'Saklambaç', yazi: 'Fıçı, çalı ya da sandık ol, arayıcılardan saklan. İstersen sen ara.' },
-  turnuva: { ad: 'Büyük Turnuva', yazi: '30\'a 30 iki takım, oyundaki bütün türler tek turnuvada. 2 ya da 15 raunt. Elenme, hayatta kalan son kişi ol.' },
+  turnuva: { ad: 'Büyük Turnuva', yazi: '30\'a 30 iki takım, her raunt başka bir oyun. 2 ya da 15 raunt. Elenme, hayatta kalan son kişi ol.' },
   lider: { ad: 'Öbür Taraf', yazi: 'Karşı evrenin başkanı hafızasını yitirmiş. Kararları sen ver. Yıllar sonrasına uzanan üç son var.' },
   halka: { ad: 'Halka Yarışı', yazi: 'Mini oyun: kanatlarla halkalardan geç, seri yap, üç rakibi geride bırak.' },
   // tek: turnuvadaki oyun, 60 kişiyle tek başına oynanır (OYUN listesindeki anahtar)
