@@ -141,3 +141,4 @@ h2{font:700 28px/1 Piksel,monospace}
 .m-zemin #ust,.m-zemin #bombaD{background:#1d1038b0;border-radius:10px;padding:2px 10px 5px}.m-zemin #ust{width:auto;min-width:170px}
 /* 2.7: Büyük Turnuva */
 .m-turnuva #bombaD{background:#1d1038b0;border-radius:10px;padding:2px 10px 5px}.m-turnuva.m-halka #ust{background:#1d1038b0;border-radius:10px;padding:2px 10px 5px;width:auto;min-width:170px}
+.alt #bRaunt{background:var(--turkuaz);color:#04201f;font-size:15px;white-space:nowrap}

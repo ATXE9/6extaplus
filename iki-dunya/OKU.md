@@ -70,5 +70,6 @@ Atölye'nin iki yeni sekmesi. Seçenekler, kayıt denetimi ve boss davranışı:
 
 ## Büyük Turnuva (2.7)
 - `www/js/turnuva.js`: 30'ar kişilik iki takım, her tur `OYUN` listesinden başka bir mini oyun: Zemin Çöküyor, İtiş Kakış, Sıcak Bomba, Kristal Kapma, Boss Dalgası, Gölge Gecesi, Halka Yarışı, Saklambaç. Finalde tek kişi kalır.
-- Süre tur sayısını (`TURSAY`), zorluk botları (`ZOR`) belirler. Yeni oyun eklemek için `OYUN` listesine `oz`, `kur`, `isle` ve `bot` yazmak yeter.
+- Raunt sayısı 2 ya da 15 (`raunt`), süre bir raundun uzunluğunu, zorluk botları (`ZOR`) belirler. Yeni oyun eklemek için `OYUN` listesine `oz`, `kur`, `isle` ve `bot` yazmak yeter.
 - 59 bot toplu çizilir (`turnuvaGorsel`), her biri için ayrı model kurulmaz.
+- 2.8: Bomba Savaşı, Kuşatma, Hiçhan Sensin ve Öbür Taraf kısa raunt olarak eklendi (`tsavas`, `tkusat`, `thic`, `tlider`). Toplam 12 oyun.
