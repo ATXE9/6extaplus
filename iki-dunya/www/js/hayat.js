@@ -9,6 +9,7 @@ import { giris } from './kontrol.js';
 
 const uz = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), rast = (a, b) => a + Math.random() * (b - a), sik = (v, a, b) => Math.max(a, Math.min(b, v)), B = BLOK;
 const GECE = { 1: 1, 2: 1, 3: 2, 5: 3, 10: 5, 15: 7, 20: 9 }; // seçilen dakikaya göre gece sayısı
+export const YENI = ['hayat', 'bkule', 'zemin', 'sakla'];
 export const saat = s => { const k = Math.ceil(s); return `${k / 60 | 0}:${String(k % 60).padStart(2, '0')}`; };
 export const HAK = { Kolay: 5, Normal: 3, Zor: 2 }, MALZEME = { odun: 'Odun', tas: 'Taş', toprak: 'Toprak', kristal: 'Kristal' };
 // Elde taşınıp konabilen bloklar
@@ -34,7 +35,7 @@ const TUR = {
 const KRAL = bossTemiz({ ad: 'Gece Kralı', soz: 'Güneş bir daha doğmayacak!', kafa: 'tac', yuz: 'kizgin', govde: 'cuppe', silah: 'balta', renk: { giysi: '213', sus: '85d', ten: '112', goz: 'f4f' }, pelerin: 1, halka: 1, boy: 2, guc: ['darbe', 'firlat', 'hamle', 'yagmur'] });
 
 export const hayatEkle = {
-  ozMu() { return this.mod === 'ozel' || this.mod === 'hayat' || this.mod === 'bkule'; }, // haritası ve düşmanları özel bölüm altyapısını kullanan modlar
+  ozMu() { return this.mod === 'ozel' || YENI.includes(this.mod); }, // haritası ve düşmanları özel bölüm altyapısını kullanan modlar
   hayatOz: () => ({ ad: 'Hayatta Kalma', taban: 'ada', renk: 0, gok: 2, kanat: 0, hedef: 'dayan', tohum: Math.random() * 1e6 | 0, liste: [], isaret: [] }),
   hayatBasla(dk) {
     this.geceTop = GECE[dk] || Math.max(1, Math.round(dk / 2)); const tur = this.toplam / this.geceTop; Object.assign(this, { kuralT: kuralBos(this.kural), geceUz: dk <= 1 ? 32 : tur * .45, gunUz: dk <= 1 ? 28 : tur * .55, gunNo: 1, gece: false, geceK: 0, dayanilan: 0, hak: HAK[this.zor.ad], olduB: false, canta: { odun: 0, tas: 0, toprak: 0, kristal: 0 }, koyS: 0, koyT: 0, kirT: 0, kirB: null, kirH: new Map(), fenerler: [], gelecek: [], gelT: 0, hedefB: null });

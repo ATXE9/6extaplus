@@ -7,6 +7,7 @@ import { BOLUM, EK } from './hikaye.js';
 import { farkCoz } from './ozel.js';
 import { cal, evreAyar } from './ses.js';
 import { giris } from './kontrol.js';
+import { YENI } from './hayat.js';
 
 export const MODLAR = {
   klasik: { ad: 'Bomba Savaşı', yazi: 'Bombayı öbür evrene uçur, kendi köyünü koru. Hikâye buradan başlar.' },
@@ -14,6 +15,8 @@ export const MODLAR = {
   hichan: { ad: 'Hiçhan Sensin', yazi: 'Hiçhan ol. Süre bitmeden iki dünyanın kristalini de kır.' },
   hayat: { ad: 'Hayatta Kalma', yazi: 'Issız adada odun ve taş topla, evini kur. Gece gelen gölgelere dayan.' },
   bkule: { ad: 'Boss Kulesi', yazi: 'Her katta daha güçlü bir boss. Her kattan sonra bir güç seç, tepeye çık.' },
+  zemin: { ad: 'Zemin Çöküyor', yazi: 'Bastığın blok düşer. Durma, rakipleri it, son kalan sen ol.' },
+  sakla: { ad: 'Saklambaç', yazi: 'Fıçı, çalı ya da sandık ol, arayıcılardan saklan. İstersen sen ara.' },
   lider: { ad: 'Öbür Taraf', yazi: 'Karşı evrenin başkanı hafızasını yitirmiş. Kararları sen ver. Yıllar sonrasına uzanan üç son var.' },
   halka: { ad: 'Halka Yarışı', yazi: 'Mini oyun: kanatlarla halkalardan geç, seri yap, üç rakibi geride bırak.' },
 };
@@ -58,7 +61,7 @@ export const modEkle = {
   alan() { return this.taht ? null : this.mod === 'lider' ? PARCA : null; },
   modBasla(mod, zorluk, dk, bolum) {
     this.temizle(); this.mod = mod; this.zorAd = zorluk; this.zor = ZORLUK[zorluk]; this.dk = dk; this.S = sureKur(dk); this.toplam = this.kalan = dk * 60; this.test = dk <= 1;
-    if (mod === 'ozel') { this.oz = bolum; ozelAyar({ ...bolum, liste: farkCoz(bolum.fark) }); } const yeni = mod === 'hayat' || mod === 'bkule'; if (yeni) ozelAyar(this.oz = this[mod + 'Oz']()); sarayMod(mod === 'ozel' || yeni ? 7 : mod === 'lider' ? 2 : 0); this.sarayda = mod === 'lider' || mod === 'ozel' || yeni; this.dunya.kur(); this.bombalariSifirla();
+    if (mod === 'ozel') { this.oz = bolum; ozelAyar({ ...bolum, liste: farkCoz(bolum.fark) }); } const yeni = YENI.includes(mod); if (yeni) ozelAyar(this.oz = this[mod + 'Oz']()); sarayMod(mod === 'ozel' || yeni ? 7 : mod === 'lider' ? 2 : 0); this.sarayda = mod === 'lider' || mod === 'ozel' || yeni; this.dunya.kur(); this.bombalariSifirla();
     Object.assign(this, { taht: false, patron: null, pAlan: null, kahraman: null, gorev: null, olaylar: [], evre: 0, kay: mod === 'kusatma' ? 340 : 0, sars: 0, seviye: 0, kaynak: 0, kilit: null, kilitT: 0, sarjor: FUZE.sarjor, dolum: 0, taklaT: 0, alT: 0, tehdit: 99, kamUz: 5.4, ilkInsa: true, akinSay: 0, sonTur: null, yenilen: 0, istat: { indirilen: 0, dusus: 0 }, yaw: Math.PI / 2, pitch: .16, zamanBitti: false, bitis: 0 });
     this.bolum2 = null; this.dustu = 0; this.dikilecek = []; this.durum = 'mac'; this[mod + 'Basla'](dk, bolum);
   },
@@ -78,13 +81,13 @@ export const modEkle = {
 
   // ---------- ortak adım ----------
   modAdim(dt) {
-    const o = this.oyuncu; if (this.mod === 'hichan') this.hichanGuc(dt); if (this.mod === 'hayat') this.hayatGiris(dt); if (!this.patron) this.dusenAdim(dt);
+    const o = this.oyuncu; if (this.mod === 'hichan') this.hichanGuc(dt); if (this.mod === 'hayat') this.hayatGiris(dt); if (this.mod === 'sakla') this.saklaGiris(dt); if (!this.patron) this.dusenAdim(dt);
     this.oyuncuAdim(dt); const vurdu = o.salla === .28; this.fuzeAdim(dt); this.kuleAdim(dt); this.yolHak = 3;
     let n = 0; for (const v of this.v.filter(v => v.muhafiz && v.can > 0).sort((a, b) => uz(a, o) - uz(b, o))) v.sira = v.silah === 'pala' ? n++ : 0;
     for (const v of this.v) {
       v.bekle -= dt; v.salla -= dt; v.isabet -= dt; v.koruma -= dt; v.takla -= dt; v.fuzeT -= dt;
       if (v.yarisci) continue; if (v.can <= 0) { if (!v.sil && !v.patron) this.modOlu(v, dt); continue; } if (v.patron) continue;
-      if (v.don > 0) { v.don -= dt; v.vx = v.vz = 0; v.isabet = .1; if (v.ucus) v.vy = 0; } else if (!v.oyuncu) v.boss ? this.bossAdim(v, dt) : v.ozel && v.havaci ? this.ozelUc(v, dt) : v.usta ? this.usta(v, dt) : v.havaci && !v.muhafiz ? this.havaUc(v, dt) : v.muhafiz ? this.muhafizAdim(v, dt) : this.bot(v, dt); if (v.oyuncu && this.mod === 'hayat') { gecirAyar(BLOK.KAPI); this.fizik(v, dt); gecirAyar(-1); } else this.fizik(v, dt);
+      if (v.don > 0) { v.don -= dt; v.vx = v.vz = 0; v.isabet = .1; if (v.ucus) v.vy = 0; } else if (!v.oyuncu) v.zem ? this.zeminBot(v, dt) : v.ara ? this.aramaBot(v, dt) : v.sabitD ? this.surt(v, 0, 0, dt) : v.boss ? this.bossAdim(v, dt) : v.ozel && v.havaci ? this.ozelUc(v, dt) : v.usta ? this.usta(v, dt) : v.havaci && !v.muhafiz ? this.havaUc(v, dt) : v.muhafiz ? this.muhafizAdim(v, dt) : this.bot(v, dt); if (v.oyuncu && this.mod === 'hayat') { gecirAyar(BLOK.KAPI); this.fizik(v, dt); gecirAyar(-1); } else this.fizik(v, dt);
     }
     this.v = this.v.filter(v => { if (v.sil) v.model.sil(); return !v.sil; }); this.mermiAdim(dt); this.alinanAdim(dt); if (this.patron) this.patronIsleyis(dt); if (this.durum === 'mac') this[this.mod + 'Isle'](dt, vurdu);
   },
@@ -277,7 +280,7 @@ export const modEkle = {
   modHud() {
     const o = this.oyuncu, T = '#ffa63d', P = '#ff6fce', l = [], K = this.kristal, yuz = k => '%' + Math.max(0, Math.ceil(k.can / k.canMax * 100)), r = { evre: '', yazi: '', hedef: l, bar: null, sure: this.kalan };
     if (this.mod === 'halka') return this.yarisHud(r);
-    if (this.mod === 'ozel') this.ozelHud(r); else if (this.mod === 'hayat') this.hayatHud(r); else if (this.mod === 'bkule') this.bkuleHud(r); else if (this.mod === 'kusatma') { r.evre = this.dalgaNo ? `Dalga ${this.dalgaNo}/${this.dalgaTop}` : 'Hazırlık'; r.yazi = `<b>Kristal</b> ${yuz(K[0])}${this.gelen.length || !this.temiz ? '' : `<br>Sonraki dalga ${Math.ceil(this.dalT)} sn`}`; const y = this.v.filter(v => v.takim && v.can > 0 && !v.patron).sort((a, b) => uz(a, K[0]) - uz(b, K[0]))[0]; if (y) l.push({ x: y.x, y: y.y + 2.6, z: y.z, r: P, ad: 'Düşman' }); if (uz(o, K[0]) > 9) l.push({ x: K[0].x, y: GY + 6, z: K[0].z, r: T, ad: 'Kristal' }); if (this.temiz) { const s = this.alinan.filter(a => a.yok <= 0 && SILAH[a.tur]).sort((a, b) => uz(a, o) - uz(b, o))[0]; if (s) l.push({ x: s.x, y: s.y + 1.6, z: s.z, r: '#8ff0e8', ad: SILAH[s.tur].ad }); } }
+    if (this.mod === 'ozel') this.ozelHud(r); else if (this.mod === 'hayat') this.hayatHud(r); else if (YENI.includes(this.mod)) this[this.mod + 'Hud'](r); else if (this.mod === 'kusatma') { r.evre = this.dalgaNo ? `Dalga ${this.dalgaNo}/${this.dalgaTop}` : 'Hazırlık'; r.yazi = `<b>Kristal</b> ${yuz(K[0])}${this.gelen.length || !this.temiz ? '' : `<br>Sonraki dalga ${Math.ceil(this.dalT)} sn`}`; const y = this.v.filter(v => v.takim && v.can > 0 && !v.patron).sort((a, b) => uz(a, K[0]) - uz(b, K[0]))[0]; if (y) l.push({ x: y.x, y: y.y + 2.6, z: y.z, r: P, ad: 'Düşman' }); if (uz(o, K[0]) > 9) l.push({ x: K[0].x, y: GY + 6, z: K[0].z, r: T, ad: 'Kristal' }); if (this.temiz) { const s = this.alinan.filter(a => a.yok <= 0 && SILAH[a.tur]).sort((a, b) => uz(a, o) - uz(b, o))[0]; if (s) l.push({ x: s.x, y: s.y + 1.6, z: s.z, r: '#8ff0e8', ad: SILAH[s.tur].ad }); } }
     else if (this.mod === 'hichan') { r.evre = 'Kristalleri kır'; r.yazi = K.map((k, i) => `<b${i ? ' class="r"' : ''}>${i ? 'Gece çayırı' : 'Köy'}</b> ${k.can <= 0 ? 'yıkıldı' : k.muhur ? `savunan ${k.olen}/${this.gerek}` : `kristal ${yuz(k)}`}`).join('<br>'); K.forEach((k, i) => { if (k.can > 0) l.push({ x: k.x, y: GY + 6, z: k.z, r: i ? P : T, ad: k.muhur ? 'Mühürlü' : 'Kır' }); }); }
     else { const g = this.gorev; r.evre = this.bolum2 ? this.bolumAd() : this.zamanBitti ? 'Son bölüm' : `Karar ${Math.min(this.tur + 1, this.turTop)}/${this.turTop}`; if (this.zamanBitti) r.sure = null; if (g) { r.yazi = `<b>${g.ad}</b>${g.top ? `<br>${g.say}/${g.top}` : ''}${g.T?.sicak ? (g.kizgin ? '<br><b>Kızgın: VUR!</b>' : '<br>Soğudu, bekle') : ''}${g.kor ? `<br>${KORAD[g.T.kor]} %${Math.max(0, Math.ceil(g.kor.can / g.kor.canMax * 100))}` : ''}`; const it = (x, y, z, ad) => l.push({ x, y, z, r: T, ad });
       if (g.tip === 'git' || g.tip === 'vur') it(g.x, GY + 4, g.z, g.tip === 'git' ? g.yer || 'Demirci' : 'Örs'); if (g.tip === 'topla') { if (g.say >= g.top) it(ATOLYE[0].x, GY + 4, ATOLYE[0].z, 'Demirciye götür'); else { const a = this.alinan.filter(a => a.gorev && a.yok <= 0).sort((a, b) => uz(a, o) - uz(b, o))[0]; if (a) it(a.x, a.y + 1.6, a.z, { tac: 'Taç parçası', odun: 'Odun', mektup: 'Mektup' }[g.T.tur] || 'Cevher'); } }

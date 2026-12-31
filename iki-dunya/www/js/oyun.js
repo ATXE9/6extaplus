@@ -129,7 +129,8 @@ export class Oyun {
     if (basti && o.yerde && !o.ucus) { o.vy = 8.6 * this.kural.zipla; o.yerde = false; cal('zipla'); }
     const W = SILAH[o.silah]; this.nisan = this.nisanBul(W);
     if (giris.vur || o.salla > -.35) o.yon = acilas(o.yon, this.nisan ? Math.atan2(this.nisan.x - o.x, this.nisan.z - o.z) : this.yaw, 1 - Math.exp(-dt * 20)); else if (o.ucus) o.yon = acilas(o.yon, this.yaw, 1 - Math.exp(-dt * 12)); else if (L > .1) o.yon = acilas(o.yon, Math.atan2(ix, iz), 1 - Math.exp(-dt * 12));
-    if (giris.vur && o.bekle <= 0) { o.bekle = W.bekleme; o.salla = .28; const g = 1 + this.seviye * .12;
+    const bas = giris.vur || giris.vurBas; giris.vurBas = false; // çok kısa dokunuş da sayılır
+    if (bas && o.bekle <= 0) { o.bekle = W.bekleme; o.salla = .28; const g = 1 + this.seviye * .12;
       if (W.mermi) { const n = this.nisan, y = o.y + 1.35; let d; if (n) { const t = Math.hypot(n.x - o.x, n.z - o.z) / W.mermi; d = [n.x + n.vx * t * .8 - o.x, n.y + 1 - y, n.z + n.vz * t * .8 - o.z]; } else { const c = Math.cos(this.pitch - .1); d = [f[0] * c, -Math.sin(this.pitch - .1), f[1] * c]; } this.ates(o, d, W, W.hasar * g); cal(o.silah); }
       else { cal('salla'); const y = [Math.sin(o.yon), Math.cos(o.yon)]; for (const e of this.v) if (e.takim && e.can > 0 && (Math.abs(e.y - o.y) < 2 || (e.boyK > 1 && o.y > e.y && o.y < e.y + 2 * e.boyK))) { const dx = e.x - o.x, dz = e.z - o.z, D = Math.hypot(dx, dz); if (D < W.menzil + (e.patron ? 1 : e.boyK > 1 ? (e.boyK - 1) * .5 : 0) && (D < 1 || (dx * y[0] + dz * y[1]) / D > .35 || e === this.nisan)) this.hasar(e, W.hasar * g, o); } for (const k of this.kule) if (k.takim && uz2(k, o) < 3.6 && ((k.x - o.x) * y[0] + (k.z - o.z) * y[1]) > 0) this.kuleHasar(k, W.hasar * g * .8); } }
     o.sonHasar = (o.sonHasar || 0) + dt; if (o.sonHasar > 6) o.can = Math.min(o.canMax, o.can + dt * 7 * this.kural.iyi);
@@ -232,6 +233,7 @@ export class Oyun {
     this.mermi = this.mermi.filter(m => m.t > 0);
   }
   hasar(e, h, kim) {
+    if (this.mod === 'zemin') return this.zeminIt(e, kim);
     if (e.can <= 0 || e.koruma > 0 || e.takla > 0 || this.durum !== 'mac') return;
     if (e.kalkan > 0 && kim) { const a = Math.atan2(kim.x - e.x, kim.z - e.z) - e.yon; if (Math.cos(a) > .25) { e.kalkan -= h; this.parla(e.x + Math.sin(e.yon) * .6, e.y + 1, e.z + Math.cos(e.yon) * .6, 0xe2d6c4, 5, 3); cal('cekic', uz2(e, this.oyuncu)); if (e.kalkan <= 0) { e.model.kalkan(false); e.bekle = 1.2; cal('carpma'); this.parla(e.x, e.y + 1, e.z, 0xff3b4e, 12, 5); } return; } } // kalkan önden korur, yeterince vurulunca kırılır
     if (e.patron || e.boss) h *= e.hal === 'yorgun' ? 1.5 : 1;
@@ -404,7 +406,7 @@ export class Oyun {
     for (const p of this.par) { p.t -= dt; p.vy -= 14 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; } this.par = this.par.filter(p => p.t > 0); this.pi.count = this.par.length;
     this.par.forEach((p, i) => { const s = p.b * Math.min(1, p.t * 4); this.pi.setMatrixAt(i, M.compose(P.set(this.gx(p.x), p.y, p.z), Q, S.set(s, s, s))); this.pi.setColorAt(i, C.setHex(p.renk)); }); if (this.par.length) { this.pi.instanceMatrix.needsUpdate = true; this.pi.instanceColor.needsUpdate = true; }
     this.di.count = this.hi.count = this.dusen.length; this.dusen.forEach((d, i) => { const k = this.gx(d.x) - d.x; Q.setFromEuler(E_.set(t * 3 + d.d, t * 2, 0)); this.di.setMatrixAt(i, M.compose(P.set(d.x + k, d.y, d.z), Q, S.set(1, 1, 1))); Q.identity(); const s = sik(1.6 - (d.y - d.h) / 30, .5, 1.3); this.hi.setMatrixAt(i, M.compose(P.set(d.x + k, d.h + .08, d.z), Q, S.set(s, 1, s))); }); this.di.instanceMatrix.needsUpdate = this.hi.instanceMatrix.needsUpdate = true;
-    this.kameraAdim(dt, menu); this.gok.guncelle(this.kamera, menu ? .5 : il, t, menu ? 0 : this.mod === 'hayat' ? this.geceK : sarayda ? 0 : uzayK(this.oyuncu.x)); this.hayatGorsel();
+    this.kameraAdim(dt, menu); this.gok.guncelle(this.kamera, menu ? .5 : il, t, menu ? 0 : this.mod === 'hayat' ? this.geceK : sarayda ? 0 : uzayK(this.oyuncu.x)); this.hayatGorsel(); this.zeminGorsel(dt); this.saklaGorsel();
   }
   kameraAdim(dt, menu) {
     if (this.durum === 'kur') return this.kurKamera();

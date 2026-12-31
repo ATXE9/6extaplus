@@ -1,9 +1,9 @@
 // Dokunmatik kontrol. Sol yarı: joystick. Sağ yarı: kamera. Düğmeler kendi parmağını tutar;
 // VUR düğmesine basılıyken parmak kaydırılırsa kamera da döner. Bilgisayarda klavye ve fare çalışır.
 const $ = i => document.getElementById(i);
-export const giris = { x: 0, y: 0, donX: 0, donY: 0, vur: false, zipla: false, ziplaBas: 0, bomba: false, bombaBas: false, fuzeBas: false, taklaBas: false, alcal: false, dokunus: null, kilit: true };
+export const giris = { x: 0, y: 0, donX: 0, donY: 0, vur: false, vurBas: false, zipla: false, ziplaBas: 0, bomba: false, bombaBas: false, fuzeBas: false, taklaBas: false, alcal: false, dokunus: null, kilit: true };
 const tus = new Set(); let jid = null, kid = null, jx = 0, jy = 0, kx = 0, ky = 0, vid = null, vx = 0, vy = 0, k0 = null;
-export function sifirla() { jid = kid = vid = null; tus.clear(); Object.assign(giris, { x: 0, y: 0, donX: 0, donY: 0, vur: false, zipla: false, ziplaBas: 0, bomba: false, bombaBas: false, fuzeBas: false, taklaBas: false, alcal: false, dokunus: null }); const t = $('topuz'); if (t) t.style.transform = ''; $('joy').classList.remove('acik'); $('joy').style.cssText = ''; for (const b of document.querySelectorAll('.dug')) b.classList.remove('bas'); }
+export function sifirla() { jid = kid = vid = null; tus.clear(); Object.assign(giris, { x: 0, y: 0, donX: 0, donY: 0, vur: false, vurBas: false, zipla: false, ziplaBas: 0, bomba: false, bombaBas: false, fuzeBas: false, taklaBas: false, alcal: false, dokunus: null }); const t = $('topuz'); if (t) t.style.transform = ''; $('joy').classList.remove('acik'); $('joy').style.cssText = ''; for (const b of document.querySelectorAll('.dug')) b.classList.remove('bas'); }
 const JR = 52;
 export function kontrolKur() {
   const alan = $('dokun'), joy = $('joy'), top = $('topuz');
@@ -21,7 +21,7 @@ export function kontrolKur() {
   const dug = (id, bas, birak2) => { const b = $(id);
     b.addEventListener('pointerdown', e => { e.preventDefault(); if (giris.kilit) return; try { b.setPointerCapture(e.pointerId); } catch {} b.classList.add('bas'); bas(e); });
     const k = e => { b.classList.remove('bas'); birak2?.(e); }; b.addEventListener('pointerup', k); b.addEventListener('pointercancel', k); };
-  dug('bVur', e => { giris.vur = true; vid = e.pointerId; vx = e.clientX; vy = e.clientY; }, () => { giris.vur = false; vid = null; });
+  dug('bVur', e => { giris.vur = giris.vurBas = true; vid = e.pointerId; vx = e.clientX; vy = e.clientY; }, () => { giris.vur = false; vid = null; });
   $('bVur').addEventListener('pointermove', e => { if (e.pointerId === vid) { giris.donX += e.clientX - vx; giris.donY += e.clientY - vy; vx = e.clientX; vy = e.clientY; } });
   dug('bZipla', () => { giris.zipla = true; giris.ziplaBas++; }, () => { giris.zipla = false; });
   dug('bBomba', () => { giris.bomba = giris.bombaBas = true; }, () => { giris.bomba = false; });

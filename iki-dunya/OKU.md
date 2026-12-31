@@ -62,3 +62,8 @@ Atölye'nin iki yeni sekmesi. Seçenekler, kayıt denetimi ve boss davranışı:
 - İkisi de Ayarlar'daki oyun modları arasında. Süre ve zorluk ikisinde de geçerli, rekorlar her süre ve zorluk için ayrı saklanır.
 - `www/js/hayat.js`: ada her oyunda değişir (`dunya.js` içinde `adaKur`). Süre gece sayısını belirler (10 dakika 5 gece). Vur'a basılı tutunca blok kırılır, Koy seçili bloğu koyar, Yap eşya yapar. Gölgeler yolu kapanınca duvarı yıkar, kapıdan yalnız oyuncu geçer, fenerin yakınında gölge çıkmaz. Son gece Gece Kralı gelir.
 - `www/js/bosskule.js`: süre kat sayısını belirler (10 dakika 10 kat). Boss listesi, güçler (`GUCLER`) ve arenalar (`dunya.js` içinde `arenaKur`) buradan değişir. Oyuncunun Atölye'de yaptığı boss'lar her üç kattan birine karışır, son kat Kule Efendisi'dir.
+
+## Zemin Çöküyor ve Saklambaç (2.6)
+- Ayarlar'daki oyun modlarıdır. Turlar seçilen süre dolana kadar sürer, zorluk rakipleri ayarlar.
+- `www/js/zemin.js`: sekiz yarışçı, üst üste dört kat (`dunya.js` içinde `zeminKur`). Basılan blok çatlar ve düşer, turun ikinci yarısında bloklar kendiliğinden de düşer. Vur hasar vermez, iter.
+- `www/js/sakla.js`: her turda saklanma ya da arama seçilir. Kılıklar `KILIK` listesindedir. Saklanan arada bir ıslık çalar, taş atıp arayıcıları başka yere çekebilir.

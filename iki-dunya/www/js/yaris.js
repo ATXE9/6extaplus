@@ -27,7 +27,7 @@ export const yarisEkle = {
   },
   yarisSira() { const b = this.yaris.gecilen; return 1 + this.rakipler.filter(v => Math.floor(v.yol2) > b).length; /* sıra, geçilen halka sayısına göre */ },
   halkaIsle(dt) {
-    const Y = this.yaris, o = this.oyuncu; giris.vur = giris.fuzeBas = giris.bombaBas = false;
+    const Y = this.yaris, o = this.oyuncu; giris.vur = giris.vurBas = giris.fuzeBas = giris.bombaBas = false;
     if (Y.geri > 0) { Y.geri -= dt; o.x = 12.5; o.z = 32.5; o.vx = o.vz = 0; const s = Math.ceil(Y.geri); if (s < Y.son && s > 0 && s < 4) { Y.son = s; cal('ikaz'); this.ui.duyuru(String(s), 'bomba', .8); } if (Y.geri <= 0) { cal('kilit'); this.ui.duyuru('Uç!', 'bomba', 1.2); o.y += .3; this.kanatAc(o, [1, 0]); o.hizU = 18; this.yaw = Math.PI / 2; this.pitch = 0; for (const v of this.rakipler) { v.ucus = true; v.yerde = false; } } return; }
     for (const v of this.rakipler) this.yarisciAdim(v, dt);
     if ((this.kalan -= dt) <= 0) { this.kalan = 0; this.sira = this.yarisSira(); return this.modBitir(this.sira === 1, 'halka'); }
