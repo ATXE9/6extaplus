@@ -160,7 +160,7 @@ export function atolyeKur({ oyun, basla, zorluk, ayar }) {
   for (const b of $('atSekme').children) b.addEventListener('click', () => { sesBaslat(); cal('dugme'); if (sekme !== b.dataset.s) { P = []; gd = []; kSec = 'renk'; rSec = null; } sekme = b.dataset.s; ciz(); }); bas('atK', () => ackapa(false)); bas('bAtolye', () => ackapa(true)); bas('atDokuA', () => { dokuAcik = dokuAcik ? 0 : 1; yazK('dokuAcik', dokuAcik); if (dokuUygula()) dokuKirli = true; ciz(); }); bas('atDokuP', () => Object.keys(dokular).length ? paylas('Dokularım', 'doku', dokular) : mesaj('Önce bir blok boya'));
 
   return {
-    menuYap(f) { anaMenu = f; }, duzenle, ac: () => ackapa(true), modAdi: () => modlar[acikKural]?.ad || '',
+    bosslar: () => bosslar, menuYap(f) { anaMenu = f; }, duzenle, ac: () => ackapa(true), modAdi: () => modlar[acikKural]?.ad || '',
     hazirla(B) { oyun.kural = B?.kural ? kuralTemiz(B.kural) : modlar[acikKural] ? kuralTemiz(modlar[acikKural].k) : { ...KURAL }; oyun.kuralO = null; if (B) tazele(B); dokuUygula(B); return oyun.kural; }, // her oyundan önce: kurallar ve dokular
     rekor(B, s) { if (!kuralBos(oyun.kural) && !B.kural) return -1; if (B.enIyi && B.enIyi <= s) return 0; B.enIyi = s; kaydetB(); return 1; },
     geri() { if (sorKapat) sorKapat(); else if (kur) { if (!$('kuPanel').hidden || !$('kuMenu').hidden) { kurKaydet(); panelKapat(); } else menuAc(); } else if (!$('atolye').hidden) ackapa(false); else return false; return true; },

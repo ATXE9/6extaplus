@@ -57,3 +57,8 @@ Atölye'nin iki yeni sekmesi. Seçenekler, kayıt denetimi ve boss davranışı:
 
 - **Boss:** görünüm, renk, boy, can, hız, vuruş ve 11 güç seçilir. "Dövüş" boş bir arenada denetir. Düzenleyicide Nesneler ve düşmanlar listesinden bölüme konur (en çok 4). Bölüm kodu boss'u da taşır.
 - **Karakter:** renkler, başlık türü ve yüz, mont önü, mont sırtı için 16x16 çizim. Oyuncunun kendi karakteriyle oynadığı modlarda görünür; videolar değişmez.
+
+## Hayatta Kalma ve Boss Kulesi (2.5)
+- İkisi de Ayarlar'daki oyun modları arasında. Süre ve zorluk ikisinde de geçerli, rekorlar her süre ve zorluk için ayrı saklanır.
+- `www/js/hayat.js`: ada her oyunda değişir (`dunya.js` içinde `adaKur`). Süre gece sayısını belirler (10 dakika 5 gece). Vur'a basılı tutunca blok kırılır, Koy seçili bloğu koyar, Yap eşya yapar. Gölgeler yolu kapanınca duvarı yıkar, kapıdan yalnız oyuncu geçer, fenerin yakınında gölge çıkmaz. Son gece Gece Kralı gelir.
+- `www/js/bosskule.js`: süre kat sayısını belirler (10 dakika 10 kat). Boss listesi, güçler (`GUCLER`) ve arenalar (`dunya.js` içinde `arenaKur`) buradan değişir. Oyuncunun Atölye'de yaptığı boss'lar her üç kattan birine karışır, son kat Kule Efendisi'dir.

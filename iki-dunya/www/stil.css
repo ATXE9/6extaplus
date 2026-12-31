@@ -63,7 +63,7 @@ svg{fill:currentColor;display:block}
 .barli #ust{visibility:hidden}.barli #duyuru{top:calc(var(--ust) + 46px);font-size:14px;padding:4px 12px}
 .dug i.dol{position:absolute;inset:0;background:#0009;transform-origin:top;transform:scaleY(0)}
 .m-hichan .dug#bFuze{background:#7b4fc0}.m-hichan .dug#bTakla{background:#4a5fd0}.m-hichan .dug#bBomba{background:#8c1c3a;color:#fff}
-#hikL small{display:block;font:400 12px/1.3 inherit;font-size:12px;color:var(--krem);opacity:.85}#modlar{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}#modlar button{display:flex;flex-direction:column;gap:5px;text-align:left;padding:12px;min-height:112px}#modlar b{font-size:16px}#modlar span{font-size:13px;line-height:1.3}#modlar .sec{background:var(--krem);color:#2a1206}
+#hikL small{display:block;font:400 12px/1.3 inherit;font-size:12px;color:var(--krem);opacity:.85}#modlar{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}#modlar button{display:flex;flex-direction:column;gap:5px;text-align:left;padding:12px;min-height:112px}#modlar b{font-size:16px}#modlar span{font-size:13px;line-height:1.3}#modlar .sec{background:var(--krem);color:#2a1206}
 .bas{display:flex;align-items:center;justify-content:space-between}.bas .ana{width:auto;min-height:44px;padding:0 26px}#ayar .satir{margin:0}#secili{margin-top:10px;font-size:15px}
 #konus{z-index:3;align-items:flex-end;justify-content:center;padding:10px 10px max(12px,var(--alt));background:linear-gradient(0deg,#130a28e6,#130a2800 90%)}#konus .kutu{width:min(720px,94vw);gap:10px}#konus p{font-size:16px}#konS{display:flex;gap:8px}#konS button{flex:1;padding:9px 12px;text-align:left;min-height:52px}#konS b{display:block;color:var(--turuncu)}#konS span{font-size:13px}#konS button.tek{text-align:center;background:var(--turuncu);color:#2a1206}#konS .tek b{color:inherit}
 #modA{display:none}
@@ -95,7 +95,7 @@ h2{font:700 28px/1 Piksel,monospace}
 @media(prefers-reduced-motion:reduce){#sonuc{animation:none}}
 
 @media(max-height:400px){#ayar .kutu{padding:10px 14px;gap:6px}#ayar h2{font-size:20px}#ayar .bas .ana{min-height:38px;font-size:16px}#modlar button{min-height:0;padding:8px 10px;gap:3px}#modlar b{font-size:15px}#modlar span{font-size:12px;line-height:1.25}#ayar p{margin:0;font-size:13px}#ayar .satir button{min-height:40px}}
-@media(max-height:330px){#modA{display:block}#modlar span{display:none}#modlar button{min-height:44px;justify-content:center}}
+@media(max-height:400px){#modA{display:block}#modlar span{display:none}#modlar button{min-height:44px;justify-content:center}}
 @media(max-height:400px){#hikayeler .kutu{padding:8px 14px;gap:6px}#hikayeler h2{font-size:20px}#hikayeler .bas .ana{min-height:36px;font-size:16px}#hikL{gap:6px 12px}#hikL h3{margin:0 0 3px;font-size:14px}#hikL .liste{gap:4px}#hikL button{padding:4px 10px;min-height:46px;gap:0 8px}#hikL b{font-size:14px}#hikL span{font-size:11.5px;line-height:1.2}#hikL i{font-size:12px}}
 
 /* Atölye ve bölüm düzenleyici */
@@ -130,3 +130,7 @@ h2{font:700 28px/1 Piksel,monospace}
 @media(max-width:860px){#atSekme button{padding:0 9px;font-size:13.5px}.vitrin .atKurallar{grid-template-columns:1fr 1fr}.atKay .atKurallar span{font-size:12.5px}.atKay .atKurallar .gen{min-width:92px;font-size:12px}.atKay .atKurallar div{padding-left:7px}.atKay .atKurallar button:not(.gen){width:38px}}
 @media(max-width:700px){#atolye.vitrin .kutu{width:66vw}#atSekme{gap:3px}#atSekme button{padding:0 6px;font-size:12px}#atolye .bas .ana{padding:0 8px;font-size:14px}.vitrin .atKurallar{grid-template-columns:1fr}.atCizim canvas{height:min(48vh,150px)}}
 #menu.sakli{visibility:hidden}.atCizim .atPalet{grid-template-columns:repeat(9,1fr)}
+/* 2.5: Hayatta Kalma ve Boss Kulesi */
+.m-hayat #ray,.m-bkule #ray,.m-bkule #kay,.m-bkule #bBomba,.m-hayat #kay svg,.m-hayat #kaySay,.m-hayat #bTakla,.m-hayat #bFuze svg{display:none}.m-hayat #bInsa{margin:0}.m-hayat #bFuze::before{content:"";width:28px;height:28px;border-radius:5px;background:var(--blok);box-shadow:inset -5px -5px #0003}
+#kartlar.uc{grid-template-columns:repeat(3,minmax(0,1fr))}#kartlar.uc button{font-size:14px}
+@media(max-height:400px){#kartlar.uc div{padding:7px 10px;gap:2px}#kartlar.uc p{margin:0;font-size:12px;line-height:1.2}#kartlar.uc button{min-height:36px}#insaU h2{font-size:20px}#insa .kutu{padding:10px 14px;gap:6px}}
