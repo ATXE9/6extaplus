@@ -64,6 +64,11 @@ const kanatKutu = (R, ust, s) => kutular([0, 1, 2, 3, 4, 5].flatMap(i => { // ba
   const x = s * (.16 + i * .27), b = [1.05, 1.25, 1.2, 1, .72, .4][i]; return [[x, -b / 2 + .12 + i * .045, 0, .26, b, .06, R[i]], [x, .16 + i * .045, .01, .27, .1, .1, ust]]; }));
 const kanatGeo = (dost, s) => KG[dost + '' + s] ??= kanatKutu(dost ? [0xffe9a8, 0xffc24a, 0xff9a3c, 0xf0702c, 0xd8503c, 0xb83a5a] : [0xffe0f6, 0xff9ede, 0xf06fd0, 0xb85ae0, 0x7a5af0, 0x4a6af0], dost ? 0x7a3a22 : 0x35205f, s);
 const gecis = ([a, b]) => [0, 1, 2, 3, 4, 5].map(i => [16, 8, 0].reduce((t, k) => t | Math.round((a >> k & 255) + ((b >> k & 255) - (a >> k & 255)) * i / 5) << k, 0));
+// Turnuva kalabalığı: takım başına tek geometri takımı, hepsi toplu çizilir
+export const kalabalikGeo = t => { const M = t ? 0x7a4fc0 : 0xf07f24, K = t ? 0x4c2f86 : 0xb5540f, S = t ? 0x2c2250 : 0x23b8b4, T = t ? 0xe0aa84 : 0xf0bd94, A = t ? 0xff8fd0 : 0xffd23f; return {
+  govde: kutular([[0, .31, 0, .56, .62, .34, M], [0, .06, 0, .58, .1, .36, K], [0, .62, 0, .6, .14, .42, A]]), bas: kutular([...yuz(T), [0, .53, 0, .58, .16, .56, S], [0, .3, -.26, .54, .36, .06, 0x4a2a1c], ...(t ? [[-.2, .68, 0, .13, .18, .13, A], [.2, .68, 0, .13, .18, .13, A]] : [[0, .68, 0, .17, .15, .17, 0xe9fbf8]])]),
+  kol: kutular([[0, -.2, 0, .19, .44, .22, M], [0, -.5, 0, .17, .16, .19, T]]), bacak: kutular([[0, -.27, 0, .23, .5, .25, t ? 0x26284f : 0x3a3f66], [0, -.6, .03, .25, .2, .31, t ? 0x1b1a38 : 0x5a3526]]),
+  kanat: kutular([1, -1].flatMap(s => [0, 1, 2, 3, 4].map(i => [s * (.2 + i * .27), -.35 + i * .06, 0, .26, [1.05, 1.2, 1.1, .8, .5][i], .06, t ? [0xffe0f6, 0xff9ede, 0xf06fd0, 0xb85ae0, 0x7a5af0][i] : [0xffe9a8, 0xffc24a, 0xff9a3c, 0xf0702c, 0xd8503c][i]]))) }; };
 const resimDoku = p => { const d = new Uint8Array(1024); for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const q = p.substr((x + (15 - y) * 16) * 3, 3), i = (x + y * 16) * 4; if (q[0] === '.') continue; for (let c = 0; c < 3; c++) d[i + c] = parseInt(q[c], 16) * 17; d[i + 3] = 255; } const t = new THREE.DataTexture(d, 16, 16); t.magFilter = t.minFilter = THREE.NearestFilter; t.needsUpdate = true; return t; };
 
 export class Model {

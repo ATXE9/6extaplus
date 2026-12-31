@@ -23,6 +23,7 @@ export const zeminEkle = {
     AD.forEach((ad, i) => { const [x, z] = yer(i + 1), v = this.ekle(i % 2 ? 'biz' : 'rakip', 1, x, z, { y, no: i, ad, zem: true, kanatli: false, silah: 'kilic', itT: rast(2, 5) }); v.yon = v.aci = Math.atan2(32.5 - x, 32.5 - z); v.karT = rast(0, .3); });
     this.hucre = []; for (let k = 0; k < this.oz.kat; k++) for (let x = 0; x < 64; x++) for (let z = 0; z < 64; z++) if (blok(x, ZEMIN[k], z)) this.hucre.push([x, ZEMIN[k], z]); karistir(this.hucre); this.hucI = 0; evreAyar(1); this.ui.duyuru(this.turNo === 1 ? 'Durma! Bastığın blok düşer. Vur\'la rakibi it' : `${this.turNo}. tur başlıyor`, 'iyi', 3);
   },
+  catlakKur() { this.catlak = new Map(); this.parcaD = []; this.hucre = []; this.hucI = 0; this.uyZ = 0; for (let k = 0; k < (this.oz.kat || 0); k++) for (let x = 0; x < 64; x++) for (let z = 0; z < 64; z++) if (blok(x, ZEMIN[k], z)) this.hucre.push([x, ZEMIN[k], z]); karistir(this.hucre); },
   catlat(x, y, z, t) { const k = hu(x, y, z), c = this.catlak.get(k); if (!c && blok(x, y, z)) this.catlak.set(k, { x, y, z, t, t0: t }); },
   zeminIt(e, kim) { if (!kim || e.can <= 0 || this.durum !== 'mac' || this.geriT > 0) return; const D = Math.hypot(e.x - kim.x, e.z - kim.z) || 1; e.savrul = [(e.x - kim.x) / D * 2.6, (e.z - kim.z) / D * 2.6]; e.isabet = .14; if (e.yerde) { e.vy = 4; e.yerde = false; } cal('vur', Math.hypot(e.x - this.oyuncu.x, e.z - this.oyuncu.z)); if (e.oyuncu) { this.sars = Math.max(this.sars, .3); this.ui.vuruldu(); } },
   zeminBot(v, dt) { // en çok sağlam bloğun olduğu yöne koşar, boşluğun üstünden atlar
@@ -34,12 +35,18 @@ export const zeminEkle = {
   },
   zeminIsle(dt) {
     const A = AYAR[this.zor.ad], o = this.oyuncu; if (this.geriT > 0) { this.geriT -= dt; const n = Math.ceil(this.geriT); if (n < this.sonTik) { this.sonTik = n; if (n > 0) cal('tik'); else { cal('alarm'); this.ui.duyuru('Başla!', 'bomba', 1.2); } } return; }
-    this.turT = Math.max(0, this.turT - dt); this.kalan = Math.max(.01, this.butce - this.turUz + this.turT); const g = 1 - this.turT / this.turUz; if (g > .45 && this.uyZ !== this.turNo) { this.uyZ = this.turNo; evreAyar(3); this.ui.duyuru('Bloklar kendiliğinden de düşüyor!', 'uyari', 2.5); }
-    if (g > .45) { const son = Math.min(this.hucre.length, Math.ceil(this.hucre.length * ((g - .45) / .5) ** 1.4)); for (; this.hucI < son; this.hucI++) this.catlat(...this.hucre[this.hucI], .8); }
-    for (const v of this.v) if (v.yerde && v.can > 0) { const y = Math.floor(v.y - .1); let x = Math.floor(v.x), z = Math.floor(v.z); if (!blok(x, y, z)) for (const [a, b] of [[.3, .3], [.3, -.3], [-.3, .3], [-.3, -.3]]) if (blok(Math.floor(v.x + a), y, Math.floor(v.z + b))) { x = Math.floor(v.x + a); z = Math.floor(v.z + b); break; } this.catlat(x, y, z, A.bekle * (v.oyuncu ? A.ben : 1)); }
-    for (const [k, c] of this.catlak) if ((c.t -= dt) <= 0) { this.catlak.delete(k); this.dunya.yaz(c.x, c.y, c.z, 0); if (this.parcaD.length < 160) this.parcaD.push({ x: c.x + .5, y: c.y + .5, z: c.z + .5, v: 0, t: 1.1 }); }
+    this.turT = Math.max(0, this.turT - dt); this.kalan = Math.max(.01, this.butce - this.turUz + this.turT); this.zeminCok(dt, 1 - this.turT / this.turUz);
     const alt = ZEMIN[this.oz.kat - 1] - 5; for (const v of this.v) if (v.zem && !v.sil && v.y < alt) { v.sil = true; this.sira.push(v.ad); cal('dustu', Math.hypot(v.x - o.x, v.z - o.z)); this.ui.duyuru(`${v.ad} düştü, ${this.v.filter(q => !q.sil).length} kişi kaldı`, 'iyi', 1.6); }
     const kalan = this.v.filter(v => v.zem && !v.sil); if (o.y < alt) return this.zeminBitti(karistir(kalan.map(v => v.ad))); if (!kalan.length) this.zeminBitti(null);
+  },
+  zeminCok(dt, g) { // basılan ve kendiliğinden düşen bloklar
+    const A = AYAR[this.zor.ad]; if (g > .45 && this.uyZ !== this.turNo) { this.uyZ = this.turNo; evreAyar(3); this.ui.duyuru('Bloklar kendiliğinden de düşüyor!', 'uyari', 2.5); }
+    if (g > .45) { const son = Math.min(this.hucre.length, Math.ceil(this.hucre.length * ((g - .45) / .5) ** 1.4)); for (; this.hucI < son; this.hucI++) this.catlat(...this.hucre[this.hucI], .8); }
+    for (const v of this.v) if (v.yerde && v.can > 0) { const y = Math.floor(v.y - .1); let x = Math.floor(v.x), z = Math.floor(v.z); if (!blok(x, y, z)) for (const [a, b] of [[.3, .3], [.3, -.3], [-.3, .3], [-.3, -.3]]) if (blok(Math.floor(v.x + a), y, Math.floor(v.z + b))) { x = Math.floor(v.x + a); z = Math.floor(v.z + b); break; } this.catlat(x, y, z, A.bekle * (v.oyuncu ? A.ben : 1) * (this.mod === 'turnuva' ? 1.7 : 1)); }
+    this.catlakAdim(dt);
+  },
+  catlakAdim(dt) {
+    for (const [k, c] of this.catlak) if ((c.t -= dt) <= 0) { this.catlak.delete(k); this.dunya.yaz(c.x, c.y, c.z, 0); if (this.parcaD.length < 160) this.parcaD.push({ x: c.x + .5, y: c.y + .5, z: c.z + .5, v: 0, t: 1.1 }); }
   },
   zeminBitti(ust) { // ust: oyuncudan sonra kalanlar; null ise oyuncu son kalan
     const sira = [...(ust || []), 'Sen', ...[...this.sira].reverse()], yer = sira.indexOf('Sen') + 1; sira.forEach((ad, i) => { this.skor.find(s => s.ad === ad).p += PUAN[i] || 0; }); if (yer === 1) this.turKaz++; this.skor.sort((a, b) => b.p - a.p || !!b.ben - !!a.ben); cal(yer === 1 ? 'seviye' : 'oldum'); this.butce -= this.turUz - this.turT; const son = this.butce < 20; this.turTop = this.turNo; this.turYer = yer; this.genelYer = this.skor.findIndex(s => s.ben) + 1;
@@ -47,7 +54,7 @@ export const zeminEkle = {
   },
   zeminHud(r) { const n = this.v.filter(v => !v.sil).length; r.sure = this.geriT > 0 ? this.geriT : this.turT; r.evre = this.geriT > 0 ? 'Hazır ol' : `Tur ${this.turNo}, toplam ${saat(this.kalan)}`; r.yazi = `<b>Kalan</b> ${n} kişi<br><b>Puanın</b> ${this.skor.find(s => s.ben).p}`; },
   zeminGorsel(dt) { // çatlayan ve düşen bloklar
-    const ac = this.mod === 'zemin' && this.catlak && this.durum !== 'menu'; if (!ac) { if (this.catM) this.catM.count = 0; return; }
+    const ac = ['zemin', 'itis'].includes(this.alt()) && this.catlak && this.durum !== 'menu'; if (!ac) { if (this.catM) this.catM.count = 0; return; }
     if (!this.catM) { this.catM = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshLambertMaterial(), 420); this.catM.frustumCulled = false; this.catM.setColorAt(0, new THREE.Color()); this.sahne.add(this.catM); }
     const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), P = new THREE.Vector3(), S = new THREE.Vector3(), C = new THREE.Color(); let i = 0; const koy = (x, y, z, s, c) => { if (i >= 420) return; this.catM.setMatrixAt(i, M.compose(P.set(x, y, z), Q, S.setScalar(s))); this.catM.setColorAt(i++, C.setHex(c)); };
     for (const c of this.catlak.values()) { const k = 1 - sik(c.t / c.t0, 0, 1); koy(c.x + .5 + rast(-.04, .04) * k, c.y + .5, c.z + .5 + rast(-.04, .04) * k, 1.03, k < .5 ? 0xffc24a : 0xff5a3c); }

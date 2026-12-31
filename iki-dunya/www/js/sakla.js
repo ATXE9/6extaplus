@@ -18,7 +18,7 @@ export const KILIK = {
   kabak: { ad: 'Kabak', k: [[0, .34, 0, .8, .62, .66, 0xe8812c], [0, .34, 0, .66, .62, .8, 0xd97020], [0, .7, 0, .12, .16, .12, 0x4f7a4a]] },
   kaya: { ad: 'Kaya', k: [[0, .32, 0, .92, .64, .8, 0x77708c], [.14, .62, -.06, .5, .3, .5, 0x8f88a8], [-.32, .22, .24, .42, .42, .42, 0x67607c]] },
 };
-const TIP = Object.keys(KILIK); let GEO = null; const geo = t => (GEO ??= Object.fromEntries(TIP.map(k => [k, kutular(KILIK[k].k)])))[t];
+export const TIP = Object.keys(KILIK); let GEO = null; const geo = t => (GEO ??= Object.fromEntries(TIP.map(k => [k, kutular(KILIK[k].k)])))[t];
 
 export const saklaEkle = {
   saklaOz: () => ({ ad: 'Saklambaç', taban: 'koy', renk: 0, gok: 0, kanat: 0, hedef: 'dayan', liste: [], isaret: [] }),
@@ -36,7 +36,7 @@ export const saklaEkle = {
     evreAyar(rol === 'ara' ? 1 : 0); this.ui.duyuru(rol === 'ara' ? 'Kıpırdayan ya da ıslık çalan eşyayı bul, yaklaşıp Vur' : 'Kılık düğmesine dokun, eşyaların arasına karış', 'iyi', 5);
   },
   saklaYer(ara, enAz = 5) { for (let i = 0; i < 12; i++) { const p = bosYer(0, enAz, 25); if (this.esya.every(e => uz(e, p) >= ara) && !carpar(p.x, p.y + .05, p.z, .45, 1)) return p; } return null; },
-  saklaArayanlar() { const A = AYAR[this.zor.ad]; for (let i = 0; i < A.arayan; i++) { const v = this.ekle('muhafiz', 1, MERKEZ[0].x - 3 + i * 2, MERKEZ[0].z + 3, { no: i, silah: 'pala', ozel: 'a', ara: true, kanatli: false, koruma: Infinity, hal: 'gez', bakT: 0 }); v.yer = null; } cal('alarm'); evreAyar(2); this.ui.duyuru('Arayıcılar geldi! Kıpırdama', 'uyari', 3); },
+  saklaArayanlar() { const A = AYAR[this.zor.ad]; for (let i = 0; i < (this.mod === 'turnuva' ? 7 : A.arayan); i++) { const v = this.ekle('muhafiz', 1, MERKEZ[0].x - 3 + i * 2, MERKEZ[0].z + 3, { no: i, silah: 'pala', ozel: 'a', ara: true, kanatli: false, koruma: Infinity, hal: 'gez', bakT: 0 }); v.yer = null; } cal('alarm'); evreAyar(2); this.ui.duyuru('Arayıcılar geldi! Kıpırdama', 'uyari', 3); },
   saklaGiris(dt) {
     const o = this.oyuncu, A = AYAR[this.zor.ad]; if (this.rol !== 'saklan') { giris.fuzeBas = giris.bombaBas = false; return; } giris.vur = giris.vurBas = false; const yuruyor = Math.hypot(giris.x, giris.y) > .16 || !o.yerde; this.durT = yuruyor ? 0 : this.durT + dt; o.hizK = this.kilik && this.kacT <= 0 ? .78 : 1; this.kacT -= dt;
     if (giris.fuzeBas) { giris.fuzeBas = false; this.kilik = TIP[(TIP.indexOf(this.kilik) + 1) % TIP.length]; this.parla(o.x, o.y + .6, o.z, 0xfff0b0, 14, 4); cal('al'); }
@@ -47,18 +47,19 @@ export const saklaEkle = {
     v.goruyor = gorur_ && !sabit; if (gorur_ && this.kacT <= 0) this.supheEk = Math.max(this.supheEk, (sabit ? D < 2 ? .1 : 0 : this.kilik ? .85 * (1.1 - D / 17) : 2.2 * (1.15 - D / 17)) * A.gor);
     if (this.supheli >= 1 && gorur_ && v.hal !== 'kova') { v.hal = 'kova'; v.kayT = 0; cal('ikaz'); this.ui.duyuru('Seni gördü! Kaç', 'uyari', 2); }
     if (v.hal === 'kova') { if (D < 1.7 && this.kacT <= 0) return this.saklaYakala(v); v.kayT = gorur_ && !(sabit && D > 6) ? 0 : v.kayT + dt; if (gorur_ || v.kayT < .8) v.yer = { x: o.x, z: o.z }; if (v.kayT > 3.5) { v.hal = 'gez'; v.yer = null; this.supheli = Math.min(this.supheli, .4); } else this.git(v, v.yer.x, v.yer.z, hiz * 1.12, dt); return this.aramaYon(v, dt); }
-    if (v.hal === 'bak') { this.surt(v, 0, 0, dt); const y = v.yer; if (y) v.yon = Math.atan2(y.x - v.x, y.z - v.z); if ((v.bakT -= dt) > 0) return; v.salla = .28; cal('salla', D); if (y?.e) { y.e.sal = .5; if (y.e.ad && Math.random() < .3) this.saklaBul(y.e, v); } if (uz(o, y || v) < 1.5 && Math.abs(o.y - v.y) < 2.5 && this.kilik && this.kacT <= 0 && Math.random() < A.bul) return this.saklaYakala(v); v.hal = 'gez'; v.yer = null; return; }
+    if (v.hal === 'bak') { this.surt(v, 0, 0, dt); const y = v.yer; if (y) v.yon = Math.atan2(y.x - v.x, y.z - v.z); if ((v.bakT -= dt) > 0) return; v.salla = .28; cal('salla', D); if (y?.e) { y.e.sal = .5; if (y.e.ad && Math.random() < (this.mod === 'turnuva' ? .95 : .3)) this.saklaBul(y.e, v); } if (uz(o, y || v) < 1.5 && Math.abs(o.y - v.y) < 2.5 && this.kilik && this.kacT <= 0 && Math.random() < A.bul) return this.saklaYakala(v); v.hal = 'gez'; v.yer = null; return; }
     if (!v.yer) { const l = this.esya.filter(e => uz(e, v) < 18 && uz(e, v) > 2 && e !== v.once), e = sec(l.length ? l : this.esya); if (this.kilik && o.yerde && uz(o, v) < 16 && Math.random() < 1.6 / (l.length + 2)) v.yer = { x: o.x, z: o.z }; else if (e) { v.yer = { x: e.x, z: e.z, e }; v.once = e; } else v.yer = { x: MERKEZ[0].x, z: MERKEZ[0].z }; v.yerT = 0; }
-    v.yerT = (v.yerT || 0) + dt; if (uz(v, v.yer) < 1.35 || v.yerT > 12) { if (v.yerT > 12) { v.yer = null; v.hal = 'gez'; return; } v.bakT = v.hal === 'ses' ? 1.8 : 1; v.hal = 'bak'; v.yerT = 0; return; } this.git(v, v.yer.x, v.yer.z, hiz * (v.hal === 'ses' ? .95 : .7), dt); this.aramaYon(v, dt);
+    v.yerT = (v.yerT || 0) + dt; if (uz(v, v.yer) < 1.35 || v.yerT > 12) { if (v.yerT > 12) { v.yer = null; v.hal = 'gez'; return; } v.bakT = v.hal === 'ses' ? 1.8 : this.mod === 'turnuva' ? .6 : 1; v.hal = 'bak'; v.yerT = 0; return; } this.git(v, v.yer.x, v.yer.z, hiz * (v.hal === 'ses' ? .95 : .7), dt); this.aramaYon(v, dt);
   },
   aramaYon(v, dt) { if (Math.hypot(v.vx, v.vz) > .5) { let d = (Math.atan2(v.vx, v.vz) - v.yon) % 6.283; if (d > 3.1416) d -= 6.283; if (d < -3.1416) d += 6.283; v.yon += d * Math.min(1, dt * 8); } },
   saklaYakala(v) {
     const o = this.oyuncu; cal('yandim'); this.sars = .6; this.ui.vuruldu(); this.parla(o.x, o.y + 1, o.z, 0xff7a59, 22, 6); this.supheli = 0; if (--this.hak <= 0) return this.saklaBitti(false);
     this.kacT = 4; for (const q of this.v) if (q.ara) { q.hal = 'gez'; q.yer = null; } v.hal = 'bak'; v.yer = { x: v.x, z: v.z }; v.bakT = 2.5; this.ui.duyuru(`Yakalandın! ${this.hak} hakkın kaldı, 4 saniye kaç`, 'uyari', 3);
   },
-  saklaBul(e, kim) { this.esya = this.esya.filter(q => q !== e); this.sakli--; this.parla(e.x, e.y + .7, e.z, 0xffd23f, 26, 6); const v = this.ekle('biz', 0, e.x, e.z, { y: e.y + .05, no: this.sakli % 5, sabitD: true, kanatli: false, koruma: Infinity }); v.vy = 6; v.omur = 3; cal(kim.oyuncu ? 'seviye' : 'dustu'); if (kim.oyuncu) this.bulunan++; this.ui.duyuru(kim.oyuncu ? `Buldun! ${KILIK[e.tip].ad} ${e.ad} çıktı` : `${e.ad} yakalandı`, kim.oyuncu ? 'bomba' : 'iyi', 2.2); },
+  saklaBul(e, kim) { this.esya = this.esya.filter(q => q !== e); if (e.kim) { this.parla(e.x, e.y + .7, e.z, 0xffd23f, 16, 6); cal('dustu', uz(e, this.oyuncu)); return this.turElen(e.kim); } this.sakli--; this.parla(e.x, e.y + .7, e.z, 0xffd23f, 26, 6); const v = this.ekle('biz', 0, e.x, e.z, { y: e.y + .05, no: this.sakli % 5, sabitD: true, kanatli: false, koruma: Infinity }); v.vy = 6; v.omur = 3; cal(kim.oyuncu ? 'seviye' : 'dustu'); if (kim.oyuncu) this.bulunan++; this.ui.duyuru(kim.oyuncu ? `Buldun! ${KILIK[e.tip].ad} ${e.ad} çıktı` : `${e.ad} yakalandı`, kim.oyuncu ? 'bomba' : 'iyi', 2.2); },
   saklaVur() { const e = this.vurE, A = AYAR[this.zor.ad]; if (!e) return; if (e.ad) return this.saklaBul(e, this.oyuncu); this.esya = this.esya.filter(q => q !== e); this.parla(e.x, e.y + .5, e.z, 0xd9b48a, 20, 5); cal('carpma'); this.turT = Math.max(.1, this.turT - A.ceza); this.ui.duyuru(`Bu gerçek ${KILIK[e.tip].ad.toLocaleLowerCase('tr')}! ${A.ceza} saniye gitti`, 'uyari', 1.8); },
   saklaBitti(k) {
+    if (this.mod === 'turnuva') return this.turSaklaBitti(k);
     const ara = this.rol === 'ara', gecen = this.turUz - this.turT, p = ara ? this.bulunan * 5 + (k ? Math.ceil(this.turT / 5) : 0) : Math.round(Math.max(0, gecen - 5) / 10) + (k ? 20 : 0); this.puan += p; if (k) this.turKaz++; cal(k ? 'seviye' : 'oldum'); this.butce -= gecen; const son = this.butce < 40; this.turTop = this.turNo; this.kilik = null; this.supheli = 0;
     this.konus(k ? ara ? 'Hepsini buldun!' : 'Seni bulamadılar!' : ara ? 'Süre doldu' : 'Yakalandın', `${ara ? `${this.bulunan}/${this.sakTop} köylü buldun. ` : ''}Bu turdan ${p} puan aldın, toplam ${this.puan}.`, [son ? 'Sonucu gör' : 'Sonraki tur'], () => son ? this.modBitir(this.turKaz * 2 >= this.turTop, 'sakla') : this.saklaSor());
   },
@@ -83,7 +84,7 @@ export const saklaEkle = {
     const D = Math.min(40, ...this.esya.filter(e => e.ad).map(e => uz(e, o))); r.bar = { ad: D < 5 ? 'Çok sıcak' : D < 10 ? 'Sıcak' : D < 18 ? 'Ilık' : 'Soğuk', k: sik(1 - D / 30, .04, 1) }; r.yazi = `${t}<br><b>Bulunan</b> ${this.bulunan}/${this.sakTop}`;
   },
   saklaGorsel() {
-    const ac = this.mod === 'sakla' && this.rol && this.durum !== 'menu'; if (!ac) { if (this.esM) for (const k of TIP) this.esM[k].visible = this.kiM.visible = this.esC.visible = false; return; }
+    const ac = this.alt() === 'sakla' && this.rol && this.durum !== 'menu'; if (!ac) { if (this.esM) for (const k of TIP) this.esM[k].visible = this.kiM.visible = this.esC.visible = false; return; }
     if (!this.esM) { const mt = new THREE.MeshBasicMaterial({ vertexColors: true }); this.esM = {}; for (const k of TIP) { const m = this.esM[k] = new THREE.InstancedMesh(geo(k), mt, 20); m.frustumCulled = false; this.sahne.add(m); } this.kiM = new THREE.Mesh(geo('fici'), mt); this.esC = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(1.1, 1.05, 1.1)), new THREE.LineBasicMaterial({ color: 0xffffff, fog: false })); this.sahne.add(this.kiM, this.esC); }
     const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), P = new THREE.Vector3(), S = new THREE.Vector3(1, 1, 1), n = {}, t = this.zaman; for (const e of this.esya) { const i = n[e.tip] = (n[e.tip] ?? -1) + 1; if (i >= 20) continue; Q.setFromEuler(E.set(0, e.yon + (e.sal > 0 ? Math.sin(t * 30) * .25 * e.sal : 0), e.sal > 0 ? Math.sin(t * 24) * .16 * e.sal : 0)); this.esM[e.tip].setMatrixAt(i, M.compose(P.set(e.x, e.y, e.z), Q, S)); }
     for (const k of TIP) { const m = this.esM[k]; m.visible = true; m.count = Math.min(20, (n[k] ?? -1) + 1); m.instanceMatrix.needsUpdate = true; }

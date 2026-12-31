@@ -20,7 +20,7 @@ const BOSS = [
   { ad: 'Köz Dişli', soz: 'Kül olacaksın!', kafa: 'boynuz', yuz: 'dis', govde: 'kemik', silah: 'pala', renk: R('411', 'f72', '221', 'fc3'), boy: 2, guc: ['yagmur', 'halka', 'hamle', 'darbe'] },
   { ad: 'Yıldız Toplayan', soz: 'Senin ışığını da alacağım.', kafa: 'tac', yuz: 'tek', govde: 'cuppe', silah: 'kristal', renk: R('315', 'fbf', '213', 'fff'), boy: 1.75, halka: 1, kanat: 1, ucar: 1, guc: ['cek', 'firlat', 'halka', 'isinlan', 'kalkan'] },
 ].map(bossTemiz);
-const EFENDI = bossTemiz({ ad: 'Kule Efendisi', soz: 'Tepeye kadar geldin. Şimdi düş!', kafa: 'tac', yuz: 'kizgin', govde: 'zirh', silah: 'balta', renk: R('112', 'fc4', '224', 'f4c'), boy: 2.5, pelerin: 1, halka: 1, guc: ['darbe', 'hamle', 'yagmur', 'firlat', 'cek', 'yardim'] });
+export const EFENDI = bossTemiz({ ad: 'Kule Efendisi', soz: 'Tepeye kadar geldin. Şimdi düş!', kafa: 'tac', yuz: 'kizgin', govde: 'zirh', silah: 'balta', renk: R('112', 'fc4', '224', 'f4c'), boy: 2.5, pelerin: 1, halka: 1, guc: ['darbe', 'hamle', 'yagmur', 'firlat', 'cek', 'yardim'] });
 const silah = (k, ad, yazi) => ({ ad, yazi, olur: g => !g.oyuncu.silahlar.includes(k), al(g) { g.oyuncu.silahlar.push(k); g.silahSec(k); } });
 export const GUCLER = {
   hiz: { ad: 'Hızlı Koşu', yazi: 'Yüzde 15 daha hızlı koşarsın.', enCok: 3, al: g => { g.kural.hiz *= 1.15; } },

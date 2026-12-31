@@ -67,3 +67,8 @@ Atölye'nin iki yeni sekmesi. Seçenekler, kayıt denetimi ve boss davranışı:
 - Ayarlar'daki oyun modlarıdır. Turlar seçilen süre dolana kadar sürer, zorluk rakipleri ayarlar.
 - `www/js/zemin.js`: sekiz yarışçı, üst üste dört kat (`dunya.js` içinde `zeminKur`). Basılan blok çatlar ve düşer, turun ikinci yarısında bloklar kendiliğinden de düşer. Vur hasar vermez, iter.
 - `www/js/sakla.js`: her turda saklanma ya da arama seçilir. Kılıklar `KILIK` listesindedir. Saklanan arada bir ıslık çalar, taş atıp arayıcıları başka yere çekebilir.
+
+## Büyük Turnuva (2.7)
+- `www/js/turnuva.js`: 30'ar kişilik iki takım, her tur `OYUN` listesinden başka bir mini oyun: Zemin Çöküyor, İtiş Kakış, Sıcak Bomba, Kristal Kapma, Boss Dalgası, Gölge Gecesi, Halka Yarışı, Saklambaç. Finalde tek kişi kalır.
+- Süre tur sayısını (`TURSAY`), zorluk botları (`ZOR`) belirler. Yeni oyun eklemek için `OYUN` listesine `oz`, `kur`, `isle` ve `bot` yazmak yeter.
+- 59 bot toplu çizilir (`turnuvaGorsel`), her biri için ayrı model kurulmaz.

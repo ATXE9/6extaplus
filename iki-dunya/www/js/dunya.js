@@ -184,7 +184,13 @@ function adaKur(s) {
 }
 // Zemin Çöküyor: üst üste ince katlar
 export const ZEMIN = [33, 27, 21, 15]; const ZRENK = [[T.MAVI, T.PEMBE, T.SAMAN, T.CAM], [T.YESIL, T.KREM, T.CATI, T.MORCATI], [T.PLATFORM, T.TAHTA, T.MORYAPRAK, T.MAVI]];
-function zeminKur(o) { izgara.fill(0); for (let k = 0; k < o.kat; k++) for (let x = 16; x < 48; x++) for (let z = 16; z < 48; z++) { const d = Math.hypot(x - 31.5, z - 31.5); if (d < o.r - (k % 2) * 1.5 && !(k && d < k * 1.3)) koy(x, ZEMIN[k], z, (x + z) % 2 ? ZRENK[o.tema][k] : ZRENK[o.tema][k] === T.PLATFORM ? T.KREM : T.PLATFORM); } }
+function zeminKur(o) { izgara.fill(0); for (let k = 0; k < o.kat; k++) for (let x = 4; x < 60; x++) for (let z = 4; z < 60; z++) { const d = Math.hypot(x - 31.5, z - 31.5); if (d < o.r + (o.genis ? k * 1.9 : -(k % 2) * 1.5) && !(k && d < k * 1.3)) koy(x, ZEMIN[k], z, (x + z) % 2 ? ZRENK[o.tema][k] : ZRENK[o.tema][k] === T.PLATFORM ? T.KREM : T.PLATFORM); } }
+// Büyük Turnuva: sade yuvarlak arena ve gökteki yarışın kalkış adası
+function diskKur(o) {
+  const [ust, alt, sutun, sus] = ARENA[o.tema]; izgara.fill(0); for (let x = 6; x < 59; x++) for (let z = 6; z < 59; z++) { const d = Math.hypot(x - 32, z - 32); if (d >= o.r + .5) continue; koy(x, GY, z, d > o.r - 1 ? sutun : (d / 4 | 0) % 2 ? alt : ust); if (!o.ince) { koy(x, GY - 1, z, sutun); if (d < o.r - 3) koy(x, GY - 2, z, alt); if (d < o.r - 8) koy(x, GY - 3, z, sutun); } if (o.duvar && d > o.r - .6) for (let y = 1; y < 4; y++) koy(x, GY + y, z, y === 3 ? sus : sutun); }
+  if (o.engel) for (let i = 0; i < 9; i++) { const a = i / 8 * 6.283, r = i > 7 ? 0 : i % 2 ? 13 : 8, x = Math.round(31 + Math.cos(a) * r), z = Math.round(31 + Math.sin(a) * r); for (let p = 0; p < 2; p++) for (let q = 0; q < 2; q++) for (let y = 1; y < 4; y++) koy(x + p, GY + y, z + q, y < 3 ? sutun : o.fener ? T.FENER : sus); }
+}
+function ucusKur() { izgara.fill(0); for (const [X, Z, Y, r] of [[9, 32, 22, 7], [36, 32, 12, 9], [52, 12, 16, 5], [50, 54, 14, 6], [24, 8, 18, 4], [22, 57, 17, 4]]) for (let x = X - r; x <= X + r; x++) for (let z = Z - r; z <= Z + r; z++) { const d = Math.hypot(x - X, z - Z); if (d < r + .3 && x > 0 && z > 0 && x < 63 && z < 63) for (let y = Math.max(0, Y - 1 - ((r - d) * .8 | 0)); y <= Y; y++) koy(x, y, z, y === Y ? T.CIM : y > Y - 2 ? T.TOPRAK : T.TAS); } }
 // Boss Kulesi: kulenin tepesindeki yuvarlak arena, her katta başka görünür
 const ARENA = [[T.PLATFORM, T.TAS, T.KEMIK, T.ALTIN], [T.KAR, T.MAVI, T.KREM, T.MAVI], [T.CIM, T.TOPRAK, T.KUTUK, T.YESIL], [T.KOYU, T.KARADUVAR, T.KARADUVAR, T.LAV], [T.MORCIM, T.MORCATI, T.KREM, T.PEMBE]];
 function arenaKur(t) {
@@ -196,7 +202,7 @@ function arenaKur(t) {
 
 // Oyuncunun bölümü: hazır bir taban ve onun üstündeki değişiklikler. Taban haritaları değişirse eski bölümler kayar.
 function ozelKur() {
-  const b = oz.taban; if (b === 'ada') adaKur(oz.tohum); else if (b === 'kule') arenaKur(oz.tema); else if (b === 'zemin') zeminKur(oz); else if (b === 'koy') onsozKur(); else if (b === 'cayir') parcaKur(1); else if (b === 'baris') barisKur(); else {
+  const b = oz.taban; if (b === 'ada') adaKur(oz.tohum); else if (b === 'kule') arenaKur(oz.tema); else if (b === 'zemin') zeminKur(oz); else if (b === 'disk') diskKur(oz); else if (b === 'ucus') ucusKur(); else if (b === 'koy') onsozKur(); else if (b === 'cayir') parcaKur(1); else if (b === 'baris') barisKur(); else {
     izgara.fill(0); if (b === 'duz') { for (let x = 1; x < 63; x++) for (let z = 1; z < 63; z++) { const d = Math.hypot(x - 31.5, z - 31.5) + gurultu(x / 5, z / 5, 12) * 3; if (d < 30) for (let y = Math.max(5, GY - 3 - ((30 - d) * .5 | 0)); y <= GY; y++) koy(x, y, z, y === GY ? T.CIM : y > GY - 3 ? T.TOPRAK : T.TAS); } } else for (let x = 29; x < 36; x++) for (let z = 29; z < 36; z++) koy(x, GY, z, T.PLATFORM); }
   temel = new Uint8Array(4096 * NY); for (let y = 0, i = 0; y < NY; y++) for (let z = 0; z < 64; z++) for (let x = 0; x < 64; x++) temel[i++] = blok(x, y, z);
   for (const [i, n, t] of oz.liste) if (!t || RENK[t]) for (let k = i; k < i + n; k++) koy(k & 63, k >> 12, k >> 6 & 63, t);

@@ -10,11 +10,11 @@ const mod = (i, n) => ((i % n) + n) % n;
 export const yarisEkle = {
   // i: baştan beri sayılan halka numarası. Her turda halkalar küçülür ve kaymaya başlar.
   halkaYer(i) {
-    const p = PARKUR[mod(i, N)], q = PARKUR[mod(i + 1, N)], b = PARKUR[mod(i - 1, N)], tur = Math.floor(i / N), A = this.yA, nx = q[0] - b[0], nz = q[2] - b[2], L = Math.hypot(nx, nz) || 1, s = p[3] ? 0 : Math.min(2.4, tur * A.kay), f = this.zaman * .9 + i * 1.7;
+    const K = this.halkaP || PARKUR, N = K.length, p = K[mod(i, N)], q = K[mod(i + 1, N)], b = K[mod(i - 1, N)], tur = Math.floor(i / N), A = this.yA, nx = q[0] - b[0], nz = q[2] - b[2], L = Math.hypot(nx, nz) || 1, s = p[3] ? 0 : Math.min(2.4, tur * A.kay), f = this.zaman * .9 + i * 1.7;
     return { x: p[0] - nz / L * Math.sin(f) * s, y: p[1] + Math.cos(f * .8) * s * .5, z: p[2] + nx / L * Math.sin(f) * s, nx: nx / L, nz: nz / L, r: Math.max(2.3, A.r - tur * .15), altin: i % 6 === 5 };
   },
   halkaBasla() {
-    sarayMod(4); this.sarayda = true; this.dunya.kur(); this.yA = YC[this.zor.ad]; for (const h of this.halka) h.t = 1e9; const [x, , z] = PARKUR[N - 1];
+    sarayMod(4); this.halkaP = null; this.sarayda = true; this.dunya.kur(); this.yA = YC[this.zor.ad]; for (const h of this.halka) h.t = 1e9; const [x, , z] = PARKUR[N - 1];
     const o = this.oyuncu = this.ekle('oyuncu', 0, 12.5, 32.5, { can: OYUNCU.can }); o.silahlar = ['kilic']; this.yaw = Math.PI / 2; this.pitch = .1;
     this.yaris = { i: 0, puan: 0, seri: 0, enSeri: 0, gecilen: 0, kacan: 0, geri: 3.2, son: 4, bekle: 0, yerde: 0, d: null };
     this.rakipler = ['lider', 'biz', 'rakip'].map((t, k) => { const v = this.ekle(t, 0, 12.5, [29.5, 35.5, 26.5][k], { no: k + 1, yarisci: true, oyuncu: false, ad: ['Başkan', 'Köylü', 'Çayırlı'][k], yol2: 0, hizK2: [1.06, .97, .88][k], ofs: [1.1, -1.1, 0][k] }); return v; });
@@ -42,9 +42,9 @@ export const yarisEkle = {
     } else Y.d = d;
   },
   yarisciAdim(v, dt) { // rakip: halkalar arasında yumuşak bir eğri üstünde uçar
-    const V = this.yA.hiz * v.hizK2 * (1 + .1 * Math.sin(this.zaman * .5 + v.ofs * 3)); const i = Math.floor(v.yol2), f = v.yol2 - i, P = k => k < 0 ? { x: 12.5, y: 22, z: 32.5 } : this.halkaYer(k), a = P(i - 2), b = P(i - 1), c = P(i), d = P(i + 1), L = Math.hypot(c.x - b.x, c.y - b.y, c.z - b.z) || 1; v.yol2 += V * dt / L;
+    const V = this.yA.hiz * v.hizK2 * (1 + .1 * Math.sin(this.zaman * .5 + v.ofs * 3)); const i = Math.floor(v.yol2), f = v.yol2 - i, P = k => k < 0 && !this.halkaP ? { x: 12.5, y: 22, z: 32.5 } : this.halkaYer(k), a = P(i - 2), b = P(i - 1), c = P(i), d = P(i + 1), L = Math.hypot(c.x - b.x, c.y - b.y, c.z - b.z) || 1; v.yol2 += V * dt / L;
     const e = k => .5 * (2 * b[k] + (c[k] - a[k]) * f + (2 * a[k] - 5 * b[k] + 4 * c[k] - d[k]) * f * f + (3 * b[k] - a[k] - 3 * c[k] + d[k]) * f * f * f), x = e('x') + v.ofs * c.nz, y = e('y') - .8 + v.ofs * .4, z = e('z') - v.ofs * c.nx, g = Math.min(1, dt * 6);
-    v.vx = (x - v.x) * 6; v.vy = (y - v.y) * 6; v.vz = (z - v.z) * 6; v.x += (x - v.x) * g; v.y += (y - v.y) * g; v.z += (z - v.z) * g; v.yon = Math.atan2(v.vx, v.vz); v.hizU = V; v.ucus = true; if (Math.random() < dt * 14 && this.par.length < 200) this.par.push({ x: v.x, y: v.y + .8, z: v.z, vx: 0, vy: 1, vz: 0, t: .5, renk: [0xff6fce, 0x7fe08a, 0xb85ae0][this.rakipler.indexOf(v)], b: .14 });
+    v.vx = (x - v.x) * 6; v.vy = (y - v.y) * 6; v.vz = (z - v.z) * 6; v.x += (x - v.x) * g; v.y += (y - v.y) * g; v.z += (z - v.z) * g; v.yon = Math.atan2(v.vx, v.vz); v.hizU = V; v.ucus = true; if (!v.kal && Math.random() < dt * 14 && this.par.length < 200) this.par.push({ x: v.x, y: v.y + .8, z: v.z, vx: 0, vy: 1, vz: 0, t: .5, renk: [0xff6fce, 0x7fe08a, 0xb85ae0][this.rakipler.indexOf(v)], b: .14 });
   },
   yarisGorsel() {
     if (!this.yh) return; const a = this.mod === 'halka' && this.durum !== 'menu' && this.yaris; this.yh.forEach((m, k) => { m.visible = !!a; if (!a) return; const h = this.halkaYer(this.yaris.i + k); m.position.set(h.x, h.y, h.z); m.rotation.y = Math.atan2(-h.nz, h.nx); m.scale.setScalar(h.r * (k ? 1 : 1 + Math.sin(this.zaman * 5) * .04)); m.material.color.setHex(h.altin ? 0xffd23f : k ? 0x6fd8f0 : 0xff9a3c); m.material.opacity = [1, .75, .5, .3][k]; });

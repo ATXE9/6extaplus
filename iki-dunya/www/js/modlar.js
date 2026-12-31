@@ -17,6 +17,7 @@ export const MODLAR = {
   bkule: { ad: 'Boss Kulesi', yazi: 'Her katta daha güçlü bir boss. Her kattan sonra bir güç seç, tepeye çık.' },
   zemin: { ad: 'Zemin Çöküyor', yazi: 'Bastığın blok düşer. Durma, rakipleri it, son kalan sen ol.' },
   sakla: { ad: 'Saklambaç', yazi: 'Fıçı, çalı ya da sandık ol, arayıcılardan saklan. İstersen sen ara.' },
+  turnuva: { ad: 'Büyük Turnuva', yazi: '30\'a 30 iki takım, her tur başka bir mini oyun. Elenme, hayatta kalan son kişi ol.' },
   lider: { ad: 'Öbür Taraf', yazi: 'Karşı evrenin başkanı hafızasını yitirmiş. Kararları sen ver. Yıllar sonrasına uzanan üç son var.' },
   halka: { ad: 'Halka Yarışı', yazi: 'Mini oyun: kanatlarla halkalardan geç, seri yap, üç rakibi geride bırak.' },
 };
@@ -81,13 +82,13 @@ export const modEkle = {
 
   // ---------- ortak adım ----------
   modAdim(dt) {
-    const o = this.oyuncu; if (this.mod === 'hichan') this.hichanGuc(dt); if (this.mod === 'hayat') this.hayatGiris(dt); if (this.mod === 'sakla') this.saklaGiris(dt); if (!this.patron) this.dusenAdim(dt);
+    const o = this.oyuncu; if (this.mod === 'hichan') this.hichanGuc(dt); if (this.mod === 'hayat') this.hayatGiris(dt); if (this.alt() === 'sakla') this.saklaGiris(dt); else if (this.mod === 'turnuva') giris.bombaBas = giris.fuzeBas = giris.taklaBas = false; if (!this.patron) this.dusenAdim(dt);
     this.oyuncuAdim(dt); const vurdu = o.salla === .28; this.fuzeAdim(dt); this.kuleAdim(dt); this.yolHak = 3;
     let n = 0; for (const v of this.v.filter(v => v.muhafiz && v.can > 0).sort((a, b) => uz(a, o) - uz(b, o))) v.sira = v.silah === 'pala' ? n++ : 0;
     for (const v of this.v) {
       v.bekle -= dt; v.salla -= dt; v.isabet -= dt; v.koruma -= dt; v.takla -= dt; v.fuzeT -= dt;
       if (v.yarisci) continue; if (v.can <= 0) { if (!v.sil && !v.patron) this.modOlu(v, dt); continue; } if (v.patron) continue;
-      if (v.don > 0) { v.don -= dt; v.vx = v.vz = 0; v.isabet = .1; if (v.ucus) v.vy = 0; } else if (!v.oyuncu) v.zem ? this.zeminBot(v, dt) : v.ara ? this.aramaBot(v, dt) : v.sabitD ? this.surt(v, 0, 0, dt) : v.boss ? this.bossAdim(v, dt) : v.ozel && v.havaci ? this.ozelUc(v, dt) : v.usta ? this.usta(v, dt) : v.havaci && !v.muhafiz ? this.havaUc(v, dt) : v.muhafiz ? this.muhafizAdim(v, dt) : this.bot(v, dt); if (v.oyuncu && this.mod === 'hayat') { gecirAyar(BLOK.KAPI); this.fizik(v, dt); gecirAyar(-1); } else this.fizik(v, dt);
+      if (v.don > 0) { v.don -= dt; v.vx = v.vz = 0; v.isabet = .1; if (v.ucus) v.vy = 0; } else if (!v.oyuncu) v.kal ? this.turBot(v, dt) : v.avT ? this.turAvci(v, dt) : v.zem ? this.zeminBot(v, dt) : v.ara ? this.aramaBot(v, dt) : v.sabitD ? this.surt(v, 0, 0, dt) : v.boss ? this.bossAdim(v, dt) : v.ozel && v.havaci ? this.ozelUc(v, dt) : v.usta ? this.usta(v, dt) : v.havaci && !v.muhafiz ? this.havaUc(v, dt) : v.muhafiz ? this.muhafizAdim(v, dt) : this.bot(v, dt); if (v.oyuncu && this.mod === 'hayat') { gecirAyar(BLOK.KAPI); this.fizik(v, dt); gecirAyar(-1); } else this.fizik(v, dt);
     }
     this.v = this.v.filter(v => { if (v.sil) v.model.sil(); return !v.sil; }); this.mermiAdim(dt); this.alinanAdim(dt); if (this.patron) this.patronIsleyis(dt); if (this.durum === 'mac') this[this.mod + 'Isle'](dt, vurdu);
   },

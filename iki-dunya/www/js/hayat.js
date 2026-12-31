@@ -9,7 +9,7 @@ import { giris } from './kontrol.js';
 
 const uz = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), rast = (a, b) => a + Math.random() * (b - a), sik = (v, a, b) => Math.max(a, Math.min(b, v)), B = BLOK;
 const GECE = { 1: 1, 2: 1, 3: 2, 5: 3, 10: 5, 15: 7, 20: 9 }; // seçilen dakikaya göre gece sayısı
-export const YENI = ['hayat', 'bkule', 'zemin', 'sakla'];
+export const YENI = ['hayat', 'bkule', 'zemin', 'sakla', 'turnuva'];
 export const saat = s => { const k = Math.ceil(s); return `${k / 60 | 0}:${String(k % 60).padStart(2, '0')}`; };
 export const HAK = { Kolay: 5, Normal: 3, Zor: 2 }, MALZEME = { odun: 'Odun', tas: 'Taş', toprak: 'Toprak', kristal: 'Kristal' };
 // Elde taşınıp konabilen bloklar
