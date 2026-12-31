@@ -79,4 +79,4 @@ Atölye'nin iki yeni sekmesi. Seçenekler, kayıt denetimi ve boss davranışı:
 ## Gece Kralı (3.0)
 - Ana hikâyenin yedinci bölümü, Hikâyeler ekranından açılır (`gkral`). `www/js/gece.js`: üç fener, avluda üç güneş parçası, sahte taht. Harita `dunya.js` içinde `kaleKur`.
 - Süre gölge sayısını ve Gece Kralı'nın canını, zorluk vuruş gücünü belirler. Düşünce o kısımdan, savaşta Gece Kralı canının %6'sını geri alır.
-- Animasyonlar: `www/videos/gece_kral.mp4` (geliş) ve `www/videos/gece_gunes.mp4` (yenilgi, güneşin doğuşu). Dosya yoksa yerine kısa yazı çıkar.
+- Geliş animasyonu `www/videos/gece_kral.mp4` (3.1). Son, oyunun içinde güneşin doğuşuyla biter, videosu yoktur.
