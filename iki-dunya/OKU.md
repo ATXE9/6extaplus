@@ -75,3 +75,8 @@ Atölye'nin iki yeni sekmesi. Seçenekler, kayıt denetimi ve boss davranışı:
 - 2.8: Bomba Savaşı, Kuşatma, Hiçhan Sensin ve Öbür Taraf kısa raunt olarak eklendi (`tsavas`, `tkusat`, `thic`, `tlider`). Toplam 12 oyun.
 - 2.9: İtiş Kakış, Sıcak Bomba, Kristal Kapma, Boss Dalgası ve Gölge Gecesi Ayarlar'da tek başına da seçilir (`MODLAR` içinde `tek`). Raunt sayısını süre belirler (`TEKSAY`).
 - 2.9.1: Halka Yarışı turnuvadan çıkarıldı, tek başına mod olarak duruyor. Turnuvada 11 oyun var.
+
+## Gece Kralı (3.0)
+- Ana hikâyenin yedinci bölümü, Hikâyeler ekranından açılır (`gkral`). `www/js/gece.js`: üç fener, avluda üç güneş parçası, sahte taht. Harita `dunya.js` içinde `kaleKur`.
+- Süre gölge sayısını ve Gece Kralı'nın canını, zorluk vuruş gücünü belirler. Düşünce o kısımdan, savaşta Gece Kralı canının %6'sını geri alır.
+- Animasyonlar: `www/videos/gece_kral.mp4` (geliş) ve `www/videos/gece_gunes.mp4` (yenilgi, güneşin doğuşu). Dosya yoksa yerine kısa yazı çıkar.

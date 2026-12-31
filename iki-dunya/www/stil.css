@@ -131,7 +131,7 @@ h2{font:700 28px/1 Piksel,monospace}
 @media(max-width:700px){#atolye.vitrin .kutu{width:66vw}#atSekme{gap:3px}#atSekme button{padding:0 6px;font-size:12px}#atolye .bas .ana{padding:0 8px;font-size:14px}.vitrin .atKurallar{grid-template-columns:1fr}.atCizim canvas{height:min(48vh,150px)}}
 #menu.sakli{visibility:hidden}.atCizim .atPalet{grid-template-columns:repeat(9,1fr)}
 /* 2.5: Hayatta Kalma ve Boss Kulesi */
-.m-hayat #ray,.m-bkule #ray,.m-bkule #kay,.m-bkule #bBomba,.m-hayat #kay svg,.m-hayat #kaySay,.m-hayat #bTakla,.m-hayat #bFuze svg{display:none}.m-hayat #bInsa{margin:0}.m-hayat #bFuze::before{content:"";width:28px;height:28px;border-radius:5px;background:var(--blok);box-shadow:inset -5px -5px #0003}
+.m-hayat #ray,.m-bkule #ray,.m-bkule #kay,.m-bkule #bBomba,.g-kale #ray,.g-kale #kay,.g-kale #bBomba,.g-kale #bInsa,.m-hayat #kay svg,.m-hayat #kaySay,.m-hayat #bTakla,.m-hayat #bFuze svg{display:none}.m-hayat #bInsa{margin:0}.m-hayat #bFuze::before{content:"";width:28px;height:28px;border-radius:5px;background:var(--blok);box-shadow:inset -5px -5px #0003}
 #kartlar.uc{grid-template-columns:repeat(3,minmax(0,1fr))}#kartlar.uc button{font-size:14px}
 @media(max-height:400px){#kartlar.uc div{padding:7px 10px;gap:2px}#kartlar.uc p{margin:0;font-size:12px;line-height:1.2}#kartlar.uc button{min-height:36px}#insaU h2{font-size:20px}#insa .kutu{padding:10px 14px;gap:6px}}
 /* 2.6: Zemin Çöküyor ve Saklambaç */

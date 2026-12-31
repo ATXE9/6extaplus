@@ -266,7 +266,7 @@ export class Oyun {
     const o = this.oyuncu; for (const a of this.alinan) { if (a.onar || a.sabit) continue;
       if (a.yok > 0) { if ((a.yok -= dt) <= 0) { const p = bosYer(a.x > ORTA ? 1 : 0); a.x = p.x; a.y = p.y; a.z = p.z; } continue; }
       if (o.can <= 0 || Math.hypot(a.x - o.x, a.z - o.z) > 1.35 || Math.abs(a.y - o.y) > 1.8) continue;
-      if (a.yildiz) this.yildizAl(a); else if (a.gorev) this.gorevAl(a);
+      if (a.yildiz) this.yildizAl(a); else if (a.gunes) this.gorevAlG(a); else if (a.gorev) this.gorevAl(a);
       else if (SILAH[a.tur]) { a.yok = Infinity; o.silahlar.push(a.tur); this.silahSec(a.tur); this.ui.duyuru(`${SILAH[a.tur].ad} alındı`, 'iyi', 2); }
       else if (a.tur === 'can') { if (o.can >= o.canMax) continue; o.can = Math.min(o.canMax, o.can + 45); a.yok = a.tek ? Infinity : 25; cal('can'); }
       else { a.yok = 16; cal('al'); this.kaynakAl(1); }
@@ -406,7 +406,7 @@ export class Oyun {
     for (const p of this.par) { p.t -= dt; p.vy -= 14 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; } this.par = this.par.filter(p => p.t > 0); this.pi.count = this.par.length;
     this.par.forEach((p, i) => { const s = p.b * Math.min(1, p.t * 4); this.pi.setMatrixAt(i, M.compose(P.set(this.gx(p.x), p.y, p.z), Q, S.set(s, s, s))); this.pi.setColorAt(i, C.setHex(p.renk)); }); if (this.par.length) { this.pi.instanceMatrix.needsUpdate = true; this.pi.instanceColor.needsUpdate = true; }
     this.di.count = this.hi.count = this.dusen.length; this.dusen.forEach((d, i) => { const k = this.gx(d.x) - d.x; Q.setFromEuler(E_.set(t * 3 + d.d, t * 2, 0)); this.di.setMatrixAt(i, M.compose(P.set(d.x + k, d.y, d.z), Q, S.set(1, 1, 1))); Q.identity(); const s = sik(1.6 - (d.y - d.h) / 30, .5, 1.3); this.hi.setMatrixAt(i, M.compose(P.set(d.x + k, d.h + .08, d.z), Q, S.set(s, 1, s))); }); this.di.instanceMatrix.needsUpdate = this.hi.instanceMatrix.needsUpdate = true;
-    this.kameraAdim(dt, menu); this.gok.guncelle(this.kamera, menu ? .5 : il, t, menu ? 0 : this.mod === 'hayat' ? this.geceK : sarayda ? 0 : uzayK(this.oyuncu.x)); this.hayatGorsel(); this.zeminGorsel(dt); this.saklaGorsel(); this.turnuvaGorsel(dt);
+    this.kameraAdim(dt, menu); this.gok.guncelle(this.kamera, menu ? .5 : il, t, menu ? 0 : this.mod === 'hayat' || this.mod === 'gkral' ? this.geceK : sarayda ? 0 : uzayK(this.oyuncu.x)); this.hayatGorsel(); this.zeminGorsel(dt); this.saklaGorsel(); this.turnuvaGorsel(dt);
   }
   kameraAdim(dt, menu) {
     if (this.durum === 'kur') return this.kurKamera();

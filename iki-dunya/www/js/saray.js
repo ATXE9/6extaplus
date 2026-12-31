@@ -8,6 +8,7 @@ import { kuleEkle } from './bosskule.js';
 import { zeminEkle } from './zemin.js';
 import { saklaEkle } from './sakla.js';
 import { turnuvaEkle } from './turnuva.js';
+import { geceEkle } from './gece.js';
 import { SARAY, TAHT, GY, blok, durakY, carpar, sarayMod } from './dunya.js';
 import { patronEkle } from './patron.js';
 import { cal, evreAyar } from './ses.js';
@@ -20,7 +21,7 @@ const SIRA = { Kolay: 1, Normal: 2, Zor: 3 }; // aynı anda saldıran kılıçl�
 const uz = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
 export const sarayEkle = {
-  ...patronEkle, ...modEkle, ...yarisEkle, ...ozelEkle, ...bossEkle, ...hayatEkle, ...kuleEkle, ...zeminEkle, ...saklaEkle, ...turnuvaEkle,
+  ...patronEkle, ...modEkle, ...yarisEkle, ...ozelEkle, ...bossEkle, ...hayatEkle, ...kuleEkle, ...zeminEkle, ...saklaEkle, ...turnuvaEkle, ...geceEkle,
   alan() { return this.taht ? TAHT : modEkle.alan.call(this) || SARAY[this.salon]; },
   sarayBasla(silahlar) {
     if (!this.mod) this.mod = 'klasik'; this.temizle(); sarayMod(1); this.sarayda = true; this.taht = false; this.patron = null; this.dunya.kur(); this.durum = 'mac'; this.evre = 0; this.kay = 0; this.toplam = this.kalan = 600; this.sars = 0; this.bombalariSifirla();

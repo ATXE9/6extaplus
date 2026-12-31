@@ -202,13 +202,30 @@ function arenaKur(t) {
 
 // Oyuncunun bölümü: hazır bir taban ve onun üstündeki değişiklikler. Taban haritaları değişirse eski bölümler kayar.
 function ozelKur() {
-  const b = oz.taban; if (b === 'ada') adaKur(oz.tohum); else if (b === 'kule') arenaKur(oz.tema); else if (b === 'zemin') zeminKur(oz); else if (b === 'disk') diskKur(oz); else if (b === 'ucus') ucusKur(); else if (b === 'koy') onsozKur(); else if (b === 'cayir') parcaKur(1); else if (b === 'baris') barisKur(); else {
+  const b = oz.taban; if (b === 'ada') adaKur(oz.tohum); else if (b === 'kule') arenaKur(oz.tema); else if (b === 'zemin') zeminKur(oz); else if (b === 'disk') diskKur(oz); else if (b === 'ucus') ucusKur(); else if (b === 'koy') onsozKur(); else if (b === 'cayir') parcaKur(1); else if (b === 'baris') barisKur(); else if (b === 'gkale') kaleKur(); else {
     izgara.fill(0); if (b === 'duz') { for (let x = 1; x < 63; x++) for (let z = 1; z < 63; z++) { const d = Math.hypot(x - 31.5, z - 31.5) + gurultu(x / 5, z / 5, 12) * 3; if (d < 30) for (let y = Math.max(5, GY - 3 - ((30 - d) * .5 | 0)); y <= GY; y++) koy(x, y, z, y === GY ? T.CIM : y > GY - 3 ? T.TOPRAK : T.TAS); } } else for (let x = 29; x < 36; x++) for (let z = 29; z < 36; z++) koy(x, GY, z, T.PLATFORM); }
   temel = new Uint8Array(4096 * NY); for (let y = 0, i = 0; y < NY; y++) for (let z = 0; z < 64; z++) for (let x = 0; x < 64; x++) temel[i++] = blok(x, y, z);
   for (const [i, n, t] of oz.liste) if (!t || RENK[t]) for (let k = i; k < i + n; k++) koy(k & 63, k >> 12, k >> 6 & 63, t);
   isiklar = []; for (let x = 0; x < NX; x++) for (let z = 0; z < NZ; z++) { sutunHesapla(x, z); if (x < 64) for (let y = 0; y < NY; y++) if (isikVer(blok(x, y, z))) isiklar.push([x + .5, y + .5, z + .5, 8]); }
 }
 export function farkCikar() { const l = []; for (let y = 0, i = 0; y < NY; y++) for (let z = 0; z < 64; z++) for (let x = 0; x < 64; x++, i++) { const t = blok(x, y, z); if (t === temel[i]) continue; const s = l[l.length - 1]; if (s && s[0] + s[1] === i && s[2] === t) s[1]++; else l.push([i, 1, t]); } return l; }
+
+// Gece Kralı'nın kalesi: batıda karanlık köy, ortada avlu, doğuda Hiçhan'ınkine benzesin diye yapılmış sahte taht
+export const FENERLER = [[16, 23], [21, 40], [6, 38]], GUNES = []; for (let x = -3; x <= 3; x++) for (let y = -3; y <= 3; y++) for (let z = -3; z <= 3; z++) if (Math.hypot(x, y, z) < 3.3 && Math.hypot(x, y, z) > 2) GUNES.push([57 + x, GY + 14 + y, 32 + z]);
+function kaleKur() {
+  izgara.fill(0); isiklar = []; const dolgu = (x0, x1, y0, y1, z0, z1, t) => { for (let x = x0; x <= x1; x++) for (let z = z0; z <= z1; z++) for (let y = y0; y <= y1; y++) koy(x, y, z, t); };
+  for (let x = 1; x < 28; x++) for (let z = 8; z < 58; z++) { const d = Math.hypot((x - 16) / 15, (z - 32) / 23) + (gurultu(x / 4, z / 4, 14) - .5) * .2; if (d > 1 && !(x > 20 && z > 13 && z < 51)) continue; for (let y = Math.max(0, GY - 3 - Math.floor(Math.max(0, 1 - d) * 9 + karma(x, z, 5) * 2)); y <= GY; y++) koy(x, y, z, y === GY ? Math.abs(z - 32 - Math.sin(x / 4)) < 1.8 ? T.KUM : T.CIM : y > GY - 3 ? T.TOPRAK : T.TAS); }
+  ev(6, 14, 8, 7, 2, 0); ev(9, 44, 8, 7, 3, 0); agac(22, 17, 0, .4); agac(23, 48, 0, .7);
+  for (const [x, z] of FENERLER) { dolgu(x, x, GY + 1, GY + 3, z, z, T.KUTUK); koy(x, GY + 4, z, T.KOYU); }
+  for (let x = 26; x < 63; x++) for (let z = 13; z < 52; z++) { const a = 4 + (gurultu(x / 4, z / 4, 9) * 7 | 0), R = Math.hypot(x - 53, z - 32); dolgu(x, x, Math.max(0, GY - a), GY - 1, z, z, T.KARADUVAR); koy(x, GY, z, x > 44 ? Math.abs(R - 6) < .6 ? T.PEMBE : Math.abs(z - 32) < 2 ? T.MORCATI : (x + z) % 2 ? T.ZIFT : T.KOYU : Math.abs(z - 32) < 2 ? T.MORCATI : (x >> 1) + (z >> 1) & 1 ? T.TAS : T.ZIFT); }
+  const duvar = (x0, x1, z0, z1, h) => { for (let x = x0; x <= x1; x++) for (let z = z0; z <= z1; z++) { const s = x0 === x1 ? z : x; for (let y = 1; y <= h; y++) koy(x, GY + y, z, y === h ? s % 2 ? T.MORCATI : 0 : y === h - 1 ? T.MORCATI : s % 7 === 3 && y === 4 ? T.KOR : T.KARADUVAR); } };
+  duvar(26, 26, 13, 51, 9); duvar(44, 44, 13, 51, 9); duvar(62, 62, 13, 51, 11); duvar(26, 62, 13, 13, 9); duvar(26, 62, 51, 51, 9);
+  for (const x of [26, 44]) { dolgu(x, x, GY + 1, GY + 7, 29, 35, T.PEMBE); dolgu(x, x, GY + 1, GY + 6, 30, 34, T.KAPI); }
+  for (const [x, z] of [[26, 13], [26, 51], [44, 13], [44, 51], [61, 13], [61, 51]]) { dolgu(x - 1, x + 1, GY + 1, GY + 12, z - 1, z + 1, T.KARADUVAR); dolgu(x - 1, x + 1, GY + 13, GY + 13, z - 1, z + 1, T.MORCATI); koy(x, GY + 14, z, T.KOR); }
+  for (const [x, z] of [[35, 24], [35, 39], [50, 22], [50, 41], [58, 22], [58, 41]]) { dolgu(x, x + 1, GY + 1, GY + 4, z, z + 1, T.KARADUVAR); dolgu(x, x + 1, GY + 5, GY + 5, z, z + 1, T.KOR); }
+  dolgu(60, 61, GY + 1, GY + 1, 29, 35, T.PEMBE); dolgu(61, 61, GY + 2, GY + 2, 30, 34, T.MORCATI); dolgu(61, 61, GY + 3, GY + 7, 31, 33, T.PEMBE); for (const z of [30, 34]) dolgu(61, 61, GY + 3, GY + 5, z, z, T.KOR); // sahte taht
+  for (const [x, y, z] of GUNES) koy(x, y, z, T.KOYU);
+}
 
 // Yıllar sonra: iki halkın birlikte kurduğu barış evreni. Batısı köyün, doğusu gece çayırının renginde.
 export const TAHTYERI = { x: 21.5, z: 32.5 }, KAPSUL = { x: 41.5, z: 36.5 };

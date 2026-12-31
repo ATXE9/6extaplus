@@ -9,7 +9,7 @@ import { giris } from './kontrol.js';
 
 const uz = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), rast = (a, b) => a + Math.random() * (b - a), sik = (v, a, b) => Math.max(a, Math.min(b, v)), B = BLOK;
 const GECE = { 1: 1, 2: 1, 3: 2, 5: 3, 10: 5, 15: 7, 20: 9 }; // seçilen dakikaya göre gece sayısı
-export const YENI = ['hayat', 'bkule', 'zemin', 'sakla', 'turnuva'];
+export const YENI = ['hayat', 'bkule', 'zemin', 'sakla', 'turnuva', 'gkral'];
 export const saat = s => { const k = Math.ceil(s); return `${k / 60 | 0}:${String(k % 60).padStart(2, '0')}`; };
 export const HAK = { Kolay: 5, Normal: 3, Zor: 2 }, MALZEME = { odun: 'Odun', tas: 'Taş', toprak: 'Toprak', kristal: 'Kristal' };
 // Elde taşınıp konabilen bloklar
@@ -32,7 +32,7 @@ const TUR = {
   d: { gor: G({ kafa: 'boynuz', yuz: 'dis', govde: 'kemik', renk: { giysi: '312', sus: 'a44', ten: '223', goz: 'f64' } }), silah: 'pala', can: 130, gucK: 1.5, boy: 1.45, kir: 2.5 },
   y: { gor: G({ kafa: 'kulak', kanat: 1, renk: { giysi: '224', sus: '55b', ten: '112', goz: 'fd4' } }), silah: 'arbalet', can: 26, gucK: .6, boy: .8, havaci: true },
 };
-const KRAL = bossTemiz({ ad: 'Gece Kralı', soz: 'Güneş bir daha doğmayacak!', kafa: 'tac', yuz: 'kizgin', govde: 'cuppe', silah: 'balta', renk: { giysi: '213', sus: '85d', ten: '112', goz: 'f4f' }, pelerin: 1, halka: 1, boy: 2, guc: ['darbe', 'firlat', 'hamle', 'yagmur'] });
+export const KRAL = bossTemiz({ ad: 'Gece Kralı', soz: 'Güneş bir daha doğmayacak!', kafa: 'tac', yuz: 'kizgin', govde: 'cuppe', silah: 'balta', renk: { giysi: '213', sus: '85d', ten: '112', goz: 'f4f' }, pelerin: 1, halka: 1, boy: 2, guc: ['darbe', 'firlat', 'hamle', 'yagmur'] });
 
 export const hayatEkle = {
   ozMu() { return this.mod === 'ozel' || YENI.includes(this.mod); }, // haritası ve düşmanları özel bölüm altyapısını kullanan modlar
