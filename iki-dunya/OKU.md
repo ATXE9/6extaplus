@@ -86,3 +86,8 @@ Atölye'nin iki yeni sekmesi. Seçenekler, kayıt denetimi ve boss davranışı:
 - `www/js/saran.js`: vuruş serisi, öfke/hız/kalkan, gökten inen sandık, turnuva ve Zemin Çöküyor'da güç kutusu, saklambaçta cesaret puanı, 45 yıldız, rütbeler ve izler. Yeni hedef eklemek için `YILDIZ` listesine bak.
 - Moda özel: Hayatta Kalma'da kızıl ay, Boss Kulesi'nde kusursuz kat, Halka Yarışı'nda turbo, Hiçhan Sensin'de 5'li seride bütün güçler hazır.
 - Açık mod varken yıldız sayılmaz. Atölye bölümlerinde seri ve sandık yoktur.
+
+## Karakter yenilemesi (4.1)
+- `www/js/karakter.js`: `kumasMat` pikselli kumaş dokusu, kenar ışığı, parlayan göz, metal ışıltısı ve göz kırpmayı verir. Kutunun 9. değeri türüdür: `ISIK`, `GOZ`, `METAL`.
+- `uzuv` dirsekli kol ve dizli bacak, `pelerin` savrulan pelerin üretir. Uzaktaki karakterlerin kolu bacağı tek parça çizilir.
+- Ana karakterin tasarımı videolardaki gibi kalır; yalnız ayrıntısı arttı. Hiçhan ve Gece Kralı da videodaki hallerine bağlıdır.

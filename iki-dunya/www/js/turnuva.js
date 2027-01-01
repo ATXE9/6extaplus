@@ -1,7 +1,7 @@
 // Büyük Turnuva: 30'ar kişilik iki takım, her tur başka bir mini oyun. Elenenler çıkar, hayatta kalan son kişi birinci olur.
 import * as THREE from '../lib/three.module.min.js';
 import { GY, ZEMIN, blok, durakY } from './dunya.js';
-import { kalabalikGeo, bombaGeo, kutular } from './karakter.js';
+import { kalabalikGeo, kumasMat, bombaGeo, kutular } from './karakter.js';
 import { kuralBos } from './ozel.js';
 import { cal, evreAyar } from './ses.js';
 import { TIP } from './sakla.js';
@@ -227,7 +227,7 @@ export const turnuvaEkle = {
     hal.forEach((m, k) => { m.visible = this.oyunT === 'halka' && !!this.yaris; if (!m.visible) return; const h = this.halkaYer(this.yaris.i + k); m.position.set(h.x, h.y, h.z); m.rotation.y = Math.atan2(-h.nz, h.nx); m.scale.setScalar(h.r); m.material.color.setHex(k ? 0x6fd8f0 : 0xff9a3c); m.material.opacity = [1, .75, .5, .3][k]; });
   },
   kalabalikKur() {
-    const mt = new THREE.MeshLambertMaterial({ vertexColors: true }), hepsi = [], ins = (g, m, n) => { const q = new THREE.InstancedMesh(g, m, n); q.frustumCulled = false; q.count = 0; hepsi.push(q); this.sahne.add(q); return q; }, bmt = new THREE.MeshBasicMaterial({ vertexColors: true }), beyaz = new THREE.Color(1, 1, 1);
+    const mt = kumasMat(), hepsi = [], ins = (g, m, n) => { const q = new THREE.InstancedMesh(g, m, n); q.frustumCulled = false; q.count = 0; hepsi.push(q); this.sahne.add(q); return q; }, bmt = new THREE.MeshBasicMaterial({ vertexColors: true }), beyaz = new THREE.Color(1, 1, 1);
     const par = [0, 1].map(t => { const G = kalabalikGeo(t), o = {}; for (const k in G) { const c = k === 'kol' || k === 'bacak' ? 60 : 30; o[k] = ins(G[k], k === 'kanat' ? bmt : mt, c); if (k === 'govde' || k === 'kol') o[k].setColorAt(0, beyaz); } return o; }), bom = ins(bombaGeo(), bmt, 30), kri = ins(kutular([[0, 0, 0, .3, .5, .3, 0x74e8f0], [.2, -.1, .1, .2, .3, .2, 0x4cc4dc], [-.18, -.12, -.06, .2, .26, .2, 0xa6f6ff]]), bmt, 20);
     const ek = m => { m.frustumCulled = false; m.visible = false; this.sahne.add(m); return m; }, dG = new THREE.CylinderGeometry(1, 1, .5, 48, 1, true), dal = [0, 1, 2, 3].map(() => ek(new THREE.Mesh(dG, new THREE.MeshBasicMaterial({ color: 0xffd23f, transparent: true, opacity: .8, side: THREE.DoubleSide, fog: false })))), hG = new THREE.TorusGeometry(1, .08, 4, 14).rotateY(Math.PI / 2), hal = [0, 1, 2, 3].map(() => ek(new THREE.Mesh(hG, new THREE.MeshBasicMaterial({ fog: false, transparent: true })))); this.kalM = { par, bom, kri, dal, hal, hepsi };
   },

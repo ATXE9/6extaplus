@@ -17,7 +17,7 @@ const TAKIM = [0xffa63d, 0xff6fce];
 
 export class Oyun {
   constructor(sahne, kamera, arayuz) {
-    this.sahne = sahne; this.kamera = kamera; this.ui = arayuz; this.durum = 'menu'; this.zaman = 0; this.kural = { ...KURAL };
+    this.sahne = sahne; this.kamera = kamera; Model.kam = kamera.position; this.ui = arayuz; this.durum = 'menu'; this.zaman = 0; this.kural = { ...KURAL };
     this.gok = new Gokyuzu(sahne); this.dunya = new DunyaGoruntu(sahne);
     sahne.add(new THREE.HemisphereLight(0xffffff, 0xb0a0d0, 3.6)); const gunes = new THREE.DirectionalLight(0xfff0e0, 1.0); gunes.position.set(.4, 1, .6); sahne.add(gunes);
     this.v = []; this.mermi = []; this.alinan = []; this.dusen = []; this.kay = 300; this.sars = 0; this.yaw = Math.PI / 2; this.pitch = .16; this.tekrarYol = 0;
