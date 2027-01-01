@@ -41,7 +41,7 @@ export const GUCLER = {
 export const kuleEkle = {
   bkuleOz: () => ({ ad: 'Boss Kulesi', taban: 'kule', renk: 0, gok: 2, tema: 0, kanat: 0, hedef: 'dayan', liste: [], isaret: [] }),
   bkuleBasla(dk, benim) {
-    this.katTop = KAT[dk] || Math.max(2, dk); Object.assign(this, { kuralT: kuralBos(this.kural), kat: 0, gecilenKat: 0, hak: HAK[this.zor.ad], olduB: false, kg: {}, ciftV: 0, gecT: 0, vurS: 0 }); this.kayitYer = { x: 20.5, y: GY + 1, z: 32.5 };
+    this.katTop = KAT[dk] || Math.max(2, dk); Object.assign(this, { kuralT: kuralBos(this.kural), kat: 0, gecilenKat: 0, hak: HAK[this.zor.ad], olduB: false, kg: {}, ciftV: 0, gecT: 0, vurS: 0, sanKat: 0 }); this.kayitYer = { x: 20.5, y: GY + 1, z: 32.5 };
     this.oyuncu = this.ekle('oyuncu', 0, 20.5, 32.5, { y: GY + 1.05, kanatli: false }); this.oyuncu.silahlar = ['kilic', 'arbalet']; this.yaw = this.oyuncu.yon = Math.PI / 2; this.bakY = undefined;
     const l = karistir([...BOSS]), s = karistir((benim || []).map(bossTemiz)); this.katB = Array.from({ length: this.katTop }, (_, i) => i === this.katTop - 1 ? EFENDI : (i % 3 === 1 && s.length ? s.pop() : l[i % l.length])); this.katKur();
   },
@@ -51,14 +51,14 @@ export const kuleEkle = {
     for (const v of this.v) { Object.assign(v, { x: 20.5 - (v.oyuncu ? 0 : 2), y: GY + 1.05, z: 32.5 + (v.oyuncu ? 0 : (v.no % 2 ? 2 : -2)), vx: 0, vy: 0, vz: 0, ucus: false, savrul: null, dusman: null, yol: [], yolT: 0 }); if (v.can > 0) v.can = v.canMax; } o.koruma = 1.5; this.yaw = o.yon = Math.PI / 2; this.pitch = .16; this.bakY = undefined;
     const b = this.katB[i], sn = this.toplam / N, c = { ...b, vurus: .38 + p, ara: Math.min(3, 1 + Math.round(p * 2)), guc: kendi ? b.guc : b.guc.slice(0, 2 + Math.round(p * 4)) }, v = this.bossKur(c, 44.5, GY + 1.05 + (b.ucar ? 5 : 0), 32.5);
     v.can = v.canMax = sn * (12 + 18 * p) * { Kolay: .8, Normal: 1, Zor: 1.2 }[this.zor.ad]; v.uyan = true; v.ht = 2.5; this.kahraman = v; this.gecT = 0; for (const z of [20, 45]) { this.koyAlinan('can', 32.5, z + .5); this.alinan[this.alinan.length - 1].tek = true; }
-    evreAyar(i === N - 1 ? 3 : 2); this.ui.duyuru(`${this.kat}. kat: ${b.ad}`, 'bomba', 3);
+    this.katHasar = false; this.sanT = 0; evreAyar(i === N - 1 ? 3 : 2); this.ui.duyuru(`${this.kat}. kat: ${b.ad}`, 'bomba', 3);
   },
   kuleDost() { const n = this.v.filter(v => v.dost).length, v = this.ekle('biz', 0, 18.5, 30.5 + n * 4, { y: GY + 1.05, no: n + 1, silah: 'arbalet', dost: true, kanatli: false }); v.can = v.canMax = 110; },
   gucSec() {
     const olur = karistir(Object.keys(GUCLER).filter(k => { const q = GUCLER[k]; return (this.kg[k] || 0) < (q.enCok || 1) && (!q.olur || q.olur(this)); })), l = olur.slice(0, 3); if (this.kat === 1 && !l.some(k => k === 'balta' || k === 'tufek')) l[2] = Math.random() < .5 ? 'balta' : 'tufek';
     this.konus(`${this.kat}. kat bitti`, 'Bir güç seç. Sıradaki katta canın dolu başlarsın.', l.map(k => [GUCLER[k].ad + (this.kg[k] ? ` ${this.kg[k] + 1}` : ''), GUCLER[k].yazi]), i => { const k = l[i]; this.kg[k] = (this.kg[k] || 0) + 1; GUCLER[k].al?.(this); cal('seviye'); this.katKur(); });
   },
-  bkuleOldu(e) { if (e.dost) { e.dogus = 7; return; } e.sil = true; if (e.yar || !e.boss) return; this.bossOldu(e); this.yenilen++; this.gecilenKat = this.kat; this.kahraman = null; this.gecT = 1.8; const o = this.oyuncu; o.koruma = 3; },
+  bkuleOldu(e) { if (e.dost) { e.dogus = 7; return; } e.sil = true; if (e.yar || !e.boss) return; this.bossOldu(e); this.yenilen++; this.gecilenKat = this.kat; this.kahraman = null; this.gecT = 1.8; const o = this.oyuncu; o.koruma = 3; if (!this.katHasar) { this.ist.kusursuz++; o.canMax += 15; cal('seri6'); this.ui.duyuru('Kusursuz kat! Canın 15 arttı', 'bomba', 2.4); } },
   kuleVurdu(e) { if (this.kg.ates) { e.yanik = 3; } if (this.kg.buz && e.boss && ++this.vurS >= 8) { this.vurS = 0; e.don = .7 + this.kg.buz * .5; this.parla(e.x, e.y + 1.2, e.z, 0x9ff0ff, 22, 5); cal('kristal'); } },
   bkuleIsle(dt) {
     if (this.gecT > 0) { if ((this.gecT -= dt) <= 0) { if (this.kat >= this.katTop) this.modBitir(true, 'bkule'); else if (this.oyuncu.can > 0) this.gucSec(); else this.gecT = .2; } return; }

@@ -42,7 +42,8 @@ export const zeminEkle = {
   zeminCok(dt, g) { // basılan ve kendiliğinden düşen bloklar
     const A = AYAR[this.zor.ad]; if (g > .45 && this.uyZ !== this.turNo) { this.uyZ = this.turNo; evreAyar(3); this.ui.duyuru('Bloklar kendiliğinden de düşüyor!', 'uyari', 2.5); }
     if (g > .45) { const son = Math.min(this.hucre.length, Math.ceil(this.hucre.length * ((g - .45) / .5) ** 1.4)); for (; this.hucI < son; this.hucI++) this.catlat(...this.hucre[this.hucI], .8); }
-    for (const v of this.v) if (v.yerde && v.can > 0) { const y = Math.floor(v.y - .1); let x = Math.floor(v.x), z = Math.floor(v.z); if (!blok(x, y, z)) for (const [a, b] of [[.3, .3], [.3, -.3], [-.3, .3], [-.3, -.3]]) if (blok(Math.floor(v.x + a), y, Math.floor(v.z + b))) { x = Math.floor(v.x + a); z = Math.floor(v.z + b); break; } this.catlat(x, y, z, A.bekle * (v.oyuncu ? A.ben : 1) * (this.mod === 'turnuva' ? 1.7 : 1)); }
+    for (const v of this.v) if (v.tuyT > 0) for (const a of [-.35, .35]) for (const b of [-.35, .35]) this.catlak.delete(hu(Math.floor(v.x + a), Math.floor(v.y - .1), Math.floor(v.z + b))); // tüy, ayağının altındaki çatlağı onarır
+    for (const v of this.v) if (v.yerde && v.can > 0 && !(v.tuyT > 0)) { const y = Math.floor(v.y - .1); let x = Math.floor(v.x), z = Math.floor(v.z); if (!blok(x, y, z)) for (const [a, b] of [[.3, .3], [.3, -.3], [-.3, .3], [-.3, -.3]]) if (blok(Math.floor(v.x + a), y, Math.floor(v.z + b))) { x = Math.floor(v.x + a); z = Math.floor(v.z + b); break; } this.catlat(x, y, z, A.bekle * (v.oyuncu ? A.ben : 1) * (this.mod === 'turnuva' ? 1.7 : 1)); }
     this.catlakAdim(dt);
   },
   catlakAdim(dt) {

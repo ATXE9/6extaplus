@@ -158,7 +158,7 @@ export const modEkle = {
     if (this.dalgaNo < this.dalgaTop && (this.dalT -= dt) <= 0) this.yeniDalga(); if (this.gelen.length && (this.gelT -= dt) <= 0 && sag < 14) { this.gelT = .55; this.kusEkle(this.gelen.shift()); }
     for (const v of this.v) if (v.vurK && v.can > 0 && v.bekle <= 0) { v.bekle = this.zor.bekleme * 1.3; v.salla = .28; v.yon = Math.atan2(K.x - v.x, K.z - v.z); this.kristalHasar(K, this.zor.hasar * (v.gucK || 1)); if (this.durum !== 'mac') return; }
     if (this.patron?.can > 0) this.kristalHasar(K, dt * { Kolay: 1, Normal: 2, Zor: 3.5 }[this.zor.ad]); if (this.durum !== 'mac') return;
-    if (!sag && !this.gelen.length && !this.temiz && !this.patron) { this.temiz = true; if (this.dalgaNo >= this.dalgaTop) return this.kusatmaSon(true); this.kaynakAl(2); K.can = Math.min(K.canMax, K.can + 60); cal('seviye'); evreAyar(0); this.ui.duyuru(`${this.dalgaNo}. dalga püskürtüldü. Köyü güçlendir`, 'iyi', 3); }
+    if (!sag && !this.gelen.length && !this.temiz && !this.patron) { this.temiz = true; if (this.dalgaNo >= this.dalgaTop) return this.kusatmaSon(true); this.kaynakAl(2); K.can = Math.min(K.canMax, K.can + 60); cal('seviye'); evreAyar(0); this.ui.duyuru(`${this.dalgaNo}. dalga püskürtüldü. Köyü güçlendir`, 'iyi', 3); this.sanT = 99; }
   },
   kusatmaSon(k) { this.gecilen = k ? this.dalgaTop : Math.max(0, this.dalgaNo - 1); this.modBitir(k, 'kusatma'); },
 
@@ -294,6 +294,6 @@ export const modEkle = {
       if (g.tip === 'onar') { const a = this.alinan.filter(a => a.onar && a.yok <= 0).sort((a, b) => uz(a, o) - uz(b, o))[0]; if (a) it(a.x, a.y + 2, a.z, g.T.kir ? 'Kır' : 'Onar'); }
       if (g.tip === 'halka') { const h = this.halka.filter(h => !h.gecti).sort((a, b) => uz(a, o) - uz(b, o))[0]; if (h) it(h.x, h.y, h.z, 'Halka'); } if (g.tip === 'bul') { const b = g.kime.filter(v => v.bekler).sort((a, b) => uz(a, o) - uz(b, o))[0]; if (b) it(b.x, b.y + 2.6, b.z, 'Kayıp köylü'); if (g.kime.some(v => v.takip)) it(MERKEZ[0].x, GY + 4, MERKEZ[0].z, 'Meydan'); } if (g.kor) { if (uz(o, g.kor) > 5) it(g.kor.x, g.kor.y + 3, g.kor.z, KORAD[g.T.kor]); const s = this.v.filter(v => v.sui && v.can > 0).sort((a, b) => uz(a, g.kor) - uz(b, g.kor))[0]; if (s) l.push({ x: s.x, y: s.y + 2.6, z: s.z, r: P, ad: 'Düşman' }); }
       if (g.tip === 'dagit') for (const v of g.kime) it(v.x, v.y + 2.6, v.z, 'Köylü'); if (g.tip === 'oldur') { const m = this.v.filter(v => v.muhafiz && v.can > 0).sort((a, b) => uz(a, o) - uz(b, o))[0]; if (m) l.push({ x: m.x, y: m.y + 2.6, z: m.z, r: P, ad: 'Muhafız' }); } } }
-    const B = this.patron?.can > 0 ? ['Hiçhan', this.patron] : this.kahraman?.can > 0 ? [this.kahraman.ad, this.kahraman] : null; if (B) { r.bar = { ad: B[0], k: B[1].can / B[1].canMax }; if (uz(o, B[1]) > 14) l.unshift({ x: B[1].x, y: B[1].y + (B[1].patron ? 4.6 : 2.6 * (B[1].boyK || 1)), z: B[1].z, r: P, ad: B[0] }); } return r;
+    const B = this.patron?.can > 0 ? ['Hiçhan', this.patron] : this.kahraman?.can > 0 ? [this.kahraman.ad, this.kahraman] : null; if (B) { r.bar = { ad: B[0], k: B[1].can / B[1].canMax }; if (uz(o, B[1]) > 14) l.unshift({ x: B[1].x, y: B[1].y + (B[1].patron ? 4.6 : 2.6 * (B[1].boyK || 1)), z: B[1].z, r: P, ad: B[0] }); } this.saranHedef(l); return r;
   },
 };

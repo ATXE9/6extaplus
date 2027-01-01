@@ -44,7 +44,7 @@ export const hayatEkle = {
   },
   hayatYer(enAz, enCok, o = this.oyuncu) { for (let i = 0; i < 60; i++) { const x = rast(4, 60), z = rast(4, 60), y = durakY(x, z), D = Math.hypot(x - o.x, z - o.z); if (y >= GY - 1 && D > enAz && D < enCok && !carpar(x, y + .05, z, .35, 1.8)) return { x, y, z }; } return null; },
   hayatYemek() { const p = this.hayatYer(5, 40); if (!p) return; this.koyAlinan('can', p.x, p.z); const a = this.alinan[this.alinan.length - 1]; a.y = p.y; a.tek = true; },
-  hayatRenk() { const k = this.geceK; this.dunya.mat.color.setRGB(1 - .52 * k, 1 - .48 * k, 1 - .2 * k); },
+  hayatRenk() { const k = this.geceK, q = this.kizil ? k : 0; this.dunya.mat.color.setRGB(1 - (.52 - .3 * q) * k, 1 - (.48 + .1 * q) * k, 1 - (.2 + .28 * q) * k); },
 
   // ---------- kırma ve koyma ----------
   hayatHedef() { // nişandaki blok; nişan boşa bakıyorsa oyuncunun hemen önündeki blok
@@ -92,15 +92,15 @@ export const hayatEkle = {
     v.can = v.canMax = T.can * k * (1 + this.gunNo * .06); v.model.kok.scale.setScalar(v.boyK); this.parla(x, y + 1, z, 0x7a4fb0, 14, 4); return v;
   },
   geceListe() { // bu gece gelecekler
-    const g = this.gunNo, p = g / this.geceTop, n = Math.min(26, Math.round((this.zor.akin + 2 + g * 1.7) * Math.min(1.3, this.geceUz / 40))), l = []; for (let i = 0; i < n; i++) l.push(g >= 2 && i % 6 === 5 ? 'd' : (g >= 3 || p > .6) && i % 5 === 3 ? 'y' : (g >= 2 || p === 1) && i % 3 === 2 ? 'n' : 'g'); return l;
+    const g = this.gunNo, p = g / this.geceTop, n = Math.min(26, Math.round((this.zor.akin + 2 + g * 1.7) * (this.kizil ? 1.3 : 1) * Math.min(1.3, this.geceUz / 40))), l = []; for (let i = 0; i < n; i++) l.push(g >= 2 && i % 6 === 5 ? 'd' : (g >= 3 || p > .6) && i % 5 === 3 ? 'y' : (g >= 2 || p === 1) && i % 3 === 2 ? 'n' : 'g'); return l;
   },
   geceBas() {
-    this.gece = true; this.fazT = this.geceUz; this.gelecek = this.geceListe(); this.gelAra = this.geceUz * .7 / this.gelecek.length; this.gelT = 2; const son = this.gunNo === this.geceTop; evreAyar(son ? 3 : 2); cal('alarm');
-    this.ui.duyuru(son ? 'Son gece! Gece Kralı geliyor' : `${this.gunNo}. gece başladı. Gölgeler geliyor!`, 'uyari', 4); this.kralT = son ? Math.min(12, this.geceUz * .25) : 0;
+    this.gece = true; this.fazT = this.geceUz; this.kizil = this.gunNo % 3 === 2 && this.gunNo < this.geceTop; this.gelecek = this.geceListe(); this.gelAra = this.geceUz * .7 / this.gelecek.length; this.gelT = 2; const son = this.gunNo === this.geceTop; evreAyar(son ? 3 : 2); cal('alarm');
+    this.ui.duyuru(son ? 'Son gece! Gece Kralı geliyor' : this.kizil ? 'Kızıl ay! Daha çok gölge, iki kat kristal' : `${this.gunNo}. gece başladı. Gölgeler geliyor!`, 'uyari', 4); this.kralT = son ? Math.min(12, this.geceUz * .25) : 0;
   },
   safak() {
     for (const v of this.v) if (v.takim && v.can > 0) { v.sil = true; this.parla(v.x, v.y + 1, v.z, 0xffb35a, 16, 5); } this.mermi = this.mermi.filter(m => !m.takim); this.fuze = []; this.dusen = []; this.kahraman = null; this.dayanilan = this.gunNo; cal('seviye');
-    if (this.gunNo >= this.geceTop) return this.modBitir(true, 'hayat'); this.gece = false; this.gunNo++; this.fazT = this.gunUz; evreAyar(0); this.ui.duyuru('Güneş doğdu! Evini onar, yeni malzeme topla', 'iyi', 4); this.buyut(6, 4, 2); for (let i = 0; i < 2; i++) this.hayatYemek();
+    if (this.gunNo >= this.geceTop) return this.modBitir(true, 'hayat'); if (this.kizil) { this.kizil = false; this.sanT = 99; } this.gece = false; this.gunNo++; this.fazT = this.gunUz; evreAyar(0); this.ui.duyuru('Güneş doğdu! Evini onar, yeni malzeme topla', 'iyi', 4); this.buyut(6, 4, 2); for (let i = 0; i < 2; i++) this.hayatYemek();
   },
   buyut(a, t, k) { // sabahları ağaç, taş ve kristal yeniden çıkar
     const bos = (x, y, z, r) => { for (let i = -r; i <= r; i++) for (let j = -r; j <= r; j++) for (let q = 1; q < 5; q++) if (blok(x + i, y + q, z + j)) return false; return true; };
@@ -115,7 +115,7 @@ export const hayatEkle = {
     const key = q.join(), h = (this.kirH.get(key) || 0) + v.kir; if (h < (KIRC[blok(...q)] || 3)) return this.kirH.set(key, h); this.kirH.delete(key); if (blok(...q) === B.FENER) this.fenerler = this.fenerler.filter(f => f.x !== q[0] + .5 || f.y !== q[1] || f.z !== q[2] + .5); this.dunya.yaz(...q, 0); cal('carpma', D); v.takT = 1; v.yolT = 0;
     if (!(this.zaman - this.yikU < 12)) { this.yikU = this.zaman; this.ui.duyuru('Gölgeler duvarını yıkıyor!', 'uyari', 2.5); }
   },
-  hayatOldu(e) { e.sil = true; if (e.yar) return; if (e.boss) { this.bossOldu(e); if (e === this.kahraman) this.kahraman = null; this.canta.kristal += 5; } this.yenilen++; if (Math.random() < .2) { this.koyAlinan('can', e.x, e.z); const a = this.alinan[this.alinan.length - 1]; a.y = e.y; a.tek = true; } else if (Math.random() < .3 || e.ozel === 'd') { this.canta.kristal++; this.ui.duyuru('Gölgeden 1 kristal düştü', 'iyi', 1.4); } },
+  hayatOldu(e) { e.sil = true; if (e.yar) return; if (this.kizil && Math.random() < .5) this.canta.kristal++; if (e.boss) { this.bossOldu(e); if (e === this.kahraman) this.kahraman = null; this.canta.kristal += 5; } this.yenilen++; if (Math.random() < .2) { this.koyAlinan('can', e.x, e.z); const a = this.alinan[this.alinan.length - 1]; a.y = e.y; a.tek = true; } else if (Math.random() < .3 || e.ozel === 'd') { this.canta.kristal++; this.ui.duyuru('Gölgeden 1 kristal düştü', 'iyi', 1.4); } },
   hakAdim(son) { const o = this.oyuncu; if (o.can > 0) this.olduB = false; else if (!this.olduB) { this.olduB = true; if (--this.hak <= 0) { this.modBitir(false, son); return true; } this.ui.duyuru(this.hak === 1 ? 'Son hakkın kaldı!' : `${this.hak} hakkın kaldı`, 'uyari', 3); } return false; },
   hayatIsle(dt) {
     this.kalan = Math.max(0, this.kalan - dt); if (this.hakAdim('hayat')) return; this.fazT -= dt; const hk = this.gece ? 1 : sik(1 - this.fazT / Math.min(8, this.gunUz * .3), 0, .55), e = this.geceK; this.geceK += sik(hk - this.geceK, -dt * .5, dt * .3); if (e !== this.geceK) this.hayatRenk();

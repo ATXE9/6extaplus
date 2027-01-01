@@ -16,29 +16,29 @@ export const yarisEkle = {
   halkaBasla() {
     sarayMod(4); this.halkaP = null; this.sarayda = true; this.dunya.kur(); this.yA = YC[this.zor.ad]; for (const h of this.halka) h.t = 1e9; const [x, , z] = PARKUR[N - 1];
     const o = this.oyuncu = this.ekle('oyuncu', 0, 12.5, 32.5, { can: OYUNCU.can }); o.silahlar = ['kilic']; this.yaw = Math.PI / 2; this.pitch = .1;
-    this.yaris = { i: 0, puan: 0, seri: 0, enSeri: 0, gecilen: 0, kacan: 0, geri: 3.2, son: 4, bekle: 0, yerde: 0, d: null };
+    this.yaris = { i: 0, puan: 0, seri: 0, enSeri: 0, gecilen: 0, kacan: 0, geri: 3.2, son: 4, bekle: 0, yerde: 0, d: null, turbo: 0 };
     this.rakipler = ['lider', 'biz', 'rakip'].map((t, k) => { const v = this.ekle(t, 0, 12.5, [29.5, 35.5, 26.5][k], { no: k + 1, yarisci: true, oyuncu: false, ad: ['Başkan', 'Köylü', 'Çayırlı'][k], yol2: 0, hizK2: [1.06, .97, .88][k], ofs: [1.1, -1.1, 0][k] }); return v; });
     if (!this.yh) this.yh = [0, 1, 2, 3].map(() => { const m = new THREE.Mesh(new THREE.TorusGeometry(1, .1, 4, 12).rotateY(Math.PI / 2), new THREE.MeshBasicMaterial({ fog: false, transparent: true })); m.visible = false; this.sahne.add(m); return m; });
     evreAyar(1); this.ui.duyuru('En çok halkadan geçen kazanır. Hızlan basılıyken hızlanırsın', 'iyi', 3);
   },
   yarisYer() { // son geçilen halkadan havada yeniden başlat
     const Y = this.yaris, o = this.oyuncu, a = Y.i ? this.halkaYer(Y.i - 1) : { x: 14, y: 26, z: 32 }, b = this.halkaYer(Y.i); Object.assign(o, { x: a.x, y: a.y - .8, z: a.z, vx: 0, vy: 0, vz: 0, savrul: null, ucus: true, yerde: false, hizU: 15, kalk: 0, can: o.canMax }); o.model.kok.visible = true;
-    this.yaw = Math.atan2(b.x - o.x, b.z - o.z); this.pitch = .16 - Math.atan2(b.y - a.y, Math.hypot(b.x - a.x, b.z - a.z)); Y.d = null; Y.bekle = Y.yerde = 0; Y.seri = 0;
+    this.yaw = Math.atan2(b.x - o.x, b.z - o.z); this.pitch = .16 - Math.atan2(b.y - a.y, Math.hypot(b.x - a.x, b.z - a.z)); Y.d = null; Y.bekle = Y.yerde = Y.turbo = 0; Y.seri = 0;
   },
   yarisSira() { const b = this.yaris.gecilen; return 1 + this.rakipler.filter(v => Math.floor(v.yol2) > b).length; /* sıra, geçilen halka sayısına göre */ },
   halkaIsle(dt) {
     const Y = this.yaris, o = this.oyuncu; giris.vur = giris.vurBas = giris.fuzeBas = giris.bombaBas = false;
     if (Y.geri > 0) { Y.geri -= dt; o.x = 12.5; o.z = 32.5; o.vx = o.vz = 0; const s = Math.ceil(Y.geri); if (s < Y.son && s > 0 && s < 4) { Y.son = s; cal('ikaz'); this.ui.duyuru(String(s), 'bomba', .8); } if (Y.geri <= 0) { cal('kilit'); this.ui.duyuru('Uç!', 'bomba', 1.2); o.y += .3; this.kanatAc(o, [1, 0]); o.hizU = 18; this.yaw = Math.PI / 2; this.pitch = 0; for (const v of this.rakipler) { v.ucus = true; v.yerde = false; } } return; }
-    for (const v of this.rakipler) this.yarisciAdim(v, dt);
+    for (const v of this.rakipler) this.yarisciAdim(v, dt); if (Y.turbo > 0) { Y.turbo -= dt; o.hizU = Math.min(UCUS.enCok, o.hizU + 14 * dt); if (Math.random() < dt * 30 && this.par.length < 200) this.par.push({ x: o.x, y: o.y + .8, z: o.z, vx: 0, vy: 1, vz: 0, t: .5, renk: Math.random() < .5 ? 0xffd23f : 0xff7a2a, b: .18 }); }
     if ((this.kalan -= dt) <= 0) { this.kalan = 0; this.sira = this.yarisSira(); return this.modBitir(this.sira === 1, 'halka'); }
     const s = Math.ceil(this.kalan); if (s === 10 && Y.on !== 10) { Y.on = 10; this.ui.duyuru('Son 10 saniye!', 'uyari', 1.6); }
     if (!o.ucus) Y.yerde += dt; else Y.yerde = 0; Y.bekle += dt; if (o.y < 3 || Y.yerde > 1.2 || o.can <= 0 || Y.bekle > 14) { this.ui.duyuru('Düştün! Son halkadan devam', 'uyari', 1.6); cal('dustu'); return this.yarisYer(); }
     const h = this.halkaYer(Y.i), dx = o.x - h.x, dy = o.y + .8 - h.y, dz = o.z - h.z, d = dx * h.nx + dz * h.nz, yan = dx * -h.nz + dz * h.nx, R = Math.hypot(yan, dy);
     if (Y.d !== null && Y.d < 0 && d >= 0 && R < 22) {
       Y.i++; Y.bekle = 0; Y.d = null; if (R < h.r + .3) {
-        Y.gecilen++; Y.seri++; Y.enSeri = Math.max(Y.enSeri, Y.seri); const k = Math.min(5, 1 + (Y.seri / 5 | 0)), tam = R < 1.1, p = ((h.altin ? 30 : 10) + (tam ? 5 : 0)) * k; Y.puan += p; o.hizU = Math.min(UCUS.enCok, o.hizU + (h.altin ? 14 : 6)); cal(h.altin ? 'seviye' : 'halka'); this.parla(h.x, h.y, h.z, h.altin ? 0xffd23f : 0x8ff6ff, h.altin ? 26 : 14, 7);
-        if (Y.i % N === 0) { this.ui.duyuru(`${Y.i / N + 1}. tur! Halkalar küçülüyor ve kayıyor`, 'bomba', 2.4); } else if (Y.seri % 5 === 0 && k <= 5 && Y.seri <= 20) this.ui.duyuru(`${Y.seri} halka üst üste! Puan x${k}`, 'iyi', 1.5); else if (tam || h.altin) this.ui.duyuru(h.altin ? `Altın halka! +${p}` : `Tam ortadan! +${p}`, 'iyi', .9);
-      } else { Y.kacan++; Y.seri = 0; cal('carpma'); this.ui.duyuru('Halkayı kaçırdın', 'uyari', 1); if (Y.i % N === 0) this.ui.duyuru(`${Y.i / N + 1}. tur`, 'bomba', 1.6); }
+        Y.gecilen++; Y.seri++; Y.enSeri = Math.max(Y.enSeri, Y.seri); const k = Math.min(5, 1 + (Y.seri / 5 | 0)), tam = R < 1.1, p = ((h.altin ? 30 : 10) + (tam ? 5 : 0)) * k * (Y.turbo > 0 ? 2 : 1); Y.puan += p; o.hizU = Math.min(UCUS.enCok, o.hizU + (h.altin ? 14 : 6)); cal(h.altin ? 'seviye' : 'halka'); this.parla(h.x, h.y, h.z, h.altin ? 0xffd23f : 0x8ff6ff, h.altin ? 26 : 14, 7);
+        if (Y.seri % 10 === 0) { Y.turbo = 7; cal('seri6'); this.ui.duyuru(`${Y.seri} halka üst üste! Turbo, puanlar iki kat`, 'bomba', 2); } else if (Y.i % N === 0) { this.ui.duyuru(`${Y.i / N + 1}. tur! Halkalar küçülüyor ve kayıyor`, 'bomba', 2.4); } else if (Y.seri % 5 === 0 && k <= 5 && Y.seri <= 20) this.ui.duyuru(`${Y.seri} halka üst üste! Puan x${k}`, 'iyi', 1.5); else if (tam || h.altin) this.ui.duyuru(h.altin ? `Altın halka! +${p}` : `Tam ortadan! +${p}`, 'iyi', .9);
+      } else { Y.kacan++; Y.seri = 0; Y.turbo = 0; cal('carpma'); this.ui.duyuru('Halkayı kaçırdın', 'uyari', 1); if (Y.i % N === 0) this.ui.duyuru(`${Y.i / N + 1}. tur`, 'bomba', 1.6); }
     } else Y.d = d;
   },
   yarisciAdim(v, dt) { // rakip: halkalar arasında yumuşak bir eğri üstünde uçar

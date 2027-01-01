@@ -41,6 +41,7 @@ const E = {
   bombaAl: t => { nota(180, t, .25, 'sawtooth', .25, efektG, 360); nota(540, t + .16, .2, 'triangle', .3, efektG); }, bombaDus: t => { nota(140, t, .3, 'sine', .7, efektG, 50); hisirti(t, .15, .4, 500, efektG); },
   tik: t => nota(1500, t, .06, 'square', .2, efektG), alarm: t => { nota(700, t, .22, 'square', .16, efektG); nota(520, t + .24, .26, 'square', .16, efektG); },
   cozuldu: t => [880, 660, 990].forEach((f, i) => nota(f, t + i * .1, .16, 'triangle', .35, efektG)), sarsinti: t => { hisirti(t, 1.6, .8, 130, efektG); nota(48, t, 1.4, 'sine', .5, efektG, 34); },
+  seri1: t => nota(523, t, .12, 'triangle', .3, efektG), seri2: t => nota(659, t, .12, 'triangle', .3, efektG), seri3: t => nota(784, t, .14, 'triangle', .32, efektG), seri4: t => { nota(880, t, .1, 'triangle', .3, efektG); nota(1175, t + .07, .16, 'triangle', .3, efektG); }, seri5: t => { nota(988, t, .1, 'triangle', .3, efektG); nota(1319, t + .07, .18, 'triangle', .3, efektG); }, seri6: t => { nota(1175, t, .1, 'triangle', .3, efektG); nota(1568, t + .07, .2, 'triangle', .3, efektG); },
   carpma: t => { hisirti(t, .3, .5, 420, efektG); nota(90, t, .22, 'sine', .5, efektG, 40); }, cekic: t => nota(1900, t, .06, 'triangle', .1, efektG, 1300), patla: t => { hisirti(t, 1.4, 1, 700, efektG); nota(110, t, 1.1, 'sine', .9, efektG, 28); }, dugme: t => nota(520, t, .06, 'triangle', .25, efektG),
 };
 export const cal = (ad, uz = 0) => { if (A?.state === 'running' && uz < 26) { try { E[ad]?.(A.currentTime); } catch {} } };

@@ -80,3 +80,9 @@ Atölye'nin iki yeni sekmesi. Seçenekler, kayıt denetimi ve boss davranışı:
 - Ana hikâyenin yedinci bölümü, Hikâyeler ekranından açılır (`gkral`). `www/js/gece.js`: üç fener, avluda üç güneş parçası, sahte taht. Harita `dunya.js` içinde `kaleKur`.
 - Süre gölge sayısını ve Gece Kralı'nın canını, zorluk vuruş gücünü belirler. Düşünce o kısımdan, savaşta Gece Kralı canının %6'sını geri alır.
 - Geliş animasyonu `www/videos/gece_kral.mp4` (3.1). Son, oyunun içinde güneşin doğuşuyla biter, videosu yoktur.
+
+## Grafik ve oynanış yenilemesi (4.0)
+- `www/js/grafik.js`: bloklara pişen güneş gölgesi, sallanan çim, bulut, güneş, fener halesi. Ayarlar'da Grafik: Düşük, Orta, Yüksek. Parlama süzgeci yalnız Yüksek'te.
+- `www/js/saran.js`: vuruş serisi, öfke/hız/kalkan, gökten inen sandık, turnuva ve Zemin Çöküyor'da güç kutusu, saklambaçta cesaret puanı, 45 yıldız, rütbeler ve izler. Yeni hedef eklemek için `YILDIZ` listesine bak.
+- Moda özel: Hayatta Kalma'da kızıl ay, Boss Kulesi'nde kusursuz kat, Halka Yarışı'nda turbo, Hiçhan Sensin'de 5'li seride bütün güçler hazır.
+- Açık mod varken yıldız sayılmaz. Atölye bölümlerinde seri ve sandık yoktur.
