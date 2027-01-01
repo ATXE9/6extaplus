@@ -1,0 +1,11 @@
+/* Yalnız sitede: tam ekran düğmesi, bilgisayar tuşları */
+#bTam{background:#1d1038c8}
+#cevir button{min-width:180px}
+#tuslar{display:none}
+@media (hover:hover) and (pointer:fine){
+  body.fare #joy{display:none}
+  body.fare .dug::after{content:attr(data-tus);position:absolute;top:-8px;right:-4px;background:#1d1038;color:var(--krem);font-size:13px;line-height:1;padding:4px 7px;border-radius:4px}
+  body.fare .dug:not(#bBomba){overflow:visible}body.fare #bBomba::after{top:0;right:0}
+  #tuslar{display:block;margin:0 0 4px}
+  #nasil .iki ul:first-child li:nth-child(-n+3){display:none}
+}

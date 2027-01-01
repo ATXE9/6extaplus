@@ -90,4 +90,9 @@ Atölye'nin iki yeni sekmesi. Seçenekler, kayıt denetimi ve boss davranışı:
 ## Karakter yenilemesi (4.1)
 - `www/js/karakter.js`: `kumasMat` pikselli kumaş dokusu, kenar ışığı, parlayan göz, metal ışıltısı ve göz kırpmayı verir. Kutunun 9. değeri türüdür: `ISIK`, `GOZ`, `METAL`.
 - `uzuv` dirsekli kol ve dizli bacak, `pelerin` savrulan pelerin üretir. Uzaktaki karakterlerin kolu bacağı tek parça çizilir.
+- 4.2: `sade` küçük ayrıntıları ayıklar, doku yumuşatıldı, tek parça çizim daha yakından başlar.
 - Ana karakterin tasarımı videolardaki gibi kalır; yalnız ayrıntısı arttı. Hiçhan ve Gece Kralı da videodaki hallerine bağlıdır.
+
+## Site (tarayıcı sürümü)
+- Her sürüm hem APK hem site olarak verilir.
+- `./site-yap.sh` oyunu `cikti/site` içine kurar. `www/` aynen kullanılır, üstüne `site/` içindeki tam ekran düğmesi ve klavye, fare desteği eklenir.
