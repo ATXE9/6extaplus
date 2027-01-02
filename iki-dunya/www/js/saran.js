@@ -6,7 +6,7 @@ import { kutular } from './karakter.js';
 import { cal } from './ses.js';
 
 const rast = (a, b) => a + Math.random() * (b - a), uz = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), sec = l => l[Math.random() * l.length | 0];
-const SAVAS = new Set(['klasik', 'kusatma', 'hichan', 'hayat', 'bkule', 'gkral', 'lider']), SANDIK = new Set(['klasik', 'kusatma', 'hayat', 'bkule']);
+const SAVAS = new Set(['klasik', 'kusatma', 'hichan', 'hayat', 'bkule', 'gkral', 'lider', 'meydan', 'karanlik']), SANDIK = new Set(['klasik', 'kusatma', 'hayat', 'bkule', 'meydan']);
 const KUTU = { zemin: ['tuy'], itis: ['hiz', 'agir', 'agir'], bomba: ['hiz'], kristal: ['hiz', 'agir'], boss: ['kalp'], gece: ['hiz'], tsavas: ['hiz', 'agir'], tkusat: ['agir', 'hiz'], thic: ['hiz'], tlider: ['hiz'] };
 const KAD = { hiz: 'Hız! Rüzgâr gibi koş', agir: 'Ağırlık! Seni kimse itemez', tuy: 'Tüy! Bastığın blok düşmez', kalp: 'Bir can daha kazandın' };
 export const SERI_SURE = 5;
@@ -18,6 +18,8 @@ export const YILDIZ = {
   klasik: [['Kazan', kaz], ['5\'li seri yap', g => g.ist.enSeri >= 5], ['Zor\'da kazan', kazZor]],
   kusatma: [['Köyü kurtar', kaz], ['8\'li seri yap', g => g.ist.enSeri >= 8], ['Zor\'da kurtar', kazZor]],
   hichan: [['İki kristali de kır', kaz], ['Sürenin üçte biri kala bitir', (g, k) => k && g.kalan >= g.toplam / 3], ['Zor\'da bitir', kazZor]],
+  meydan: [['Savaşı kazan', kaz], ['Üç bayrağı aynı anda tut', g => g.bayS > 0], ['Zor\'da kazan', kazZor]],
+  karanlik: [['Bütün fenerleri söndür', kaz], ['Aynı anda 5 gölge askerin olsun', g => g.golgeEn >= 5], ['Zor\'da bitir', kazZor]],
   hayat: [['Son geceye dayan', kaz], ['Hiç düşmeden dayan', (g, k) => k && !g.ist.dus], ['Zor\'da dayan', kazZor]],
   bkule: [['Tepeye çık', kaz], ['Bir katı hasar almadan geç', g => g.ist.kusursuz > 0], ['Zor\'da tepeye çık', kazZor]],
   zemin: [['Bir turda son kalan ol', g => g.turKaz > 0], ['Şampiyon ol', kaz], ['Zor\'da şampiyon ol', kazZor]],
@@ -32,12 +34,13 @@ export const rutbe = n => RUTBE.filter(r => r[0] <= n).at(-1)[1];
 
 export const saranEkle = {
   saranSifir() { this.ist = { enSeri: 0, dus: 0, sandik: 0, kusursuz: 0, cesur: 0, oldurme: 0 }; this.seri = 0; this.seriT = 0; this.buf = { ofke: 0, hiz: 0, kalkan: 0 }; this.temizK = kuralBos(this.kural); this.sanT = 0; this.gk = null; this.gkT = 5; this.cesT = 0; this.cesB = false; this.bulT = 0; this.bulS = 0; this.kizil = false; if (this.gkM) this.gkM.visible = false; },
+  ozGuc() { return this.mod === 'hichan' || this.mod === 'meydan' || this.mod === 'karanlik'; }, // üç düğmesi kendine özel olan modlar
   savasta() { return SAVAS.has(this.mod); },
   // ---- vuruş serisi ----
   seriArt(e) {
     if (!this.savasta() || e.oyuncu) return; this.ist.oldurme++; this.seri++; this.seriT = SERI_SURE; this.ist.enSeri = Math.max(this.ist.enSeri, this.seri); const n = this.seri, o = this.oyuncu; if (n < 2) return; cal('seri' + Math.min(6, n - 1));
     if (n === 3) { o.can = Math.min(o.canMax, o.can + 15); this.ui.duyuru('3\'lü seri! +15 can', 'iyi', 1.4); }
-    else if (n === 5) { this.bufVer('ofke', 7); if (this.mod === 'hichan') { this.guc.cek = this.guc.yag = this.guc.dar = 0; } this.ui.duyuru(this.mod === 'hichan' ? '5\'li seri! Öfke, bütün güçlerin hazır' : '5\'li seri! Öfkelendin, çok sert vuruyorsun', 'bomba', 2); }
+    else if (n === 5) { this.bufVer('ofke', 7); if (this.ozGuc() && this.guc && this.mod !== 'meydan') { for (const k in this.guc) this.guc[k] = 0; } this.ui.duyuru(this.ozGuc() && this.mod !== 'meydan' ? '5\'li seri! Öfke, bütün güçlerin hazır' : '5\'li seri! Öfkelendin, çok sert vuruyorsun', 'bomba', 2); }
     else if (n === 8) { this.bufVer('kalkan', 40); this.ui.duyuru('8\'li seri! Kalkan kazandın', 'bomba', 2); }
     else if (n > 8 && n % 4 === 0) { this.bufVer('ofke', 7); o.can = Math.min(o.canMax, o.can + 15); this.ui.duyuru(`${n}'${[0, 0, 'li', 0, 'lü', 0, 'lı', 0, 'li', 0][n % 10] || { 10: 'lu', 20: 'li', 30: 'lu', 40: 'lı' }[n % 50] || 'lı'} seri! Durdurulamıyorsun`, 'bomba', 2); }
   },
@@ -52,7 +55,7 @@ export const saranEkle = {
     this.koyAlinan('sandik', q.x, q.z); const a = this.alinan[this.alinan.length - 1]; a.y0 = q.y || a.y; a.y = a.y0 + 18; a.sandik = true; this.ui.duyuru('Gökten sandık iniyor!', 'iyi', 2); cal('ikaz'); return true;
   },
   sandikAl(a) {
-    a.yok = Infinity; this.ist.sandik++; cal('seviye'); this.parla(a.x, a.y + .6, a.z, 0xffd23f, 30, 7, .22); const k = this.mod, l = ['ofke', 'hiz', 'kalkan']; if (k !== 'bkule') l.push('kaynak'); const s = sec(l);
+    a.yok = Infinity; this.ist.sandik++; cal('seviye'); this.parla(a.x, a.y + .6, a.z, 0xffd23f, 30, 7, .22); const k = this.mod, l = ['ofke', 'hiz', 'kalkan']; if (k !== 'bkule' && k !== 'meydan') l.push('kaynak'); const s = sec(l);
     if (s === 'kaynak') { if (k === 'hayat') { this.canta.odun += 6; this.canta.tas += 6; this.canta.kristal += 3; } else this.kaynakAl(4); this.ui.duyuru(k === 'hayat' ? 'Sandık: 6 odun, 6 taş, 3 kristal' : 'Sandık: 4 kaynak', 'bomba', 2); return; }
     this.bufVer(s, { ofke: 10, hiz: 12, kalkan: 50 }[s]); this.ui.duyuru({ ofke: 'Sandık: Öfke! Çok sert vuruyorsun', hiz: 'Sandık: Hız! Rüzgâr gibi koş', kalkan: 'Sandık: Kalkan! 50 hasarı durdurur' }[s], 'bomba', 2);
   },

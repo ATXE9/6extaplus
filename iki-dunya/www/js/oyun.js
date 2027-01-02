@@ -13,7 +13,7 @@ const uz2 = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), rast = (a, b) => a + Mat
 const yumus = k => k * k * (3 - 2 * k), acilas = (a, b, k) => { let d = (b - a) % 6.28319; if (d > 3.14159) d -= 6.28319; if (d < -3.14159) d += 6.28319; return a + d * k; };
 let sarayda = false; const bolge = x => sarayda ? 0 : x < ADA0 + 1 ? 0 : x > ADA1 - 1 ? 1 : 2; // 2: uzay
 const KULE_YERI = [[[49, 28], [49, 36], [34, 25]], [[174, 28], [174, 36]]];
-const TAKIM = [0xffa63d, 0xff6fce];
+const TAKIM = [0xffa63d, 0xff6fce, 0xff5f7a];
 
 export class Oyun {
   constructor(sahne, kamera, arayuz) {
@@ -236,6 +236,7 @@ export class Oyun {
     if (this.mod === 'zemin') return this.zeminIt(e, kim); if (this.mod === 'turnuva') return this.turIt(e, kim);
     if (e.can <= 0 || e.koruma > 0 || e.takla > 0 || this.durum !== 'mac') return;
     if (e.kalkan > 0 && kim) { const a = Math.atan2(kim.x - e.x, kim.z - e.z) - e.yon; if (Math.cos(a) > .25) { e.kalkan -= h; this.parla(e.x + Math.sin(e.yon) * .6, e.y + 1, e.z + Math.cos(e.yon) * .6, 0xe2d6c4, 5, 3); cal('cekic', uz2(e, this.oyuncu)); if (e.kalkan <= 0) { e.model.kalkan(false); e.bekle = 1.2; cal('carpma'); this.parla(e.x, e.y + 1, e.z, 0xff3b4e, 12, 5); } return; } } // kalkan önden korur, yeterince vurulunca kırılır
+    if (this.mod === 'meydan') h = this.meydanCarp(e, h, kim); else if (this.mod === 'karanlik') h = this.karanlikCarp(e, h, kim);
     if (e.patron || e.boss) h *= e.hal === 'yorgun' ? 1.5 : 1;
     const K = this.kural; if (e.oyuncu) h *= K.dusHasar / K.can; else if (e.takim) { h *= (kim?.oyuncu ? K.hasar : 1) / K.dusCan; if (K.canCal && kim?.oyuncu && kim.can > 0) kim.can = Math.min(kim.canMax, kim.can + h * .2); } if (h <= 0 || (h = this.bufHasar(e, h, kim)) <= 0) return;
     if (this.mod === 'bkule' && kim?.oyuncu && e.takim) this.kuleVurdu(e); e.can -= h; e.isabet = .14; if (kim?.oyuncu && e.takim) this.ui.vurdun?.(e, h, e.can <= 0); e.sonHasar = 0; const u = uz2(e, this.oyuncu); cal(e.oyuncu ? 'yandim' : 'vur', u); if (e.oyuncu) { this.sars = Math.max(this.sars, .25); this.ui.vuruldu(); }
@@ -370,7 +371,7 @@ export class Oyun {
     if (Math.random() < dt * 14) this.par.length < 200 && this.par.push({ x: v.x, y: v.y + .8, z: v.z, vx: 0, vy: 1, vz: 0, t: .45, renk: TAKIM[v.takim], b: .14 });
   }
   git(v, x, z, hiz, dt, y) {
-    if (!v.ucus && !v.yerde && durakY(v.x, v.z) < 0 && v.y < GY + .5 && !v.ozel) this.kanatAc(v); // boşluğa düşen bot kanat açar
+    if (!v.ucus && !v.yerde && durakY(v.x, v.z) < 0 && v.y < GY + .5 && !v.ozel && !v.er) this.kanatAc(v); // boşluğa düşen bot kanat açar
     if (v.ucus) return this.ucGit(v, x, z, hiz, dt, y);
     const b0 = bolge(v.x); if (this.evre >= 1 && (bolge(x) !== b0 || (y !== undefined && durakY(x, z) < 0))) { const p = PIST[b0 === 2 ? v.takim : b0]; if (uz2(v, p) < 2.2 && v.yerde) { this.kanatAc(v); return this.ucGit(v, x, z, hiz, dt, y); } x = p.x; z = p.z; }
     v.yolT -= dt; const uzak = !v.yh || Math.hypot(v.yh[0] - x, v.yh[1] - z) > 1.5;
@@ -406,7 +407,7 @@ export class Oyun {
     for (const p of this.par) { p.t -= dt; p.vy -= 14 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; } this.par = this.par.filter(p => p.t > 0); this.pi.count = this.par.length;
     this.par.forEach((p, i) => { const s = p.b * Math.min(1, p.t * 4); this.pi.setMatrixAt(i, M.compose(P.set(this.gx(p.x), p.y, p.z), Q, S.set(s, s, s))); this.pi.setColorAt(i, C.setHex(p.renk)); }); if (this.par.length) { this.pi.instanceMatrix.needsUpdate = true; this.pi.instanceColor.needsUpdate = true; }
     this.di.count = this.hi.count = this.dusen.length; this.dusen.forEach((d, i) => { const k = this.gx(d.x) - d.x; Q.setFromEuler(E_.set(t * 3 + d.d, t * 2, 0)); this.di.setMatrixAt(i, M.compose(P.set(d.x + k, d.y, d.z), Q, S.set(1, 1, 1))); Q.identity(); const s = sik(1.6 - (d.y - d.h) / 30, .5, 1.3); this.hi.setMatrixAt(i, M.compose(P.set(d.x + k, d.h + .08, d.z), Q, S.set(s, 1, s))); }); this.di.instanceMatrix.needsUpdate = this.hi.instanceMatrix.needsUpdate = true;
-    this.kameraAdim(dt, menu); this.gok.kizil = (this.gok.kizil || 0) + ((this.kizil && !menu ? this.geceK : 0) - (this.gok.kizil || 0)) * Math.min(1, dt * 2); this.gok.guncelle(this.kamera, menu ? .5 : il, t, menu ? 0 : this.mod === 'hayat' || this.mod === 'gkral' ? this.geceK : sarayda ? 0 : uzayK(this.oyuncu.x)); this.hayatGorsel(); this.zeminGorsel(dt); this.saklaGorsel(); this.turnuvaGorsel(dt); this.saranGorsel(dt);
+    this.kameraAdim(dt, menu); this.gok.kizil = (this.gok.kizil || 0) + ((this.kizil && !menu ? this.geceK : 0) - (this.gok.kizil || 0)) * Math.min(1, dt * 2); this.gok.guncelle(this.kamera, menu ? .5 : il, t, menu ? 0 : this.mod === 'hayat' || this.mod === 'gkral' || this.mod === 'karanlik' ? this.geceK : sarayda ? 0 : uzayK(this.oyuncu.x)); this.hayatGorsel(); this.zeminGorsel(dt); this.saklaGorsel(); this.turnuvaGorsel(dt); this.meydanGorsel(dt); this.saranGorsel(dt);
   }
   kameraAdim(dt, menu) {
     if (this.durum === 'kur') return this.kurKamera();
@@ -417,7 +418,7 @@ export class Oyun {
     if (menu) { const a = Math.sin(this.zaman * .12) * .1, o = this.oyuncu; o.x = 50.6; o.z = 32.6; o.y = GY + 1; o.yon = -1.75; c.position.set(47.4 + a * 2, 16.7 + a * .4, 32.6 + a * 4); c.lookAt(60, 18.6, 27.6); return; }
     const o = this.oyuncu, kx = this.gx(o.x) - o.x, fv = 62 + (o.ucus ? sik((o.hizU - 10) * 1.1, 0, 20) : 0); if (Math.abs(c.fov - fv) > .1) { c.fov += (fv - c.fov) * (1 - Math.exp(-dt * 4)); c.updateProjectionMatrix(); } const sx = -Math.cos(this.yaw) * .55, sz = Math.sin(this.yaw) * .55, hx = o.x + sx, hy = o.y + 1.75 + (o.boy || 0), hz = o.z + sz, cp = Math.cos(this.pitch), d = [-Math.sin(this.yaw) * cp, Math.sin(this.pitch), -Math.cos(this.yaw) * cp];
     let D = .4; const enU = 5.4 + (o.boy || 0) * 2; while (D < enU && !carpar(hx + d[0] * D, hy + d[1] * D - .15, hz + d[2] * D, .18, .3)) D += .15; D = Math.max(.4, D - .15); this.kamUz = D < this.kamUz ? D : this.kamUz + (D - this.kamUz) * (1 - Math.exp(-dt * 6));
-    if (o.can > 0) { this.bakY = this.bakY === undefined || Math.abs(this.bakY - hy) > 4 ? hy : this.bakY + (hy - this.bakY) * (1 - Math.exp(-dt * (o.ucus ? 40 : 14))); c.position.set(hx + kx + d[0] * this.kamUz, this.bakY + d[1] * this.kamUz, hz + d[2] * this.kamUz); o.model.kok.visible = this.kamUz > 1; }
+    if (o.can > 0) { this.bakY = this.bakY === undefined || Math.abs(this.bakY - hy) > 4 ? hy : this.bakY + (hy - this.bakY) * (1 - Math.exp(-dt * (o.ucus ? 40 : 14))); c.position.set(hx + kx + d[0] * this.kamUz, this.bakY + d[1] * this.kamUz, hz + d[2] * this.kamUz); o.model.kok.visible = this.kamUz > 1 + (o.boy || 0) * 2; }
     if (this.sars > 0) { const s = this.sars * this.sars * .22; c.position.x += rast(-s, s); c.position.y += rast(-s, s); c.position.z += rast(-s, s); }
     c.lookAt(c.position.x - d[0], c.position.y - d[1], c.position.z - d[2]);
   }

@@ -44,4 +44,5 @@ const E = {
   seri1: t => nota(523, t, .12, 'triangle', .3, efektG), seri2: t => nota(659, t, .12, 'triangle', .3, efektG), seri3: t => nota(784, t, .14, 'triangle', .32, efektG), seri4: t => { nota(880, t, .1, 'triangle', .3, efektG); nota(1175, t + .07, .16, 'triangle', .3, efektG); }, seri5: t => { nota(988, t, .1, 'triangle', .3, efektG); nota(1319, t + .07, .18, 'triangle', .3, efektG); }, seri6: t => { nota(1175, t, .1, 'triangle', .3, efektG); nota(1568, t + .07, .2, 'triangle', .3, efektG); },
   carpma: t => { hisirti(t, .3, .5, 420, efektG); nota(90, t, .22, 'sine', .5, efektG, 40); }, cekic: t => nota(1900, t, .06, 'triangle', .1, efektG, 1300), patla: t => { hisirti(t, 1.4, 1, 700, efektG); nota(110, t, 1.1, 'sine', .9, efektG, 28); }, dugme: t => nota(520, t, .06, 'triangle', .25, efektG),
 };
-export const cal = (ad, uz = 0) => { if (A?.state === 'running' && uz < 26) { try { E[ad]?.(A.currentTime); } catch {} } };
+const sonCal = {}; // aynı ses kalabalıkta üst üste binmesin
+export const cal = (ad, uz = 0) => { if (A?.state === 'running' && uz < 26) { if (uz > 0) { const t = A.currentTime; if (t - (sonCal[ad] ?? -9) < .05 + uz * .015) return; sonCal[ad] = t; } try { E[ad]?.(A.currentTime); } catch {} } };

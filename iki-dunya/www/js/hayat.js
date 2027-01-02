@@ -9,7 +9,7 @@ import { giris } from './kontrol.js';
 
 const uz = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), rast = (a, b) => a + Math.random() * (b - a), sik = (v, a, b) => Math.max(a, Math.min(b, v)), B = BLOK;
 const GECE = { 1: 1, 2: 1, 3: 2, 5: 3, 10: 5, 15: 7, 20: 9 }; // seçilen dakikaya göre gece sayısı
-export const YENI = ['hayat', 'bkule', 'zemin', 'sakla', 'turnuva', 'gkral'];
+export const YENI = ['hayat', 'bkule', 'zemin', 'sakla', 'turnuva', 'gkral', 'meydan', 'karanlik'];
 export const saat = s => { const k = Math.ceil(s); return `${k / 60 | 0}:${String(k % 60).padStart(2, '0')}`; };
 export const HAK = { Kolay: 5, Normal: 3, Zor: 2 }, MALZEME = { odun: 'Odun', tas: 'Taş', toprak: 'Toprak', kristal: 'Kristal' };
 // Elde taşınıp konabilen bloklar
@@ -26,7 +26,7 @@ export const YAP = {
 const KIR = { [B.KUTUK]: [.6, 'odun', 1], [B.TAHTA]: [.4, 'odun', 1], [B.KAPI]: [.4, 'odun', 2], [B.FENER]: [.3, 'odun', 2], [B.TAS]: [.8, 'tas', 1], [B.KOR]: [1, 'kristal', 1], [B.TOPRAK]: [.35, 'toprak', 1], [B.CIM]: [.35, 'toprak', 1], [B.KUM]: [.3, 'toprak', 1] };
 const KIRC = { [B.TAS]: 7, [B.KAPI]: 6, [B.KOR]: 7, [B.TAHTA]: 4, [B.KUTUK]: 4 }; // gölgelerin bloğu yıkması için gereken vuruş
 const G = (o) => bossTemiz({ renk: { giysi: '213', sus: '639', ten: '112', goz: 'f7f' }, yuz: 'iki', govde: 'sade', guc: [], ...o });
-const TUR = {
+export const TUR = {
   g: { gor: G({ kafa: 'bos' }), silah: 'pala', can: 38, gucK: .8, boy: .95 },
   n: { gor: G({ kafa: 'kukuleta', yuz: 'tek', govde: 'cuppe', renk: { giysi: '134', sus: '29a', ten: '112', goz: '7ff' } }), silah: 'arbalet', can: 32, gucK: .7, boy: .95 },
   d: { gor: G({ kafa: 'boynuz', yuz: 'dis', govde: 'kemik', renk: { giysi: '312', sus: 'a44', ten: '223', goz: 'f64' } }), silah: 'pala', can: 130, gucK: 1.5, boy: 1.45, kir: 2.5 },

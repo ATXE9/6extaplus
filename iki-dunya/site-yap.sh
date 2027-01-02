@@ -12,7 +12,7 @@ def ed(a, b):
     global s
     assert s.count(a) == 1, a
     s = s.replace(a, b)
-ed('<title>İki Dünya</title>', '<title>İki Dünya</title>\n<meta name="claude:search" content="İki Dünya, tarayıcıda oynanan bloklu 3D savaş oyunu. Köyünü koru, bombayı öbür evrene uçur, Hiçhan ve Gece Kralı ile savaş. 15 oyun modu, hikâye bölümleri ve bölüm yapma atölyesi var. Telefonda dokunarak, bilgisayarda klavye ve fareyle oynanır.">')
+ed('<title>İki Dünya</title>', '<title>İki Dünya</title>\n<meta name="claude:search" content="İki Dünya, tarayıcıda oynanan bloklu 3D savaş oyunu. Köyünü koru, bombayı öbür evrene uçur, Hiçhan ve Gece Kralı ile savaş. 17 oyun modu, hikâye bölümleri ve bölüm yapma atölyesi var. Telefonda dokunarak, bilgisayarda klavye ve fareyle oynanır.">')
 ed('<link rel="stylesheet" href="stil.css">', '<link rel="stylesheet" href="stil.css">\n<link rel="stylesheet" href="site/site.css">')
 ed('<script type="module" src="js/ana.js"></script>', '<script type="module" src="js/ana.js"></script>\n<script type="module" src="site/site.js"></script>')
 open(p, 'w', encoding='utf-8').write(s)

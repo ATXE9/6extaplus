@@ -83,7 +83,7 @@ Atölye'nin iki yeni sekmesi. Seçenekler, kayıt denetimi ve boss davranışı:
 
 ## Grafik ve oynanış yenilemesi (4.0)
 - `www/js/grafik.js`: bloklara pişen güneş gölgesi, sallanan çim, bulut, güneş, fener halesi. Ayarlar'da Grafik: Düşük, Orta, Yüksek. Parlama süzgeci yalnız Yüksek'te.
-- `www/js/saran.js`: vuruş serisi, öfke/hız/kalkan, gökten inen sandık, turnuva ve Zemin Çöküyor'da güç kutusu, saklambaçta cesaret puanı, 45 yıldız, rütbeler ve izler. Yeni hedef eklemek için `YILDIZ` listesine bak.
+- `www/js/saran.js`: vuruş serisi, öfke/hız/kalkan, gökten inen sandık, turnuva ve Zemin Çöküyor'da güç kutusu, saklambaçta cesaret puanı, 51 yıldız, rütbeler ve izler. Yeni hedef eklemek için `YILDIZ` listesine bak.
 - Moda özel: Hayatta Kalma'da kızıl ay, Boss Kulesi'nde kusursuz kat, Halka Yarışı'nda turbo, Hiçhan Sensin'de 5'li seride bütün güçler hazır.
 - Açık mod varken yıldız sayılmaz. Atölye bölümlerinde seri ve sandık yoktur.
 
@@ -92,6 +92,11 @@ Atölye'nin iki yeni sekmesi. Seçenekler, kayıt denetimi ve boss davranışı:
 - `uzuv` dirsekli kol ve dizli bacak, `pelerin` savrulan pelerin üretir. Uzaktaki karakterlerin kolu bacağı tek parça çizilir.
 - 4.2: `sade` küçük ayrıntıları ayıklar, doku yumuşatıldı, tek parça çizim daha yakından başlar.
 - Ana karakterin tasarımı videolardaki gibi kalır; yalnız ayrıntısı arttı. Hiçhan ve Gece Kralı da videodaki hallerine bağlıdır.
+
+## Meydan Savaşı ve Gece Kralı Sensin (5.0)
+- `www/js/meydan.js` (`meydan`): 30'a 30, üç bayrak, üç emir (`EMIR`). Ordunun büyüklüğünü süre (`ORDU`), karşı tarafın gücünü zorluk (`MZ`) belirler. Bayrağı çok olan taraf karşı orduyu eritir. Yarıda `hicGel` ile üçüncü taraf olarak (`takim` 2) Hiçhan'ın muhafızları iner. Askerler toplu çizilir (`meydanGorsel`), harita `dunya.js` içinde `meydanKur`.
+- `www/js/geceben.js` (`karanlik`): oyuncu Gece Kralı. Fener ve gece sayısını süre (`FENER`, `GECE`), köylüleri zorluk (`GZ`) belirler. Söndürülen her fener güç ve daha çok gölge asker verir, fenerciler yeniden yakar.
+- İki modda füze, takla ve bomba düğmeleri emir ya da güç düğmesi olur (`ozGuc`, `ana.js` içinde `IKON`).
 
 ## Site (tarayıcı sürümü)
 - Her sürüm hem APK hem site olarak verilir.

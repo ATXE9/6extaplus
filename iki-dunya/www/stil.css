@@ -159,3 +159,12 @@ h2{font:700 28px/1 Piksel,monospace}
 @media(max-height:400px){#modSon .kutu{gap:8px;padding:14px 20px}#modSon p{font-size:15px;margin:0}#modlar button{gap:2px}}
 @media(max-height:350px){#seri{top:calc(var(--ust) + 70px);font-size:12px}#seri b{font-size:20px}#modSon .ana{min-height:42px;font-size:20px}#modSon button{min-height:38px}}
 #seri{background:#1d103880;border-radius:4px;padding:3px 9px 5px 7px}#seri b{font:700 19px/1.15 Rubik,sans-serif}#seri b,#seri span{text-shadow:none}
+
+/* 5.0: Meydan Savaşı ve Gece Kralı Sensin */
+.m-meydan #ray,.m-meydan #kay,.m-meydan #bombaD,.m-karanlik #ray,.m-karanlik #kay{display:none}
+.dug.sec{box-shadow:0 0 0 4px #ffd23f}.m-meydan .dug#bFuze{background:#c4472f}.m-meydan .dug#bTakla{background:#2f6fc0}.m-meydan .dug#bBomba{background:#b07a1a;color:#fff}.m-meydan #bBomba,.m-karanlik #bBomba{font-size:14px}
+.m-karanlik .dug#bFuze{background:#5a35a0}.m-karanlik .dug#bTakla{background:#241a4a}.m-karanlik .dug#bBomba{background:#8c1c5a;color:#fff}.m-karanlik #canD{background:#b98adf}.m-karanlik .dug{--k:1}
+#ordu{position:absolute;top:calc(var(--ust) + 38px);left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;font-weight:700;font-size:18px;line-height:1;text-shadow:0 2px 0 #1d1038}#ordu[hidden]{display:none}#ordu>b{min-width:38px;text-align:right;color:#ffb35a}#ordu>b.r{text-align:left;color:#c9a5ff}
+#ordu div{position:relative;width:min(26vw,230px);height:14px;background:#9a62e0;border:2px solid #1d1038;border-radius:3px;display:flex;justify-content:center;gap:10px}#ordu i{position:absolute;inset:0;background:#ffa63d;transform-origin:left;transition:transform .3s}#ordu u{position:relative;top:13px;width:11px;height:11px;border:2px solid #1d1038;background:#f4ead8}
+.m-meydan #duyuru,.m-karanlik #duyuru{top:calc(var(--ust) + 72px);font-size:14px;padding:4px 12px}
+#modlar{grid-template-columns:repeat(6,minmax(0,1fr))}@media(max-width:900px){#modlar button{padding:4px 6px}#modlar b{font-size:13px;letter-spacing:-.35px;white-space:nowrap}}@media(max-width:700px){#modlar b{font-size:10.8px}}@media(max-height:330px){#modlar button{gap:0;min-height:30px}#modlar{gap:3px}#ayar p{line-height:1.15}}

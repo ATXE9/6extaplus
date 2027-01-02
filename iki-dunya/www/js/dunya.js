@@ -201,9 +201,26 @@ function arenaKur(t) {
   for (const [a, b] of [[25, 25], [25, 38], [39, 25], [39, 38]]) for (let y = GY + 1; y < GY + 4; y++) for (let i = 0; i < 2; i++) for (let k = 0; k < 2; k++) koy(a + i, y, b + k, y === GY + 3 ? sus : sutun); // siper sütunları
 }
 
+// Meydan Savaşı: iki kamp, üç bayrak, ikisi birbirinin aynası olan engeller
+export const BAYRAK = [[32, 13], [32, 32], [32, 51]];
+function meydanKur() {
+  izgara.fill(0); const ic = (x, z) => { if (x < 1 || x > 62 || z < 3 || z > 60) return -1; const a = Math.min(x, 63 - x), b = Math.min(z - 2, 61 - z), k = Math.min(a, b) - gurultu(Math.min(x, 63 - x) / 4, z / 4, 61) * 2.6; return Math.hypot(Math.max(0, 7 - a), Math.max(0, 7 - b)) > 7 ? -1 : k; };
+  for (let x = 1; x < 63; x++) for (let z = 3; z < 61; z++) {
+    const k = ic(x, z); if (k < 0) continue; const R = Math.min(...BAYRAK.map(([a, b]) => Math.hypot(x - a, z - b))), yol = Math.abs(z - 32 - Math.sin(Math.min(x, 63 - x) / 5) * 1.5) < 1.7 || (Math.abs(x - 32) < 1.5 && Math.abs(z - 32) < 20);
+    for (let y = Math.max(0, GY - 3 - (Math.min(11, k) * .9 | 0)); y <= GY; y++) koy(x, y, z, y === GY ? R < 1.6 ? T.KEMIK : Math.abs(R - 5.6) < .55 ? T.TAS : yol ? T.YOL : gurultu(Math.min(x, 63 - x) / 5, z / 5, 62) > .66 ? T.TOPRAK : T.CIM : y > GY - 3 ? T.TOPRAK : T.TAS);
+    if ([[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => ic(x + a, z + b) < 0)) for (let y = 1; y < 3 + (karma(x, z, 63) < .25); y++) koy(x, GY + y, z, T.TAS);
+  }
+  const ikiz = (x, y, z, a, b) => { koy(x, y, z, a); koy(63 - x, y, z, b); }, kutuk = [T.KUTUK, T.MORKUTUK];
+  for (const z of [12, 20, 43, 51]) for (let x = 3; x < 8; x++) for (let i = -2; i <= 2; i++) { const h = 3 - Math.abs(i); if (ic(x, z + i) < 1 || (!i && x > 3)) continue; ikiz(x, GY + h, z + i, i % 2 ? T.KREM : T.CATI, i % 2 ? T.KREM : T.MORCATI); } // çadırlar
+  for (const z of [27, 37]) { for (let y = 1; y < 5; y++) ikiz(9, GY + y, z, ...kutuk); ikiz(9, GY + 5, z, T.FENER, T.FENER); } for (let z = 27; z < 38; z++) ikiz(9, GY + 6, z, z % 2 ? T.ALTIN : T.CATI, z % 2 ? T.PEMBE : T.MORCATI); // kamp kapısı
+  for (const [x, z] of [[18, 24], [18, 40], [24, 18], [24, 46], [25, 30], [25, 35]]) for (let i = 0; i < 3; i++) ikiz(x, GY + 1, z + i - 1, ...kutuk); // siper kütükleri
+  for (const [x, z, r] of [[20, 10, 1.6], [20, 54, 1.6], [15, 32, 1.3], [24, 24, 1.5], [24, 41, 1.5]]) for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) for (let y = 1; y < 4; y++) if (Math.hypot(a, b, (y - 1) * .8) < r + karma(a + x, b + z, y) * .4) ikiz(x + a, GY + y, z + b, T.TAS, T.TAS); // kayalar
+  for (const [x, z, r] of [[12, 7, .5], [27, 6, .2], [12, 57, .3], [27, 58, .6], [13, 16, .1], [13, 48, .8]]) if (ic(x, z) > 2) for (const [a, y, b, t] of agacBlok(x, GY + 1, z, r)) ikiz(a, y, b, t, t === T.KUTUK ? T.MORKUTUK : t);
+}
+
 // Oyuncunun bölümü: hazır bir taban ve onun üstündeki değişiklikler. Taban haritaları değişirse eski bölümler kayar.
 function ozelKur() {
-  const b = oz.taban; if (b === 'ada') adaKur(oz.tohum); else if (b === 'kule') arenaKur(oz.tema); else if (b === 'zemin') zeminKur(oz); else if (b === 'disk') diskKur(oz); else if (b === 'ucus') ucusKur(); else if (b === 'koy') onsozKur(); else if (b === 'cayir') parcaKur(1); else if (b === 'baris') barisKur(); else if (b === 'gkale') kaleKur(); else {
+  const b = oz.taban; if (b === 'ada') adaKur(oz.tohum); else if (b === 'kule') arenaKur(oz.tema); else if (b === 'zemin') zeminKur(oz); else if (b === 'disk') diskKur(oz); else if (b === 'ucus') ucusKur(); else if (b === 'koy') onsozKur(); else if (b === 'cayir') parcaKur(1); else if (b === 'baris') barisKur(); else if (b === 'gkale') kaleKur(); else if (b === 'meydan') meydanKur(); else {
     izgara.fill(0); if (b === 'duz') { for (let x = 1; x < 63; x++) for (let z = 1; z < 63; z++) { const d = Math.hypot(x - 31.5, z - 31.5) + gurultu(x / 5, z / 5, 12) * 3; if (d < 30) for (let y = Math.max(5, GY - 3 - ((30 - d) * .5 | 0)); y <= GY; y++) koy(x, y, z, y === GY ? T.CIM : y > GY - 3 ? T.TOPRAK : T.TAS); } } else for (let x = 29; x < 36; x++) for (let z = 29; z < 36; z++) koy(x, GY, z, T.PLATFORM); }
   temel = new Uint8Array(4096 * NY); for (let y = 0, i = 0; y < NY; y++) for (let z = 0; z < 64; z++) for (let x = 0; x < 64; x++) temel[i++] = blok(x, y, z);
   for (const [i, n, t] of oz.liste) if (!t || RENK[t]) for (let k = i; k < i + n; k++) koy(k & 63, k >> 12, k >> 6 & 63, t);
@@ -326,7 +343,7 @@ const TON = [[1.0, .84, .92], [.74, .82, 1.12]];
 const dolu = (x, y, z) => { const t = blok(x, y, z); return t ? 1 : 0; };
 
 function parcaGeo(px, pz) {
-  const P = [], C = [], U = [], X = [], Sl = []; let n = 0; const golgeli = saray !== 1, gec = saray === 7 && (oz.gok === 1 || oz.gok === 5), YL = !golgeli ? [1, 1, 1] : gec ? [1.06, 1.08, 1.14] : gunduz() ? [1.1, 1.06, .98] : [1.24, 1.13, .96], YG = !golgeli ? YL : gec ? [.84, .86, .94] : gunduz() ? [.7, .74, .88] : [.72, .74, .92]; const taraf = saray === 7 ? (oz.taban === 'baris' ? +(px > 1) : oz.taban === 'cayir' ? 1 : oz.taban === 'koy' ? 0 : oz.renk) : saray === 2 || (saray === 3 && px > 1) || (saray === 4 && px > 6) || (!saray && px * 16 >= ORTA) ? 1 : 0, ton = gunduz() ? [1.34, 1.28, 1.16] : saray === 1 ? [.92, .87, 1] : TON[taraf], sic = saray === 1 ? [.62, .54, .9] : [1, .72, taraf ? .75 : .34];
+  const P = [], C = [], U = [], X = [], Sl = []; let n = 0; const golgeli = saray !== 1, gec = saray === 7 && (oz.gok === 1 || oz.gok === 5), YL = !golgeli ? [1, 1, 1] : gec ? [1.06, 1.08, 1.14] : gunduz() ? [1.1, 1.06, .98] : [1.24, 1.13, .96], YG = !golgeli ? YL : gec ? [.84, .86, .94] : gunduz() ? [.7, .74, .88] : [.72, .74, .92]; const taraf = saray === 7 ? (oz.taban === 'baris' || oz.taban === 'meydan' ? +(px > 1) : oz.taban === 'cayir' ? 1 : oz.taban === 'koy' ? 0 : oz.renk) : saray === 2 || (saray === 3 && px > 1) || (saray === 4 && px > 6) || (!saray && px * 16 >= ORTA) ? 1 : 0, ton = gunduz() ? [1.34, 1.28, 1.16] : saray === 1 ? [.92, .87, 1] : TON[taraf], sic = saray === 1 ? [.62, .54, .9] : [1, .72, taraf ? .75 : .34];
   const yakin = isiklar.filter(i => Math.abs(i[0] - px * 16 - 8) < 18 && Math.abs(i[2] - pz * 16 - 8) < 18).slice(0, saray === 7 ? 26 : 999);
   for (let y = 0; y < NY; y++) for (let z = pz * 16; z < pz * 16 + 16; z++) for (let x = px * 16; x < px * 16 + 16; x++) {
     const t = blok(x, y, z); if (!t) continue;

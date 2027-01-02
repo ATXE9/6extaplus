@@ -9,7 +9,7 @@ async function kilitle() { try { await alan.requestPointerLock(); } catch { izin
 if (matchMedia('(hover:hover) and (pointer:fine)').matches) {
   document.body.classList.add('fare');
   for (const [i, t] of Object.entries({ bVur: 'Sol tık', bZipla: 'Boşluk', bBomba: 'E', bFuze: 'Q', bTakla: 'R' })) $(i).dataset.tus = t;
-  const ul = document.createElement('p'); ul.id = 'tuslar'; ul.textContent = 'Bilgisayarda: W A S D yürü, fare ile bak, sol tık vur, Boşluk zıpla ve uç, E bomba, Q füze, R takla, B inşa, 1-9 silah, Esc duraklat.'; $('nasil').querySelector('h2').after(ul);
+  const ul = document.createElement('p'); ul.id = 'tuslar'; ul.textContent = 'Bilgisayarda: W A S D yürü, fare ile bak, sol tık vur, Boşluk zıpla ve uç, E bomba, Q füze, R takla, B inşa, 1-9 silah, Esc duraklat. Meydan Savaşı\'nda Q saldır, R savun, E takip et.'; $('nasil').querySelector('h2').after(ul);
 }
 alan.addEventListener('pointerdown', e => {
   if (e.pointerType !== 'mouse' || !mac() || !izin) return;
